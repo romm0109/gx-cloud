@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Email templates</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          .mono {
+            font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+          }
+          a {
+            color: #3049c9;
+          }
+          a:hover {
+            color: #15171c;
+          }
+        </style>
+      </helmet>
+      <div
+        style="width: {{rootW}}; height: {{rootH}}; box-sizing: border-box; padding: 40px; background: #E9ECF1; font-family: Inter, Helvetica, Arial, sans-serif; color: #15171C; display: flex; gap: 80px; align-items: flex-start; justify-content: center"
+      >
+        <!-- Input needed -->
+        <sc-if value="{{show.input}}" hint-placeholder-val="{{true}}">
+          <article
+            aria-label="Email: Input needed"
+            style="
+              width: 600px;
+              flex: none;
+              display: flex;
+              flex-direction: column;
+              gap: 10px;
+            "
+          >
+            <div
+              style="
+                font-size: 12px;
+                color: #454b57;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+              "
+            >
+              <span
+                ><strong style="color: #15171c">Subject:</strong> Input needed:
+                Add CSV export to reports</span
+              >
+              <span
+                ><strong style="color: #15171c">Preview:</strong> Where should
+                export history be stored? Expires at 12:22.</span
+              >
+            </div>
+            <div
+              style="
+                background: #ffffff;
+                border-radius: 12px;
+                overflow: hidden;
+                border: 1px solid #dde1e7;
+              "
+            >
+              <div
+                style="
+                  padding: 20px 32px;
+                  border-bottom: 1px solid #e3e6eb;
+                  display: flex;
+                  align-items: center;
+                  gap: 10px;
+                  font-weight: 600;
+                  font-size: 15px;
+                "
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#15171C"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="5" cy="6" r="2.5" />
+                  <circle cx="5" cy="18" r="2.5" />
+                  <circle cx="19" cy="12" r="2.5" />
+                  <path
+                    d="M7.5 6h3a4 4 0 0 1 4 4M7.5 18h3a4 4 0 0 0 4-4M14.5 12h2"
+                  /></svg
+                >graph-execution Cloud
+              </div>
+              <div
+                style="
+                  padding: 32px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 18px;
+                  font-size: 15px;
+                  line-height: 1.55;
+                "
+              >
+                <span
+                  style="
+                    align-self: flex-start;
+                    padding: 3px 10px;
+                    border-radius: 999px;
+                    background: #c2410c;
+                    color: #ffffff;
+                    font-size: 12px;
+                    font-weight: 700;
+                  "
+                  >Needs your input</span
+                >
+                <div style="font-size: 13px; color: #5f6673">
+                  Add CSV export to reports · task <span class="mono">#4</span>
+                </div>
+                <h1
+                  style="
+                    margin: 0;
+                    font-size: 24px;
+                    line-height: 1.3;
+                    font-weight: 600;
+                  "
+                >
+                  Where should export history be stored?
+                </h1>
+                <p style="margin: 0; color: #454b57">
+                  The spec says to use the payments table, but payments holds
+                  billing records with a NOT NULL
+                  <span class="mono" style="font-size: 13px">amount_cents</span
+                  >.
+                </p>
+                <div
+                  style="
+                    padding: 14px 16px;
+                    border-radius: 10px;
+                    border: 1px solid #cdd2d9;
+                    background: #f7f8fa;
+                  "
+                >
+                  <div
+                    style="font-size: 12px; font-weight: 700; color: #166534"
+                  >
+                    Recommended
+                  </div>
+                  <div style="font-weight: 600; margin-top: 2px">
+                    Create a new report_exports table
+                  </div>
+                  <div style="font-size: 13.5px; color: #454b57">
+                    Keeps billing data untouched and needs one migration.
+                  </div>
+                </div>
+                <a
+                  href="Question.dc.html"
+                  style="
+                    display: block;
+                    text-align: center;
+                    padding: 16px;
+                    border-radius: 10px;
+                    background: #c2410c;
+                    color: #ffffff;
+                    text-decoration: none;
+                    font-size: 17px;
+                    font-weight: 600;
+                  "
+                  >Answer</a
+                >
+                <p style="margin: 0; font-size: 13.5px; color: #454b57">
+                  Expires at <strong style="color: #15171c">12:22</strong> (in 2
+                  h 41 min). If you don't answer, tasks 4, 5 and 7 are dropped
+                  and the rest continues.
+                </p>
+              </div>
+              <div
+                style="
+                  padding: 18px 32px;
+                  border-top: 1px solid #e3e6eb;
+                  font-size: 12px;
+                  color: #5f6673;
+                  line-height: 1.6;
+                "
+              >
+                You get this because you started this run.
+                <a href="Settings.dc.html">Notification settings</a>
+              </div>
+            </div>
+          </article>
+        </sc-if>
+
+        <!-- PR ready -->
+        <sc-if value="{{show.pr}}" hint-placeholder-val="{{true}}">
+          <article
+            aria-label="Email: PR ready"
+            style="
+              width: 600px;
+              flex: none;
+              display: flex;
+              flex-direction: column;
+              gap: 10px;
+            "
+          >
+            <div
+              style="
+                font-size: 12px;
+                color: #454b57;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+              "
+            >
+              <span
+                ><strong style="color: #15171c">Subject:</strong> PR ready: Add
+                CSV export to reports</span
+              >
+              <span
+                ><strong style="color: #15171c">Preview:</strong> 2 pull
+                requests are ready for review.</span
+              >
+            </div>
+            <div
+              style="
+                background: #ffffff;
+                border-radius: 12px;
+                overflow: hidden;
+                border: 1px solid #dde1e7;
+              "
+            >
+              <div
+                style="
+                  padding: 20px 32px;
+                  border-bottom: 1px solid #e3e6eb;
+                  display: flex;
+                  align-items: center;
+                  gap: 10px;
+                  font-weight: 600;
+                  font-size: 15px;
+                "
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#15171C"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="5" cy="6" r="2.5" />
+                  <circle cx="5" cy="18" r="2.5" />
+                  <circle cx="19" cy="12" r="2.5" />
+                  <path
+                    d="M7.5 6h3a4 4 0 0 1 4 4M7.5 18h3a4 4 0 0 0 4-4M14.5 12h2"
+                  /></svg
+                >graph-execution Cloud
+              </div>
+              <div
+                style="
+                  padding: 32px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 18px;
+                  font-size: 15px;
+                  line-height: 1.55;
+                "
+              >
+                <span
+                  style="
+                    align-self: flex-start;
+                    padding: 3px 10px;
+                    border-radius: 999px;
+                    background: #e5f5ea;
+                    color: #166534;
+                    font-size: 12px;
+                    font-weight: 700;
+                  "
+                  >Done</span
+                >
+                <h1
+                  style="
+                    margin: 0;
+                    font-size: 24px;
+                    line-height: 1.3;
+                    font-weight: 600;
+                  "
+                >
+                  Add CSV export to reports
+                </h1>
+                <p style="margin: 0; color: #454b57">
+                  7 tasks · 1 decision by you · 2 by the Arbiter
+                </p>
+                <table
+                  role="presentation"
+                  style="
+                    width: 100%;
+                    border-collapse: collapse;
+                    border: 1px solid #e3e6eb;
+                    border-radius: 10px;
+                    font-size: 14px;
+                  "
+                >
+                  <tr>
+                    <td
+                      class="mono"
+                      style="
+                        padding: 14px 16px;
+                        border-bottom: 1px solid #e3e6eb;
+                      "
+                    >
+                      acme/api
+                    </td>
+                    <td
+                      style="
+                        padding: 14px 16px;
+                        border-bottom: 1px solid #e3e6eb;
+                        text-align: right;
+                      "
+                    >
+                      <a href="#" style="font-weight: 600"
+                        >#482 Add CSV export endpoint</a
+                      >
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="mono" style="padding: 14px 16px">acme/web</td>
+                    <td style="padding: 14px 16px; text-align: right">
+                      <a href="#" style="font-weight: 600"
+                        >#1193 Export button and history</a
+                      >
+                    </td>
+                  </tr>
+                </table>
+                <a
+                  href="RunStates.dc.html"
+                  style="
+                    display: block;
+                    text-align: center;
+                    padding: 16px;
+                    border-radius: 10px;
+                    background: #3049c9;
+                    color: #ffffff;
+                    text-decoration: none;
+                    font-size: 17px;
+                    font-weight: 600;
+                  "
+                  >Review the run</a
+                >
+                <p style="margin: 0; font-size: 13.5px; color: #454b57">
+                  Both PRs are on branch
+                  <span class="mono" style="font-size: 13px">gx/7f3c2a91</span>,
+                  ready for review.
+                </p>
+              </div>
+              <div
+                style="
+                  padding: 18px 32px;
+                  border-top: 1px solid #e3e6eb;
+                  font-size: 12px;
+                  color: #5f6673;
+                  line-height: 1.6;
+                "
+              >
+                You get this because you started this run.
+                <a href="Settings.dc.html">Notification settings</a>
+              </div>
+            </div>
+          </article>
+        </sc-if>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"only":{"editor":"enum","options":["all","input","pr"],"default":"all"},"$preview":{"width":1360,"height":980}}'
+    >
+      class Component extends DCLogic {
+        renderVals() {
+          var o = this.props.only || 'all';
+          return { show: { input: o === 'all' || o === 'input', pr: o === 'all' || o === 'pr' }, rootW: o === 'all' ? '1360px' : '680px', rootH: o === 'all' ? '980px' : 'auto' };
+        }
+      }
+    </script>
+  </body>
+</html>

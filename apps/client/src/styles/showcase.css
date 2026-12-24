@@ -1,0 +1,233 @@
+/* A still night sky, for the pages on the way into the workspace and for getting lost (404). */
+.sc-space {
+  background:
+    radial-gradient(
+      ellipse 60% 50% at 22% 8%,
+      rgba(122, 162, 255, 0.13),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 55% 60% at 84% 88%,
+      rgba(180, 140, 255, 0.15),
+      transparent
+    ),
+    radial-gradient(1.2px 1.2px at 40px 70px, #fff, transparent) 0 0 / 310px
+      290px,
+    radial-gradient(
+        1px 1px at 190px 210px,
+        rgba(190, 205, 255, 0.9),
+        transparent
+      )
+      0 0 / 310px 290px,
+    radial-gradient(
+        1px 1px at 120px 30px,
+        rgba(255, 255, 255, 0.6),
+        transparent
+      )
+      0 0 / 230px 370px,
+    radial-gradient(
+        1.6px 1.6px at 330px 160px,
+        rgba(205, 180, 255, 0.95),
+        transparent
+      )
+      0 0 / 470px 410px,
+    radial-gradient(
+        1px 1px at 90px 300px,
+        rgba(255, 255, 255, 0.5),
+        transparent
+      )
+      0 0 / 190px 330px,
+    #05060b;
+}
+
+/* Shared styles for the always-dark showcase pages (auth, onboarding, landing).
+   Built only from the design tokens in global.css. */
+
+.sc-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-code);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sc-kicker::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  background: currentColor;
+  box-shadow: 8px 0 0 currentColor;
+}
+
+.sc-h1 {
+  margin: 0;
+  font-size: clamp(40px, 7vw, 76px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.sc-h2 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 700;
+  line-height: 1.08;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.sc-lead {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--fg2);
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 599px) {
+  .sc-lead {
+    font-size: 16px;
+  }
+}
+
+.sc-btn,
+.sc-btn-invert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 12px 22px;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sc-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.sc-btn-primary {
+  background: var(--fg);
+  color: var(--bg);
+}
+.sc-btn-ghost {
+  background: transparent;
+  border-color: var(--border2);
+  color: var(--fg);
+}
+
+.sc-card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: var(--shadow-pop);
+}
+
+.sc-section {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: clamp(72px, 12vw, 140px) 16px;
+  min-width: 0;
+}
+@media (min-width: 600px) {
+  .sc-section {
+    padding-inline: 24px;
+  }
+}
+
+.sc-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
+}
+.sc-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-reveal,
+  .sc-reveal.is-in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+.sc-topbar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 64px;
+  padding-inline: 16px;
+  min-width: 0;
+  border-bottom: 1px solid transparent;
+}
+@media (min-width: 600px) {
+  .sc-topbar {
+    padding-inline: 24px;
+  }
+}
+.sc-topbar-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.sc-topbar.is-scrolled {
+  border-bottom-color: var(--border);
+}
+
+.sc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--fg);
+  text-decoration: none;
+  min-width: 0;
+}
+.sc-brand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.sc-cta {
+  min-width: 0;
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-radius: 28px;
+  padding: clamp(32px, 6vw, 72px);
+  overflow-wrap: anywhere;
+}
+.sc-cta .sc-kicker {
+  color: var(--accent-fg);
+}
+.sc-btn-invert {
+  background: var(--accent-fg);
+  color: var(--accent);
+}
+.sc-btn-invert:focus-visible {
+  outline: 2px solid var(--accent-fg);
+  outline-offset: 3px;
+}

@@ -1,0 +1,1 @@
+ALTER TABLE "slice_repos" ADD COLUMN "merge_order_conflicts" jsonb;

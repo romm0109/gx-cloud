@@ -1,0 +1,15 @@
+{
+  "runtime": {
+    "node": "22",
+    "pnpm": "11.22.0"
+  },
+  "install": ["pnpm install --frozen-lockfile"],
+  "build": ["pnpm build"],
+  "lint": ["pnpm typecheck"],
+  "test": ["pnpm test"],
+  "env": {
+    "CI": "true",
+    "NX_DAEMON": "false"
+  },
+  "secrets": []
+}

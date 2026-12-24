@@ -1,0 +1,149 @@
+.nb {
+  position: relative;
+}
+.nb-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -40px;
+  z-index: 30;
+  width: 380px;
+  max-height: calc(100vh - 80px - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 80px - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-pop);
+}
+.nb-head {
+  display: flex;
+  align-items: center;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.nb-link-btn {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+}
+@media (hover: hover) {
+  .nb-link-btn:hover:not(:disabled) {
+    background: var(--surface2);
+  }
+}
+.nb-link-btn:disabled {
+  color: var(--fg3);
+  cursor: default;
+}
+.nb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+}
+.nb-all {
+  display: block;
+  padding: 12px 16px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .nb-all:hover {
+    background: var(--surface2);
+  }
+}
+/* ---------- Touch layouts ----------
+   On phones and the rail the bell opens the notification center over the page,
+   with a scrim, instead of a dropdown hanging off the bell. */
+.nb-scrim {
+  display: none;
+}
+:root[data-nav='tabs'] .nb-scrim,
+:root[data-nav='rail'] .nb-scrim {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  background: rgb(0 0 0 / 0.32);
+}
+.nb-panel {
+  overscroll-behavior: contain;
+}
+/* Phone with a tab bar: a sheet from under the top bar, clear of the tab bar. */
+:root[data-nav='tabs'] .nb-panel {
+  position: fixed;
+  top: var(--sticky-top);
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+  width: auto;
+  max-height: calc(100vh - var(--sticky-top) - var(--tabs-h, 0px) - 16px);
+  max-height: calc(100dvh - var(--sticky-top) - var(--tabs-h, 0px) - 16px);
+  border-radius: 0 0 16px 16px;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+}
+/* Rail (closed Duo with its side strip, open Duo, phones in landscape): a panel
+   beside the rail, top-aligned with the bell. */
+:root[data-nav='rail'] .nb-panel {
+  position: fixed;
+  top: calc(var(--rail-top) + 8px);
+  bottom: auto;
+  right: calc(var(--rail-w-r) + 8px);
+  left: calc(8px + env(safe-area-inset-left));
+  width: auto;
+  max-width: 380px;
+  margin-left: auto;
+  max-height: calc(100vh - var(--rail-top) - 16px - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - var(--rail-top) - 16px - env(safe-area-inset-bottom));
+}
+:root[data-nav='rail'][data-controls='left'] .nb-panel {
+  top: calc(env(safe-area-inset-top) + 8px);
+  right: calc(8px + env(safe-area-inset-right));
+  left: calc(var(--rail-w-l) + 8px);
+  margin-left: 0;
+  margin-right: auto;
+}
+/* Wide enough for two halves (open Duo): stay on the controls half, never across the fold. */
+:root[data-layout='rail'][data-nav='rail'] .nb-panel {
+  left: calc(50dvw + 12px);
+}
+:root[data-layout='rail'][data-nav='rail'][data-controls='left'] .nb-panel {
+  left: calc(var(--rail-w-l) + 8px);
+  right: calc(50dvw + 12px);
+}
+@media (pointer: coarse) {
+  .nb-link-btn {
+    min-height: 44px;
+  }
+  .nb-all {
+    padding: 14px 16px;
+  }
+}
+
+/* Rail: the bell sits under the logo, apart from the nav items. */
+.rail-bell {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: 0 0 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.rail-bell .shell-icon-btn {
+  width: 44px;
+  height: 44px;
+}
+.rail-bell .shell-icon-btn[aria-current='page'] {
+  color: var(--accent);
+}
+.rail-bell .shell-badge {
+  top: 2px;
+  right: 0;
+}

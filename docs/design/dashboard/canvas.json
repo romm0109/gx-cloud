@@ -1,0 +1,201 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-18T10:00:00Z" },
+  "title": "graph-execution Cloud dashboard",
+  "launch": { "view": "canvas", "page": "journey" },
+  "pages": [
+    { "id": "journey", "name": "Walkthrough" },
+    { "id": "run", "name": "Run" },
+    { "id": "answer", "name": "Questions & alerts" },
+    { "id": "account", "name": "Account & setup" },
+    { "id": "components", "name": "Components" }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1360,
+      "title": "Run page · Needs your input",
+      "page": "run",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RunStates.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1360,
+      "title": "Run page · special states",
+      "page": "run",
+      "expand": "fill"
+    },
+    "RunMobile.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 390,
+      "h": 1180,
+      "title": "Run summary · phone",
+      "page": "run"
+    },
+    "Question.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 1500,
+      "title": "Question form · phone",
+      "page": "answer",
+      "is_interactive": true
+    },
+    "QuestionStates.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 1800,
+      "h": 900,
+      "title": "Question form · sent, follow-up, answered, expired",
+      "page": "answer"
+    },
+    "NotificationsMobile.dc.html": {
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 980,
+      "title": "Notifications · phone",
+      "page": "answer"
+    },
+    "Notifications.dc.html": {
+      "x": 2820,
+      "y": 0,
+      "w": 1280,
+      "h": 980,
+      "title": "Notifications · dropdown and page",
+      "page": "answer",
+      "expand": "fill"
+    },
+    "Emails.dc.html": {
+      "x": 4180,
+      "y": 0,
+      "w": 1360,
+      "h": 980,
+      "title": "Emails · Input needed, PR ready",
+      "page": "answer"
+    },
+    "Runs.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 980,
+      "title": "Runs list",
+      "page": "account",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Onboarding.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1280,
+      "h": 1420,
+      "title": "Onboarding checklist",
+      "page": "account",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Auth.dc.html": {
+      "x": 2880,
+      "y": 0,
+      "w": 1360,
+      "h": 820,
+      "title": "Sign up, log in, verify, reset",
+      "page": "account"
+    },
+    "Usage.dc.html": {
+      "x": 0,
+      "y": 1540,
+      "w": 1280,
+      "h": 980,
+      "title": "Usage",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Settings.dc.html": {
+      "x": 1360,
+      "y": 1540,
+      "w": 1440,
+      "h": 2280,
+      "title": "Settings",
+      "page": "account",
+      "expand": "fill"
+    },
+    "RepoSettings.dc.html": {
+      "x": 2880,
+      "y": 1540,
+      "w": 1440,
+      "h": 1320,
+      "title": "Settings · GitHub repo detail",
+      "page": "account",
+      "expand": "fill"
+    },
+    "Components.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2600,
+      "title": "Reusable components",
+      "page": "components"
+    },
+    "Journey.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Walkthrough · first visit to pull requests",
+      "page": "journey",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Journey.dc.html",
+    "Main.dc.html",
+    "RunStates.dc.html",
+    "RunMobile.dc.html",
+    "Question.dc.html",
+    "QuestionStates.dc.html",
+    "NotificationsMobile.dc.html",
+    "Notifications.dc.html",
+    "Emails.dc.html",
+    "Runs.dc.html",
+    "Onboarding.dc.html",
+    "Auth.dc.html",
+    "Usage.dc.html",
+    "Settings.dc.html",
+    "RepoSettings.dc.html",
+    "Components.dc.html"
+  ],
+  "notes": {
+    "runNote": {
+      "x": 0,
+      "y": -760,
+      "w": 520,
+      "text": "Run page. Click any task node to open its panel; tabs switch. Light/dark: Tweaks › Theme on every artboard. Live updates: new activity lines fade in over 200 ms, counters tick without flashing; changes are announced through a polite live region. Keyboard: arrow keys move between nodes, Enter opens the panel.",
+      "page": "run",
+      "size": "m"
+    },
+    "answerNote": {
+      "x": 0,
+      "y": -760,
+      "w": 520,
+      "text": "Question form is mobile-first (390 px) and deep-linked from the Input needed email. Tap an option to select it; option cards are 64 px+ tall.",
+      "page": "answer",
+      "size": "m"
+    },
+    "journeyNote": {
+      "x": 0,
+      "y": -760,
+      "w": 520,
+      "text": "Press Play, then Next → to walk through the whole journey: sign-up, setup, starting a run from your editor, sign-in, approval, the escalation, answering on your phone, and the PRs. The last four steps show what happens when things go differently. Every screen is the real artboard from the other pages.",
+      "page": "journey",
+      "size": "m"
+    }
+  },
+  "designSystems": []
+}

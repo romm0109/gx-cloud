@@ -1,0 +1,1 @@
+ALTER TABLE "runs" ADD COLUMN "relay_failures" smallint DEFAULT 0 NOT NULL;

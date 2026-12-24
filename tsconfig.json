@@ -1,0 +1,32 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compileOnSave": false,
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/shared"
+    },
+    {
+      "path": "./packages/contracts"
+    },
+    {
+      "path": "./packages/db"
+    },
+    {
+      "path": "./packages/testing"
+    },
+    {
+      "path": "./apps/server"
+    },
+    {
+      "path": "./apps/runner"
+    },
+    {
+      "path": "./apps/client"
+    },
+    {
+      "path": "./apps/e2e"
+    }
+  ],
+  "compilerOptions": {}
+}

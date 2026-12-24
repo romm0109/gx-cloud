@@ -1,0 +1,1 @@
+ALTER TABLE "runs" ADD COLUMN "prd_warnings" jsonb;

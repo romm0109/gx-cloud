@@ -1,0 +1,1 @@
+CREATE INDEX "runs_signing_in_expires_idx" ON "runs" USING btree ("sign_in_expires_at") WHERE status = 'signing_in';

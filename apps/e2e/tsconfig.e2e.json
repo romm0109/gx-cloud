@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "out-tsc/e2e",
+    "tsBuildInfoFile": "out-tsc/e2e/tsconfig.e2e.tsbuildinfo",
+    "forceConsistentCasingInFileNames": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "playwright.config.ts"],
+  "references": [
+    { "path": "../../packages/contracts/tsconfig.lib.json" },
+    { "path": "../../packages/db/tsconfig.lib.json" },
+    { "path": "../../packages/testing/tsconfig.lib.json" }
+  ]
+}

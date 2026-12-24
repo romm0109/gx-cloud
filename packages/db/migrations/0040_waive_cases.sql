@@ -1,0 +1,2 @@
+ALTER TABLE "decisions" DROP CONSTRAINT "decisions_action_check";--> statement-breakpoint
+ALTER TABLE "decisions" ADD CONSTRAINT "decisions_action_check" CHECK ("decisions"."action" in ('continue_as_planned', 'adjust_plan', 'drop_tasks', 'waive_cases', 'assumption', 'other'));

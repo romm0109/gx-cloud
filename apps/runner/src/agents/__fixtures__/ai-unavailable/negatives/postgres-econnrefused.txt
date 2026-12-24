@@ -1,0 +1,3 @@
+ FAIL  test/db.spec.ts > users > inserts a user
+Error: connect ECONNREFUSED 127.0.0.1:5432
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1607:16)

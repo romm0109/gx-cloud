@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Repo settings · acme/web</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          .t-light {
+            --bg: #f7f8fa;
+            --surface: #ffffff;
+            --surface2: #f2f4f7;
+            --border: #e3e6eb;
+            --border2: #cdd2d9;
+            --fg: #15171c;
+            --fg2: #454b57;
+            --fg3: #5f6673;
+            --accent: #3049c9;
+            --accent-fg: #ffffff;
+            --accent-soft: #edf0ff;
+            --ok: #166534;
+            --ok-bg: #e5f5ea;
+            --err: #b42318;
+            --err-bg: #fdeceb;
+            --neu: #4a5060;
+            --neu-bg: #eceef2;
+            --code-bg: #f5f6f8;
+          }
+          .t-dark {
+            --bg: #141415;
+            --surface: #19191b;
+            --surface2: #232325;
+            --border: rgba(237, 237, 237, 0.08);
+            --border2: rgba(237, 237, 237, 0.14);
+            --fg: #ededed;
+            --fg2: #a1a1a6;
+            --fg3: #8f8f95;
+            --accent: #7aa2ff;
+            --accent-fg: #0b1530;
+            --accent-soft: #1b2540;
+            --ok: #4cc38a;
+            --ok-bg: #12291e;
+            --err: #f0686c;
+            --err-bg: #341719;
+            --neu: #a1a1a6;
+            --neu-bg: #232325;
+            --code-bg: #0f0f10;
+          }
+          .mono {
+            font-family:
+              'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+          }
+          a {
+            color: var(--accent);
+          }
+          a:hover {
+            color: var(--fg);
+          }
+          button,
+          input,
+          select {
+            font: inherit;
+            color: inherit;
+          }
+          :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+          }
+        </style>
+      </helmet>
+      <div
+        class="{{themeClass}}"
+        style="
+          font-family: Inter, system-ui, sans-serif;
+          font-size: 14px;
+          line-height: 1.5;
+          background: var(--bg);
+          color: var(--fg);
+          min-height: 100vh;
+        "
+      >
+        <header
+          style="
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            height: 56px;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+          "
+        >
+          <a
+            href="Runs.dc.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              text-decoration: none;
+              color: var(--fg);
+              font-weight: 600;
+            "
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="5" cy="6" r="2.5" />
+              <circle cx="5" cy="18" r="2.5" />
+              <circle cx="19" cy="12" r="2.5" />
+              <path
+                d="M7.5 6h3a4 4 0 0 1 4 4M7.5 18h3a4 4 0 0 0 4-4M14.5 12h2"
+              /></svg
+            >gx Cloud</a
+          >
+          <nav aria-label="Main" style="display: flex; gap: 4px; flex: 1">
+            <a
+              href="Runs.dc.html"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                text-decoration: none;
+                color: var(--fg2);
+              "
+              >Runs</a
+            >
+            <a
+              href="Usage.dc.html"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                text-decoration: none;
+                color: var(--fg2);
+              "
+              >Usage</a
+            >
+            <a
+              href="Settings.dc.html"
+              aria-current="page"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                text-decoration: none;
+                color: var(--fg);
+                background: var(--surface2);
+                font-weight: 500;
+              "
+              >Settings</a
+            >
+          </nav>
+        </header>
+        <main
+          style="
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 32px 24px 64px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+          "
+        >
+          <nav
+            aria-label="Breadcrumb"
+            style="font-size: 13px; color: var(--fg3)"
+          >
+            <a href="Settings.dc.html" style="color: var(--fg3)">Settings</a> /
+            <a href="Settings.dc.html" style="color: var(--fg3)">GitHub</a> /
+            <span class="mono">acme/web</span>
+          </nav>
+          <div
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 12px;
+            "
+          >
+            <h1
+              class="mono"
+              style="margin: 0; flex: 1; font-size: 22px; font-weight: 600"
+            >
+              acme/web
+            </h1>
+            <a href="#" style="font-size: 13px">Manage on GitHub</a>
+          </div>
+
+          <section
+            aria-labelledby="hBase"
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 12px;
+              padding: 16px 20px 20px;
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+            "
+          >
+            <h2 id="hBase" style="margin: 0; font-size: 15px; font-weight: 600">
+              Default base branch
+            </h2>
+            <p style="margin: 0; font-size: 13px; color: var(--fg2)">
+              Runs branch off this and open PRs against it, unless the run says
+              otherwise.
+            </p>
+            <label
+              for="base"
+              style="
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip: rect(0 0 0 0);
+              "
+              >Default base branch</label
+            >
+            <select
+              id="base"
+              class="mono"
+              style="
+                max-width: 280px;
+                height: 38px;
+                padding: 0 10px;
+                border-radius: 8px;
+                border: 1px solid var(--border2);
+                background: var(--surface);
+                font-size: 13px;
+              "
+            >
+              <option>main</option>
+              <option>develop</option>
+            </select>
+          </section>
+
+          <section
+            aria-labelledby="hEnv"
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 12px;
+            "
+          >
+            <div
+              style="padding: 16px 20px; border-bottom: 1px solid var(--border)"
+            >
+              <h2
+                id="hEnv"
+                style="margin: 0; font-size: 15px; font-weight: 600"
+              >
+                Environment variables
+              </h2>
+              <p style="margin: 2px 0 0; font-size: 13px; color: var(--fg2)">
+                Available in the sandbox. Values are write-only: we never show
+                them again, and transcripts mask them as ••••.
+              </p>
+            </div>
+            <ul style="list-style: none; margin: 0; padding: 0">
+              <li
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 12px 20px;
+                  border-bottom: 1px solid var(--border);
+                "
+              >
+                <span class="mono" style="flex: 1 1 200px; font-size: 13px"
+                  >DATABASE_URL</span
+                ><span
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    font-size: 12.5px;
+                    color: var(--fg3);
+                  "
+                  ><svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="5" y="11" width="14" height="9" rx="2" />
+                    <path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg
+                  >Set · hidden</span
+                ><button
+                  type="button"
+                  style="
+                    height: 30px;
+                    padding: 0 10px;
+                    border-radius: 6px;
+                    border: 1px solid var(--border2);
+                    background: var(--surface);
+                    font-size: 13px;
+                    cursor: pointer;
+                  "
+                >
+                  Replace</button
+                ><button
+                  type="button"
+                  style="
+                    height: 30px;
+                    padding: 0 10px;
+                    border-radius: 6px;
+                    border: 1px solid var(--border2);
+                    background: var(--surface);
+                    color: var(--err);
+                    font-size: 13px;
+                    cursor: pointer;
+                  "
+                >
+                  Remove
+                </button>
+              </li>
+              <li
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  gap: 12px;
+                  padding: 12px 20px;
+                  border-bottom: 1px solid var(--border);
+                "
+              >
+                <span class="mono" style="flex: 1 1 200px; font-size: 13px"
+                  >NPM_TOKEN</span
+                ><span
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    font-size: 12.5px;
+                    color: var(--fg3);
+                  "
+                  ><svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="5" y="11" width="14" height="9" rx="2" />
+                    <path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg
+                  >Set · hidden</span
+                ><button
+                  type="button"
+                  style="
+                    height: 30px;
+                    padding: 0 10px;
+                    border-radius: 6px;
+                    border: 1px solid var(--border2);
+                    background: var(--surface);
+                    font-size: 13px;
+                    cursor: pointer;
+                  "
+                >
+                  Replace</button
+                ><button
+                  type="button"
+                  style="
+                    height: 30px;
+                    padding: 0 10px;
+                    border-radius: 6px;
+                    border: 1px solid var(--border2);
+                    background: var(--surface);
+                    color: var(--err);
+                    font-size: 13px;
+                    cursor: pointer;
+                  "
+                >
+                  Remove
+                </button>
+              </li>
+              <li
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: flex-end;
+                  gap: 10px;
+                  padding: 14px 20px;
+                "
+              >
+                <div
+                  style="
+                    flex: 1 1 200px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 4px;
+                  "
+                >
+                  <label for="evN" style="font-size: 12.5px; color: var(--fg2)"
+                    >Name</label
+                  ><input
+                    id="evN"
+                    class="mono"
+                    placeholder="SENTRY_DSN"
+                    style="
+                      height: 36px;
+                      padding: 0 10px;
+                      border-radius: 8px;
+                      border: 1px solid var(--border2);
+                      background: var(--surface);
+                      font-size: 13px;
+                    "
+                  />
+                </div>
+                <div
+                  style="
+                    flex: 2 1 260px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 4px;
+                  "
+                >
+                  <label for="evV" style="font-size: 12.5px; color: var(--fg2)"
+                    >Value</label
+                  ><input
+                    id="evV"
+                    type="password"
+                    class="mono"
+                    style="
+                      height: 36px;
+                      padding: 0 10px;
+                      border-radius: 8px;
+                      border: 1px solid var(--border2);
+                      background: var(--surface);
+                      font-size: 13px;
+                    "
+                  />
+                </div>
+                <button
+                  type="button"
+                  style="
+                    height: 36px;
+                    padding: 0 14px;
+                    border-radius: 8px;
+                    border: 0;
+                    background: var(--accent);
+                    color: var(--accent-fg);
+                    font-weight: 600;
+                    cursor: pointer;
+                  "
+                >
+                  Add
+                </button>
+              </li>
+            </ul>
+          </section>
+
+          <section
+            aria-labelledby="hHost"
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 12px;
+              padding: 16px 20px 20px;
+              display: flex;
+              flex-direction: column;
+              gap: 12px;
+            "
+          >
+            <div style="display: flex; align-items: baseline; gap: 12px">
+              <h2
+                id="hHost"
+                style="margin: 0; flex: 1; font-size: 15px; font-weight: 600"
+              >
+                Extra allowed hosts
+              </h2>
+              <span style="font-size: 12.5px; color: var(--fg3)">1 of 10</span>
+            </div>
+            <p style="margin: 0; font-size: 13px; color: var(--fg2)">
+              The sandbox reaches GitHub and public package registries. Add
+              exact hostnames for anything else, such as a private registry. No
+              wildcards.
+            </p>
+            <ul
+              style="
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+              "
+            >
+              <li
+                class="mono"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 6px;
+                  height: 30px;
+                  padding: 0 4px 0 10px;
+                  border-radius: 6px;
+                  background: var(--surface2);
+                  border: 1px solid var(--border);
+                  font-size: 12.5px;
+                "
+              >
+                npm.acme.internal<button
+                  type="button"
+                  aria-label="Remove npm.acme.internal"
+                  style="
+                    width: 24px;
+                    height: 24px;
+                    border: 0;
+                    border-radius: 4px;
+                    background: none;
+                    color: var(--fg3);
+                    cursor: pointer;
+                  "
+                >
+                  ×
+                </button>
+              </li>
+            </ul>
+            <div
+              style="
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                align-items: flex-start;
+              "
+            >
+              <div
+                style="
+                  flex: 1 1 280px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 4px;
+                "
+              >
+                <label
+                  for="host"
+                  style="
+                    position: absolute;
+                    width: 1px;
+                    height: 1px;
+                    overflow: hidden;
+                    clip: rect(0 0 0 0);
+                  "
+                  >Hostname</label
+                >
+                <input
+                  id="host"
+                  class="mono"
+                  value="*.acme.internal"
+                  aria-invalid="true"
+                  aria-describedby="hostErr"
+                  style="
+                    height: 36px;
+                    padding: 0 10px;
+                    border-radius: 8px;
+                    border: 1px solid var(--err);
+                    background: var(--surface);
+                    font-size: 13px;
+                    box-shadow: 0 0 0 3px var(--err-bg);
+                  "
+                />
+                <span
+                  id="hostErr"
+                  role="alert"
+                  style="font-size: 12.5px; color: var(--err)"
+                  >Use an exact hostname, like npm.acme.internal.</span
+                >
+              </div>
+              <button
+                type="button"
+                style="
+                  height: 36px;
+                  padding: 0 14px;
+                  border-radius: 8px;
+                  border: 1px solid var(--border2);
+                  background: var(--surface);
+                  font-weight: 500;
+                  cursor: pointer;
+                "
+              >
+                Add host
+              </button>
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="hRec"
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 12px;
+              padding: 16px 20px 20px;
+              display: flex;
+              flex-direction: column;
+              gap: 12px;
+            "
+          >
+            <div style="display: flex; align-items: center; gap: 12px">
+              <h2
+                id="hRec"
+                style="margin: 0; flex: 1; font-size: 15px; font-weight: 600"
+              >
+                Setup recipe
+              </h2>
+              <button
+                type="button"
+                style="
+                  height: 32px;
+                  padding: 0 12px;
+                  border-radius: 8px;
+                  border: 1px solid var(--border2);
+                  background: var(--surface);
+                  color: var(--err);
+                  font-weight: 500;
+                  cursor: pointer;
+                "
+              >
+                Clear
+              </button>
+            </div>
+            <p style="margin: 0; font-size: 13px; color: var(--fg2)">
+              Learned on the first run and replayed when a sandbox starts. Clear
+              it to learn again on the next run.
+            </p>
+            <pre
+              class="mono"
+              style="
+                margin: 0;
+                padding: 12px;
+                border-radius: 8px;
+                background: var(--code-bg);
+                border: 1px solid var(--border);
+                font-size: 12.5px;
+                line-height: 1.7;
+                overflow-x: auto;
+              "
+            ><span style="color: var(--fg3)">$</span> corepack enable
+<span style="color: var(--fg3)">$</span> pnpm install --frozen-lockfile
+<span style="color: var(--fg3)">$</span> pnpm --filter web build:deps
+<span style="color: var(--fg3)">$</span> pnpm --filter web test -- --run</pre>
+            <p style="margin: 0; font-size: 12.5px; color: var(--fg3)">
+              Recorded 12 Nov from run “Invoice PDF footer”.
+            </p>
+          </section>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"dark"},"$preview":{"width":1440,"height":1320}}'
+    >
+      class Component extends DCLogic {
+        renderVals() { return { themeClass: this.props.theme === 'light' ? 't-light' : 't-dark' }; }
+      }
+    </script>
+  </body>
+</html>

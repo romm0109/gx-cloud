@@ -1,0 +1,18 @@
+{"kind": "agent", "text": "{\"type\": \"thread.started\", \"thread_id\": \"t1\"}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"turn.started\"}", "source": "Coder"}
+{"kind": "agent", "text": "Let me look at the code.", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.completed\", \"item\": {\"id\": \"i1\", \"type\": \"reasoning\", \"text\": \"Plan the change\"}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.completed\", \"item\": {\"id\": \"i1b\", \"type\": \"reasoning\", \"text\": \"\"}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.started\", \"item\": {\"id\": \"i2\", \"type\": \"command_execution\", \"command\": \"pnpm test\", \"aggregated_output\": \"\", \"exit_code\": null, \"status\": \"in_progress\"}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.completed\", \"item\": {\"id\": \"i2\", \"type\": \"command_execution\", \"command\": \"pnpm test\", \"aggregated_output\": \"\\u001b[32mall passed\\u001b[39m\", \"exit_code\": 0, \"status\": \"completed\"}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.started\", \"item\": {\"id\": \"i3\", \"type\": \"command_execution\", \"command\": \"pnpm lint\", \"aggregated_output\": \"\", \"exit_code\": null, \"status\": \"in_progress\"}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.completed\", \"item\": {\"id\": \"i3\", \"type\": \"command_execution\", \"command\": \"pnpm lint\", \"aggregated_output\": \"lint error\", \"exit_code\": 1, \"status\": \"failed\"}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.completed\", \"item\": {\"id\": \"i4\", \"type\": \"file_change\", \"changes\": [{\"path\": \"src/new.ts\", \"kind\": \"add\"}, {\"path\": \"src/a.ts\", \"kind\": \"update\"}, {\"path\": \"src/old.ts\", \"kind\": \"delete\"}], \"status\": \"completed\"}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.completed\", \"item\": {\"id\": \"i5\", \"type\": \"mcp_tool_call\", \"server\": \"docs\", \"tool\": \"search\", \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"found it\"}]}, \"error\": null, \"status\": \"completed\"}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.started\", \"item\": {\"id\": \"i6\", \"type\": \"collab_tool_call\", \"tool\": \"spawn_agent\", \"receiver_thread_ids\": [], \"prompt\": \"Find the callers\", \"agents_states\": {}, \"status\": \"in_progress\"}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.completed\", \"item\": {\"id\": \"i6\", \"type\": \"collab_tool_call\", \"tool\": \"spawn_agent\", \"receiver_thread_ids\": [\"h1\"], \"prompt\": \"Find the callers\", \"agents_states\": {\"h1\": {\"status\": \"completed\", \"message\": \"One caller\"}}, \"status\": \"completed\"}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.started\", \"item\": {\"id\": \"i7\", \"type\": \"todo_list\", \"items\": [{\"text\": \"write\", \"completed\": false}, {\"text\": \"test\", \"completed\": false}]}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.updated\", \"item\": {\"id\": \"i7\", \"type\": \"todo_list\", \"items\": [{\"text\": \"write\", \"completed\": true}, {\"text\": \"test\", \"completed\": false}]}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"item.completed\", \"item\": {\"id\": \"i8\", \"type\": \"error\", \"message\": \"model hiccup\"}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"turn.completed\", \"usage\": {}}", "source": "Coder"}
+{"kind": "agent", "text": "{\"type\": \"turn.failed\", \"error\": {\"message\": \"out of quota\"}}", "source": "Coder"}

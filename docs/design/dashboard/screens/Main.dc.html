@@ -1,0 +1,2076 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Run · Add CSV export to reports</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          .t-light {
+            --bg: #f7f8fa;
+            --surface: #ffffff;
+            --surface2: #f2f4f7;
+            --border: #e3e6eb;
+            --border2: #cdd2d9;
+            --fg: #15171c;
+            --fg2: #454b57;
+            --fg3: #5f6673;
+            --accent: #3049c9;
+            --accent-fg: #ffffff;
+            --accent-soft: #edf0ff;
+            --info: #1d4ed8;
+            --info-bg: #e8effe;
+            --ok: #166534;
+            --ok-bg: #e5f5ea;
+            --warn: #8a4b06;
+            --warn-bg: #fdf1d6;
+            --need: #c2410c;
+            --need-on: #ffffff;
+            --need-soft: #fff0e6;
+            --need-ink: #9a3412;
+            --err: #b42318;
+            --err-bg: #fdeceb;
+            --neu: #4a5060;
+            --neu-bg: #eceef2;
+            --code-bg: #f5f6f8;
+            --shadow:
+              0 1px 2px rgba(16, 18, 24, 0.06),
+              0 4px 16px rgba(16, 18, 24, 0.06);
+          }
+          .t-dark {
+            --bg: #141415;
+            --surface: #19191b;
+            --surface2: #232325;
+            --border: rgba(237, 237, 237, 0.08);
+            --border2: rgba(237, 237, 237, 0.14);
+            --fg: #ededed;
+            --fg2: #a1a1a6;
+            --fg3: #8f8f95;
+            --accent: #7aa2ff;
+            --accent-fg: #0b1530;
+            --accent-soft: #1b2540;
+            --info: #7aa2ff;
+            --info-bg: #18213a;
+            --ok: #4cc38a;
+            --ok-bg: #12291e;
+            --warn: #f2b04e;
+            --warn-bg: #2e2210;
+            --need: #fb8a3c;
+            --need-on: #1a0b02;
+            --need-soft: #2e1809;
+            --need-ink: #fdb98a;
+            --err: #f0686c;
+            --err-bg: #341719;
+            --neu: #a1a1a6;
+            --neu-bg: #232325;
+            --code-bg: #0f0f10;
+            --shadow:
+              0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.35);
+          }
+          .mono {
+            font-family:
+              'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+          }
+          a {
+            color: var(--accent);
+          }
+          a:hover {
+            color: var(--fg);
+          }
+          button,
+          input,
+          select,
+          textarea {
+            font: inherit;
+            color: inherit;
+          }
+          :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+          }
+          @keyframes gxpulse {
+            0%,
+            100% {
+              opacity: 1;
+            }
+            50% {
+              opacity: 0.35;
+            }
+          }
+          .live-dot {
+            animation: gxpulse 1.6s ease-in-out infinite;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .live-dot {
+              animation: none;
+            }
+          }
+          /* graph-execution renderer (graph.css), mapped to dashboard tokens */
+          .gx-graph {
+            --panel: var(--surface);
+            --raised: var(--surface2);
+            --border-strong: var(--border2);
+            --text: var(--fg);
+            --muted: var(--fg2);
+            --bad: var(--err);
+            --diff-add-mark: var(--ok);
+            --diff-del-mark: var(--err);
+            --font-ui: Inter, system-ui, sans-serif;
+            --font-code: 'JetBrains Mono', ui-monospace, monospace;
+          }
+          .t-light .gx-graph {
+            --faint: #9aa1ac;
+            --dot: rgba(21, 23, 28, 0.1);
+          }
+          .t-dark .gx-graph {
+            --faint: #5c5c62;
+            --dot: rgba(237, 237, 237, 0.07);
+          }
+          .canvas {
+            background: var(--bg)
+              radial-gradient(var(--dot) 1px, transparent 1px) 0 0/24px 24px;
+            cursor: grab;
+          }
+          .canvas-svg {
+            display: block;
+            overflow: visible;
+          }
+          .zoombar {
+            position: absolute;
+            right: 16px;
+            bottom: 16px;
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            background: var(--panel);
+            border-radius: 12px;
+            box-shadow:
+              0 0 0 1px var(--border-strong),
+              0 8px 24px rgba(0, 0, 0, 0.25);
+          }
+          .zoombar button {
+            min-width: 32px;
+            height: 28px;
+            padding: 0 8px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--muted);
+            font: 12px var(--font-code);
+            cursor: pointer;
+          }
+          .edge {
+            fill: none;
+            stroke: var(--faint);
+            stroke-width: 1.5;
+          }
+          .arrow {
+            fill: var(--faint);
+          }
+          .edge.ok {
+            stroke: var(--muted);
+            opacity: 0.6;
+          }
+          .arrow.ok {
+            fill: var(--muted);
+            opacity: 0.6;
+          }
+          .edge.active {
+            stroke: var(--accent);
+            stroke-width: 2;
+            stroke-dasharray: 6 6;
+            opacity: 1;
+            animation: flow 0.8s linear infinite;
+          }
+          .arrow.active {
+            fill: var(--accent);
+            opacity: 1;
+          }
+          @keyframes flow {
+            to {
+              stroke-dashoffset: -12;
+            }
+          }
+          .edge.blocked {
+            stroke: var(--need);
+            stroke-width: 1.5;
+            stroke-dasharray: 4 4;
+          }
+          .arrow.blocked {
+            fill: var(--need);
+          }
+          .node {
+            --c: var(--muted);
+          }
+          .node > rect:not(.mark) {
+            fill: var(--panel);
+            stroke: var(--border-strong);
+            stroke-width: 1;
+          }
+          .node .mark {
+            fill: var(--c);
+          }
+          .node .mark.hollow {
+            fill: none;
+            stroke: var(--c);
+            stroke-width: 1.5;
+          }
+          .node text {
+            font: 11px var(--font-code);
+          }
+          .node .ttl {
+            font: 500 13px var(--font-ui);
+            fill: var(--text);
+          }
+          .node .meta {
+            fill: var(--muted);
+            font-size: 11px;
+            font-variant-numeric: tabular-nums;
+          }
+          .node .detail {
+            fill: var(--c);
+            font-size: 11px;
+          }
+          .node .badge {
+            fill: var(--bad);
+            font-size: 11px;
+            font-weight: 500;
+          }
+          .node .badge.warn {
+            fill: var(--c);
+          }
+          .node .add {
+            fill: var(--diff-add-mark);
+          }
+          .node .del {
+            fill: var(--diff-del-mark);
+          }
+          .spin {
+            animation: spin 900ms linear infinite;
+            transform-box: fill-box;
+            transform-origin: center;
+          }
+          @keyframes spin {
+            to {
+              transform: rotate(360deg);
+            }
+          }
+          .node.s-pending,
+          .node.s-waiting {
+            --c: var(--faint);
+          }
+          .node.s-pending > rect:not(.mark),
+          .node.s-waiting > rect:not(.mark) {
+            fill: var(--bg);
+            stroke: var(--border-strong);
+            stroke-dasharray: 4 4;
+          }
+          .node.s-pending .ttl,
+          .node.s-waiting .ttl {
+            fill: var(--muted);
+          }
+          .node.s-waiting {
+            --c: var(--need-ink);
+          }
+          .node.s-waiting > rect:not(.mark) {
+            stroke: var(--need);
+            stroke-opacity: 0.55;
+          }
+          .node.s-running {
+            --c: var(--accent);
+          }
+          .node.s-running > rect:not(.mark) {
+            stroke: var(--accent);
+          }
+          .node.s-merged {
+            --c: var(--ok);
+          }
+          /* proposed addition to the library: an escalated task outranks every other state */
+          .node.s-escalated {
+            --c: var(--need);
+          }
+          .node.s-escalated > rect:not(.mark) {
+            fill: var(--need-soft);
+            stroke: var(--need);
+            stroke-width: 2;
+          }
+          .node.sel > rect:not(.mark) {
+            stroke: var(--text);
+            stroke-width: 1.5;
+          }
+          .node.s-escalated.sel > rect:not(.mark) {
+            stroke-width: 2.5;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .edge.active,
+            .spin {
+              animation: none;
+            }
+          }
+        </style>
+      </helmet>
+      <div
+        class="{{themeClass}}"
+        style="
+          font-family: Inter, system-ui, sans-serif;
+          font-size: 14px;
+          line-height: 1.45;
+          background: var(--bg);
+          color: var(--fg);
+          min-height: 100vh;
+        "
+      >
+        <!-- App bar -->
+        <header
+          style="
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            height: 56px;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+          "
+        >
+          <a
+            href="Runs.dc.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              text-decoration: none;
+              color: var(--fg);
+              font-weight: 600;
+            "
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="5" cy="6" r="2.5" />
+              <circle cx="5" cy="18" r="2.5" />
+              <circle cx="19" cy="12" r="2.5" />
+              <path
+                d="M7.5 6h3a4 4 0 0 1 4 4v0M7.5 18h3a4 4 0 0 0 4-4v0M14.5 12h2"
+              />
+            </svg>
+            <span>gx Cloud</span>
+          </a>
+          <nav aria-label="Main" style="display: flex; gap: 4px; flex: 1">
+            <a
+              href="Runs.dc.html"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                text-decoration: none;
+                color: var(--fg);
+                background: var(--surface2);
+                font-weight: 500;
+              "
+              >Runs</a
+            >
+            <a
+              href="Usage.dc.html"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                text-decoration: none;
+                color: var(--fg2);
+              "
+              >Usage</a
+            >
+            <a
+              href="Settings.dc.html"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                text-decoration: none;
+                color: var(--fg2);
+              "
+              >Settings</a
+            >
+          </nav>
+          <a
+            href="Notifications.dc.html"
+            aria-label="Notifications, 3 unread"
+            style="
+              position: relative;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              width: 36px;
+              height: 36px;
+              border-radius: 8px;
+              color: var(--fg2);
+            "
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
+              <path d="M10 20a2 2 0 0 0 4 0" />
+            </svg>
+            <span
+              style="
+                position: absolute;
+                top: 2px;
+                right: 0px;
+                min-width: 18px;
+                height: 18px;
+                padding: 0 5px;
+                box-sizing: border-box;
+                border-radius: 9px;
+                background: var(--need);
+                color: var(--need-on);
+                font-size: 11px;
+                font-weight: 700;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+              >3</span
+            >
+          </a>
+          <span
+            aria-hidden="true"
+            style="
+              width: 30px;
+              height: 30px;
+              border-radius: 50%;
+              background: var(--accent-soft);
+              color: var(--accent);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-weight: 600;
+              font-size: 12px;
+            "
+            >MR</span
+          >
+        </header>
+
+        <main
+          style="
+            max-width: 1392px;
+            margin: 0 auto;
+            padding: 20px 24px 48px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+          "
+        >
+          <!-- Questions banner -->
+          <section
+            aria-live="polite"
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 12px 16px;
+              padding: 12px 16px;
+              border-radius: 10px;
+              background: var(--need-soft);
+              border: 1px solid var(--need);
+            "
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--need)"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v6M12 16.5v.5" />
+            </svg>
+            <p style="margin: 0; flex: 1 1 320px; color: var(--fg)">
+              <strong>1 question needs your answer</strong
+              ><span style="color: var(--fg2)">
+                · Task #4 · expires in
+                <span
+                  class="mono"
+                  style="font-weight: 600; color: var(--need-ink)"
+                  >2 h 41 min</span
+                >
+                · blocks tasks 4, 5 and 7</span
+              >
+            </p>
+            <a
+              href="Question.dc.html"
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                height: 36px;
+                padding: 0 16px;
+                border-radius: 8px;
+                background: var(--need);
+                color: var(--need-on);
+                text-decoration: none;
+                font-weight: 600;
+              "
+              >Answer
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" /></svg
+            ></a>
+          </section>
+
+          <!-- Header -->
+          <section
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              gap: 16px 32px;
+              align-items: flex-start;
+              justify-content: space-between;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                flex: 1 1 560px;
+                min-width: 0;
+              "
+            >
+              <nav
+                aria-label="Breadcrumb"
+                style="font-size: 13px; color: var(--fg3)"
+              >
+                <a href="Runs.dc.html" style="color: var(--fg3)">Runs</a> /
+                <span class="mono">run_7f3c2a91</span>
+              </nav>
+              <div
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  gap: 12px;
+                "
+              >
+                <h1
+                  style="
+                    margin: 0;
+                    font-size: 24px;
+                    font-weight: 600;
+                    letter-spacing: -0.01em;
+                  "
+                >
+                  Add CSV export to reports
+                </h1>
+                <span
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    height: 24px;
+                    padding: 0 10px;
+                    border-radius: 999px;
+                    background: var(--need);
+                    color: var(--need-on);
+                    font-size: 12.5px;
+                    font-weight: 600;
+                  "
+                  ><svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v6M12 16.5v.5" /></svg
+                  >Needs your input</span
+                >
+              </div>
+              <dl
+                style="
+                  margin: 0;
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 8px 24px;
+                  font-size: 13px;
+                "
+              >
+                <div style="display: flex; gap: 8px; align-items: center">
+                  <dt style="color: var(--fg3)">Repos</dt>
+                  <dd
+                    style="margin: 0; display: flex; gap: 6px; flex-wrap: wrap"
+                  >
+                    <span
+                      class="mono"
+                      style="
+                        padding: 2px 8px;
+                        border-radius: 6px;
+                        background: var(--surface2);
+                        border: 1px solid var(--border);
+                        font-size: 12px;
+                      "
+                      >acme/api ← main</span
+                    ><span
+                      class="mono"
+                      style="
+                        padding: 2px 8px;
+                        border-radius: 6px;
+                        background: var(--surface2);
+                        border: 1px solid var(--border);
+                        font-size: 12px;
+                      "
+                      >acme/web ← main</span
+                    >
+                  </dd>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center">
+                  <dt style="color: var(--fg3)">Branch</dt>
+                  <dd class="mono" style="margin: 0; font-size: 12.5px">
+                    gx/7f3c2a91
+                  </dd>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center">
+                  <dt style="color: var(--fg3)">Autonomy</dt>
+                  <dd style="margin: 0; font-weight: 500">Balanced</dd>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center">
+                  <dt style="color: var(--fg3)">Started</dt>
+                  <dd style="margin: 0">Today, 09:41</dd>
+                </div>
+              </dl>
+            </div>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                flex-wrap: wrap;
+              "
+            >
+              <div
+                style="
+                  width: 240px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 6px;
+                "
+              >
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    font-size: 12.5px;
+                  "
+                >
+                  <span style="color: var(--fg3)">Compute</span
+                  ><span
+                    ><strong class="mono" style="font-weight: 600"
+                      >1 h 12 min</strong
+                    ><span style="color: var(--fg3)"> of 2 h</span></span
+                  >
+                </div>
+                <div
+                  role="meter"
+                  aria-label="Compute used"
+                  aria-valuemin="0"
+                  aria-valuemax="120"
+                  aria-valuenow="72"
+                  aria-valuetext="1 hour 12 minutes of 2 hours"
+                  style="
+                    position: relative;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: var(--surface2);
+                    border: 1px solid var(--border);
+                    overflow: hidden;
+                  "
+                >
+                  <div
+                    style="
+                      position: absolute;
+                      inset: 0 40% 0 0;
+                      background: var(--accent);
+                      border-radius: 4px 0 0 4px;
+                    "
+                  ></div>
+                  <div
+                    aria-hidden="true"
+                    style="
+                      position: absolute;
+                      top: 0;
+                      bottom: 0;
+                      left: 80%;
+                      width: 2px;
+                      background: var(--border2);
+                    "
+                  ></div>
+                </div>
+                <div style="font-size: 11.5px; color: var(--fg3)">
+                  60% · warning tint after 80%
+                </div>
+              </div>
+              <button
+                type="button"
+                style="
+                  height: 36px;
+                  padding: 0 14px;
+                  border-radius: 8px;
+                  border: 1px solid var(--border2);
+                  background: var(--surface);
+                  color: var(--fg);
+                  font-weight: 500;
+                  cursor: pointer;
+                "
+              >
+                Cancel run
+              </button>
+            </div>
+          </section>
+
+          <!-- Phase strip -->
+          <nav
+            aria-label="Run phases"
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 10px;
+              padding: 12px 16px;
+              overflow-x: auto;
+            "
+          >
+            <ol
+              style="
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                min-width: 820px;
+                font-size: 13px;
+              "
+            >
+              <li
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  color: var(--fg2);
+                "
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="var(--ok)"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12l5 5 9-10" /></svg
+                >Starting
+              </li>
+              <li
+                aria-hidden="true"
+                style="flex: 1; height: 1px; background: var(--border2)"
+              ></li>
+              <li
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  color: var(--fg2);
+                "
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="var(--ok)"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12l5 5 9-10" /></svg
+                >Sign-in
+              </li>
+              <li
+                aria-hidden="true"
+                style="flex: 1; height: 1px; background: var(--border2)"
+              ></li>
+              <li
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  color: var(--fg2);
+                "
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="var(--ok)"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12l5 5 9-10" /></svg
+                >Setting up
+              </li>
+              <li
+                aria-hidden="true"
+                style="flex: 1; height: 1px; background: var(--border2)"
+              ></li>
+              <li
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  color: var(--fg2);
+                "
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="var(--ok)"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12l5 5 9-10" /></svg
+                >Planning
+              </li>
+              <li
+                aria-hidden="true"
+                style="flex: 1; height: 1px; background: var(--border2)"
+              ></li>
+              <li
+                aria-current="step"
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  padding: 4px 10px;
+                  border-radius: 999px;
+                  background: var(--info-bg);
+                  color: var(--info);
+                  font-weight: 600;
+                "
+              >
+                <span
+                  class="live-dot"
+                  aria-hidden="true"
+                  style="
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                    background: var(--info);
+                  "
+                ></span
+                >Running · 2 of 7 done
+              </li>
+              <li
+                aria-hidden="true"
+                style="flex: 1; height: 1px; background: var(--border)"
+              ></li>
+              <li
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  color: var(--fg3);
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 50%;
+                    border: 1.5px solid var(--border2);
+                  "
+                ></span
+                >Opening PRs
+              </li>
+              <li
+                aria-hidden="true"
+                style="flex: 1; height: 1px; background: var(--border)"
+              ></li>
+              <li
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 6px;
+                  color: var(--fg3);
+                "
+              >
+                <span
+                  aria-hidden="true"
+                  style="
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 50%;
+                    border: 1.5px solid var(--border2);
+                  "
+                ></span
+                >Done
+              </li>
+            </ol>
+          </nav>
+
+          <!-- Graph + panel -->
+          <div
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              gap: 16px;
+              align-items: stretch;
+            "
+          >
+            <section
+              aria-labelledby="graphTitle"
+              style="
+                flex: 999 1 640px;
+                min-width: 0;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                display: flex;
+                flex-direction: column;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  gap: 8px 16px;
+                  padding: 12px 16px;
+                  border-bottom: 1px solid var(--border);
+                "
+              >
+                <h2
+                  id="graphTitle"
+                  style="margin: 0; font-size: 14px; font-weight: 600; flex: 1"
+                >
+                  Task graph
+                  <span style="font-weight: 400; color: var(--fg3)"
+                    >· 2 / 7 tasks done</span
+                  >
+                </h2>
+                <ul
+                  aria-label="Legend"
+                  class="mono"
+                  style="
+                    list-style: none;
+                    margin: 0;
+                    padding: 0;
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 12px;
+                    font-size: 11px;
+                    color: var(--fg2);
+                  "
+                >
+                  <li style="display: flex; align-items: center; gap: 6px">
+                    <span
+                      aria-hidden="true"
+                      style="
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 2px;
+                        background: var(--ok);
+                      "
+                    ></span
+                    >merged
+                  </li>
+                  <li style="display: flex; align-items: center; gap: 6px">
+                    <span
+                      aria-hidden="true"
+                      style="
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 50%;
+                        border: 2px solid var(--accent);
+                        border-left-color: transparent;
+                        box-sizing: border-box;
+                      "
+                    ></span
+                    >running
+                  </li>
+                  <li style="display: flex; align-items: center; gap: 6px">
+                    <span
+                      aria-hidden="true"
+                      style="
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 2px;
+                        background: var(--need);
+                      "
+                    ></span
+                    >needs decision
+                  </li>
+                  <li style="display: flex; align-items: center; gap: 6px">
+                    <span
+                      aria-hidden="true"
+                      style="
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 2px;
+                        border: 1.5px solid var(--fg3);
+                        box-sizing: border-box;
+                      "
+                    ></span
+                    >waiting · not started
+                  </li>
+                </ul>
+              </div>
+              <div
+                class="canvas gx-graph"
+                style="position: relative; height: 300px; overflow: auto"
+              >
+                <div
+                  role="group"
+                  aria-label="Task graph, 7 tasks. Arrow keys move between tasks, Enter opens a task."
+                  style="
+                    position: relative;
+                    width: 1096px;
+                    height: 200px;
+                    margin: 40px auto 0;
+                  "
+                >
+                  <svg
+                    class="canvas-svg"
+                    width="1096"
+                    height="200"
+                    viewBox="0 0 1096 200"
+                    aria-hidden="true"
+                  >
+                    <g>
+                      <path
+                        class="edge ok"
+                        d="M244 100 C272 100 272 56 293 56"
+                      />
+                      <path class="arrow ok" d="M293 52 L300 56 L293 60 Z" />
+                    </g>
+                    <g>
+                      <path
+                        class="edge ok"
+                        d="M244 100 C272 100 272 144 293 144"
+                      />
+                      <path class="arrow ok" d="M293 140 L300 144 L293 148 Z" />
+                    </g>
+                    <g>
+                      <path
+                        class="edge ok active"
+                        d="M520 56 C548 56 548 56 569 56"
+                      />
+                      <path
+                        class="arrow ok active"
+                        d="M569 52 L576 56 L569 60 Z"
+                      />
+                    </g>
+                    <g>
+                      <path
+                        class="edge blocked"
+                        d="M520 144 C548 144 548 144 569 144"
+                      />
+                      <path
+                        class="arrow blocked"
+                        d="M569 140 L576 144 L569 148 Z"
+                      />
+                    </g>
+                    <g>
+                      <path class="edge" d="M796 56 C824 56 824 56 845 56" />
+                      <path class="arrow" d="M845 52 L852 56 L845 60 Z" />
+                    </g>
+                    <g>
+                      <path
+                        class="edge blocked"
+                        d="M796 144 C824 144 824 144 845 144"
+                      />
+                      <path
+                        class="arrow blocked"
+                        d="M845 140 L852 144 L845 148 Z"
+                      />
+                    </g>
+                    <g
+                      class="node s-merged clickable{{sel1}}"
+                      transform="translate(24 68)"
+                    >
+                      <rect width="220" height="64" rx="8" />
+                      <rect
+                        class="mark"
+                        x="18"
+                        y="20"
+                        width="8"
+                        height="8"
+                        rx="2"
+                      />
+                      <text class="ttl" x="34" y="28">
+                        Export service skeleton
+                      </text>
+                      <text class="meta" x="16" y="49">claude · 6:41</text>
+                    </g>
+                    <g
+                      class="node s-merged clickable{{sel2}}"
+                      transform="translate(300 24)"
+                    >
+                      <rect width="220" height="64" rx="8" />
+                      <rect
+                        class="mark"
+                        x="18"
+                        y="20"
+                        width="8"
+                        height="8"
+                        rx="2"
+                      />
+                      <text class="ttl" x="34" y="28">
+                        CSV serializer with co…
+                      </text>
+                      <text class="meta" x="16" y="49">claude · 9:03</text>
+                    </g>
+                    <g
+                      class="node s-running clickable{{sel3}}"
+                      transform="translate(576 24)"
+                    >
+                      <rect width="220" height="64" rx="8" />
+                      <g transform="translate(22 24)">
+                        <path
+                          class="spin"
+                          d="M0 -5 A5 5 0 1 1 -5 0"
+                          fill="none"
+                          stroke="var(--c)"
+                          stroke-width="2"
+                        />
+                      </g>
+                      <text class="ttl" x="34" y="28">
+                        GET /reports/:id/export…
+                      </text>
+                      <text class="meta" x="16" y="49">claude · 12:08</text>
+                      <text class="meta" x="208" y="49" text-anchor="end">
+                        <tspan class="add">+184</tspan>
+                        <tspan class="del">−12</tspan>
+                      </text>
+                    </g>
+                    <g
+                      class="node s-escalated clickable{{sel4}}"
+                      transform="translate(300 112)"
+                    >
+                      <rect width="220" height="64" rx="8" />
+                      <rect
+                        class="mark"
+                        x="18"
+                        y="20"
+                        width="8"
+                        height="8"
+                        rx="2"
+                      />
+                      <text class="ttl" x="34" y="28">Store export h…</text>
+                      <text class="badge warn" x="208" y="28" text-anchor="end">
+                        needs decision
+                      </text>
+                      <text class="meta" x="16" y="49">
+                        <tspan class="detail">waiting for you</tspan>
+                        · 3:27
+                      </text>
+                    </g>
+                    <g
+                      class="node s-waiting clickable{{sel5}}"
+                      transform="translate(576 112)"
+                    >
+                      <rect width="220" height="64" rx="8" />
+                      <rect
+                        class="mark hollow"
+                        x="18"
+                        y="20"
+                        width="8"
+                        height="8"
+                        rx="2"
+                      />
+                      <text class="ttl" x="34" y="28">Export history API</text>
+                      <text class="meta" x="16" y="49">
+                        <tspan class="detail">waiting on #4</tspan>
+                      </text>
+                    </g>
+                    <g
+                      class="node s-pending clickable{{sel6}}"
+                      transform="translate(852 24)"
+                    >
+                      <rect width="220" height="64" rx="8" />
+                      <rect
+                        class="mark hollow"
+                        x="18"
+                        y="20"
+                        width="8"
+                        height="8"
+                        rx="2"
+                      />
+                      <text class="ttl" x="34" y="28">
+                        Export button on the re…
+                      </text>
+                      <text class="meta" x="16" y="49">claude</text>
+                    </g>
+                    <g
+                      class="node s-waiting clickable{{sel7}}"
+                      transform="translate(852 112)"
+                    >
+                      <rect width="220" height="64" rx="8" />
+                      <rect
+                        class="mark hollow"
+                        x="18"
+                        y="20"
+                        width="8"
+                        height="8"
+                        rx="2"
+                      />
+                      <text class="ttl" x="34" y="28">
+                        Export history list in …
+                      </text>
+                      <text class="meta" x="16" y="49">
+                        <tspan class="detail">waiting on #4</tspan>
+                      </text>
+                    </g>
+                  </svg>
+                  <button
+                    type="button"
+                    onClick="{{pick1}}"
+                    aria-label="Task 1, Export service skeleton, Done"
+                    style="
+                      position: absolute;
+                      left: 24px;
+                      top: 68px;
+                      width: 220px;
+                      height: 64px;
+                      padding: 0;
+                      border: 0;
+                      border-radius: 8px;
+                      background: transparent;
+                      cursor: pointer;
+                    "
+                  ></button
+                  ><button
+                    type="button"
+                    onClick="{{pick2}}"
+                    aria-label="Task 2, CSV serializer with column mapping, Done"
+                    style="
+                      position: absolute;
+                      left: 300px;
+                      top: 24px;
+                      width: 220px;
+                      height: 64px;
+                      padding: 0;
+                      border: 0;
+                      border-radius: 8px;
+                      background: transparent;
+                      cursor: pointer;
+                    "
+                  ></button
+                  ><button
+                    type="button"
+                    onClick="{{pick3}}"
+                    aria-label="Task 3, GET /reports/:id/export endpoint, Running"
+                    style="
+                      position: absolute;
+                      left: 576px;
+                      top: 24px;
+                      width: 220px;
+                      height: 64px;
+                      padding: 0;
+                      border: 0;
+                      border-radius: 8px;
+                      background: transparent;
+                      cursor: pointer;
+                    "
+                  ></button
+                  ><button
+                    type="button"
+                    onClick="{{pick4}}"
+                    aria-label="Task 4, Store export history in payments table, Needs decision"
+                    style="
+                      position: absolute;
+                      left: 300px;
+                      top: 112px;
+                      width: 220px;
+                      height: 64px;
+                      padding: 0;
+                      border: 0;
+                      border-radius: 8px;
+                      background: transparent;
+                      cursor: pointer;
+                    "
+                  ></button
+                  ><button
+                    type="button"
+                    onClick="{{pick5}}"
+                    aria-label="Task 5, Export history API, Waiting on task 4"
+                    style="
+                      position: absolute;
+                      left: 576px;
+                      top: 112px;
+                      width: 220px;
+                      height: 64px;
+                      padding: 0;
+                      border: 0;
+                      border-radius: 8px;
+                      background: transparent;
+                      cursor: pointer;
+                    "
+                  ></button
+                  ><button
+                    type="button"
+                    onClick="{{pick6}}"
+                    aria-label="Task 6, Export button on the report page, Not started"
+                    style="
+                      position: absolute;
+                      left: 852px;
+                      top: 24px;
+                      width: 220px;
+                      height: 64px;
+                      padding: 0;
+                      border: 0;
+                      border-radius: 8px;
+                      background: transparent;
+                      cursor: pointer;
+                    "
+                  ></button
+                  ><button
+                    type="button"
+                    onClick="{{pick7}}"
+                    aria-label="Task 7, Export history list in settings, Waiting on task 4"
+                    style="
+                      position: absolute;
+                      left: 852px;
+                      top: 112px;
+                      width: 220px;
+                      height: 64px;
+                      padding: 0;
+                      border: 0;
+                      border-radius: 8px;
+                      background: transparent;
+                      cursor: pointer;
+                    "
+                  ></button>
+                </div>
+                <div class="zoombar" role="toolbar" aria-label="Zoom">
+                  <button type="button" aria-label="Zoom out">−</button
+                  ><button type="button" aria-label="Zoom in">+</button
+                  ><button type="button">Fit</button
+                  ><button type="button">1:1</button>
+                </div>
+              </div>
+              <p
+                style="
+                  margin: auto 0 0;
+                  padding: 10px 16px;
+                  border-top: 1px solid var(--border);
+                  font-size: 12px;
+                  color: var(--fg3);
+                "
+              >
+                Rendered with the graph-execution renderer. Only the branch
+                under #4 is paused; #3 and #6 keep running.
+              </p>
+            </section>
+
+            <!-- Task panel -->
+            <aside
+              aria-label="Task details"
+              style="
+                flex: 1 1 380px;
+                min-width: 0;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                display: flex;
+                flex-direction: column;
+              "
+            >
+              <div
+                style="
+                  padding: 16px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                  border-bottom: 1px solid var(--border);
+                "
+              >
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <span class="mono" style="font-size: 12px; color: var(--fg3)"
+                    >Task #{{t.id}}</span
+                  >
+                  <span
+                    style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: {{t.pillBg}}; color: {{t.pillFg}}"
+                    >{{t.state}}</span
+                  >
+                </div>
+                <h2
+                  style="
+                    margin: 0;
+                    font-size: 16px;
+                    font-weight: 600;
+                    line-height: 1.35;
+                  "
+                >
+                  {{t.title}}
+                </h2>
+                <dl
+                  style="
+                    margin: 0;
+                    display: grid;
+                    grid-template-columns: 96px 1fr;
+                    gap: 6px 12px;
+                    font-size: 13px;
+                  "
+                >
+                  <dt style="color: var(--fg3)">Depends on</dt>
+                  <dd class="mono" style="margin: 0; font-size: 12.5px">
+                    {{t.deps}}
+                  </dd>
+                  <dt style="color: var(--fg3)">Unblocks</dt>
+                  <dd class="mono" style="margin: 0; font-size: 12.5px">
+                    {{t.blocks}}
+                  </dd>
+                  <sc-if value="{{t.diff}}" hint-placeholder-val="{{true}}"
+                    ><dt style="color: var(--fg3)">Diff</dt>
+                    <dd class="mono" style="margin: 0; font-size: 12.5px">
+                      <span style="color: var(--ok)">+184</span>
+                      <span style="color: var(--err)">−12</span> in 6 files
+                    </dd></sc-if
+                  >
+                </dl>
+                <div
+                  aria-live="polite"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 8px 10px;
+                    border-radius: 8px;
+                    background: var(--code-bg);
+                    border: 1px solid var(--border);
+                    font-size: 12.5px;
+                  "
+                >
+                  <sc-if value="{{t.live}}" hint-placeholder-val="{{true}}"
+                    ><span
+                      class="live-dot"
+                      aria-hidden="true"
+                      style="
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 50%;
+                        background: var(--info);
+                        flex: none;
+                      "
+                    ></span
+                  ></sc-if>
+                  <span
+                    class="mono"
+                    style="
+                      color: var(--fg2);
+                      overflow: hidden;
+                      text-overflow: ellipsis;
+                      white-space: nowrap;
+                    "
+                    >{{t.activity}}</span
+                  >
+                </div>
+              </div>
+              <div
+                role="tablist"
+                aria-label="Task views"
+                style="
+                  display: flex;
+                  gap: 4px;
+                  padding: 0 12px;
+                  border-bottom: 1px solid var(--border);
+                "
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="{{tabSum}}"
+                  onClick="{{showSum}}"
+                  style="height: 40px; padding: 0 10px; border: 0; background: none; cursor: pointer; font-weight: 500; color: var(--fg); border-bottom: {{tabSumLine}}"
+                >
+                  Summary
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="{{tabLog}}"
+                  onClick="{{showLog}}"
+                  style="height: 40px; padding: 0 10px; border: 0; background: none; cursor: pointer; font-weight: 500; color: var(--fg); border-bottom: {{tabLogLine}}"
+                >
+                  Transcript
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="{{tabDiff}}"
+                  onClick="{{showDiff}}"
+                  style="height: 40px; padding: 0 10px; border: 0; background: none; cursor: pointer; font-weight: 500; color: var(--fg); border-bottom: {{tabDiffLine}}"
+                >
+                  Diff stats
+                </button>
+              </div>
+              <div
+                role="tabpanel"
+                style="
+                  padding: 16px;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                  font-size: 13.5px;
+                  color: var(--fg2);
+                  flex: 1;
+                "
+              >
+                <sc-if value="{{tabSum}}" hint-placeholder-val="{{true}}">
+                  <p style="margin: 0">{{t.summary}}</p>
+                  <sc-if
+                    value="{{t.escalated}}"
+                    hint-placeholder-val="{{false}}"
+                  >
+                    <a
+                      href="Question.dc.html"
+                      style="
+                        align-self: flex-start;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 8px;
+                        height: 36px;
+                        padding: 0 14px;
+                        border-radius: 8px;
+                        background: var(--need);
+                        color: var(--need-on);
+                        text-decoration: none;
+                        font-weight: 600;
+                      "
+                      >Answer the question</a
+                    >
+                  </sc-if>
+                </sc-if>
+                <sc-if value="{{tabLog}}" hint-placeholder-val="{{false}}">
+                  <sc-if value="{{t.hasLog}}" hint-placeholder-val="{{true}}">
+                    <ol
+                      aria-label="Agent transcript, read-only"
+                      style="
+                        list-style: none;
+                        margin: 0;
+                        padding: 0;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 10px;
+                        font-size: 12.5px;
+                      "
+                    >
+                      <li style="display: flex; gap: 8px">
+                        <span style="flex: none; width: 52px; color: var(--fg3)"
+                          >Agent</span
+                        ><span style="color: var(--fg)"
+                          >Adding the export route. Reusing
+                          <span class="mono">serializeReport()</span> from task
+                          #2.</span
+                        >
+                      </li>
+                      <li style="display: flex; gap: 8px">
+                        <span style="flex: none; width: 52px; color: var(--fg3)"
+                          >Tool</span
+                        ><span class="mono" style="color: var(--fg2)"
+                          >read_file apps/api/src/routes/reports/index.ts</span
+                        >
+                      </li>
+                      <li style="display: flex; gap: 8px">
+                        <span style="flex: none; width: 52px; color: var(--fg3)"
+                          >Tool</span
+                        ><span class="mono" style="color: var(--fg2)"
+                          >edit_file apps/api/src/routes/reports/export.ts
+                          <span style="color: var(--ok)">+96</span></span
+                        >
+                      </li>
+                      <li style="display: flex; gap: 8px">
+                        <span style="flex: none; width: 52px; color: var(--fg3)"
+                          >Agent</span
+                        ><span style="color: var(--fg)"
+                          >Route returns 404 for unknown reports and 403 without
+                          read access. Running the API tests.</span
+                        >
+                      </li>
+                      <li style="display: flex; gap: 8px">
+                        <span style="flex: none; width: 52px; color: var(--fg3)"
+                          >Shell</span
+                        ><span
+                          class="mono"
+                          style="
+                            flex: 1;
+                            padding: 6px 8px;
+                            border-radius: 6px;
+                            background: var(--code-bg);
+                            border: 1px solid var(--border);
+                            color: var(--fg);
+                          "
+                          >$ DATABASE_URL=•••• pnpm test --filter api</span
+                        >
+                      </li>
+                    </ol>
+                  </sc-if>
+                  <sc-if value="{{t.noLog}}" hint-placeholder-val="{{false}}"
+                    ><p style="margin: 0; color: var(--fg3)">
+                      {{t.logEmpty}}
+                    </p></sc-if
+                  >
+                </sc-if>
+                <sc-if value="{{tabDiff}}" hint-placeholder-val="{{false}}">
+                  <sc-if value="{{t.diff}}" hint-placeholder-val="{{true}}">
+                    <table
+                      style="
+                        width: 100%;
+                        border-collapse: collapse;
+                        font-size: 12px;
+                      "
+                    >
+                      <caption
+                        style="
+                          text-align: left;
+                          padding-bottom: 8px;
+                          color: var(--fg3);
+                          font-size: 12.5px;
+                        "
+                      >
+                        <span class="mono"
+                          ><span style="color: var(--ok)">+184</span>
+                          <span style="color: var(--err)">−12</span></span
+                        >
+                        in 6 files
+                      </caption>
+                      <tbody class="mono">
+                        <tr style="border-top: 1px solid var(--border)">
+                          <td style="padding: 6px 0; color: var(--fg)">
+                            apps/api/src/routes/reports/export.ts
+                          </td>
+                          <td style="text-align: right; color: var(--ok)">
+                            +96
+                          </td>
+                          <td
+                            style="
+                              text-align: right;
+                              width: 36px;
+                              color: var(--err);
+                            "
+                          >
+                            −0
+                          </td>
+                        </tr>
+                        <tr style="border-top: 1px solid var(--border)">
+                          <td style="padding: 6px 0; color: var(--fg)">
+                            apps/api/test/reports-export.test.ts
+                          </td>
+                          <td style="text-align: right; color: var(--ok)">
+                            +62
+                          </td>
+                          <td style="text-align: right; color: var(--err)">
+                            −0
+                          </td>
+                        </tr>
+                        <tr style="border-top: 1px solid var(--border)">
+                          <td style="padding: 6px 0; color: var(--fg)">
+                            apps/api/src/services/export/csv.ts
+                          </td>
+                          <td style="text-align: right; color: var(--ok)">
+                            +12
+                          </td>
+                          <td style="text-align: right; color: var(--err)">
+                            −6
+                          </td>
+                        </tr>
+                        <tr style="border-top: 1px solid var(--border)">
+                          <td style="padding: 6px 0; color: var(--fg)">
+                            apps/api/src/openapi.yaml
+                          </td>
+                          <td style="text-align: right; color: var(--ok)">
+                            +8
+                          </td>
+                          <td style="text-align: right; color: var(--err)">
+                            −3
+                          </td>
+                        </tr>
+                        <tr style="border-top: 1px solid var(--border)">
+                          <td style="padding: 6px 0; color: var(--fg)">
+                            apps/api/src/routes/reports/index.ts
+                          </td>
+                          <td style="text-align: right; color: var(--ok)">
+                            +4
+                          </td>
+                          <td style="text-align: right; color: var(--err)">
+                            −1
+                          </td>
+                        </tr>
+                        <tr style="border-top: 1px solid var(--border)">
+                          <td style="padding: 6px 0; color: var(--fg)">
+                            packages/shared/src/types/report.ts
+                          </td>
+                          <td style="text-align: right; color: var(--ok)">
+                            +2
+                          </td>
+                          <td style="text-align: right; color: var(--err)">
+                            −2
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </sc-if>
+                  <sc-if value="{{t.noDiff}}" hint-placeholder-val="{{false}}"
+                    ><p style="margin: 0; color: var(--fg3)">
+                      No changes yet for this task.
+                    </p></sc-if
+                  >
+                </sc-if>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Decisions + PRs -->
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <section
+              aria-labelledby="decTitle"
+              style="
+                flex: 999 1 560px;
+                min-width: 0;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+              "
+            >
+              <h2
+                id="decTitle"
+                style="
+                  margin: 0;
+                  padding: 12px 16px;
+                  font-size: 14px;
+                  font-weight: 600;
+                  border-bottom: 1px solid var(--border);
+                "
+              >
+                Decisions
+                <span style="font-weight: 400; color: var(--fg3)"
+                  >· 1 made, 1 open</span
+                >
+              </h2>
+              <ul style="list-style: none; margin: 0; padding: 0">
+                <li
+                  style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 8px 16px;
+                    padding: 14px 16px;
+                    border-bottom: 1px solid var(--border);
+                  "
+                >
+                  <span
+                    class="mono"
+                    style="
+                      flex: none;
+                      width: 32px;
+                      font-size: 12px;
+                      color: var(--fg3);
+                      padding-top: 2px;
+                    "
+                    >#4</span
+                  >
+                  <div
+                    style="
+                      flex: 1 1 360px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 4px;
+                    "
+                  >
+                    <strong style="font-weight: 600"
+                      >Where should export history be stored?</strong
+                    >
+                    <span style="color: var(--fg2); font-size: 13px"
+                      >The spec says payments, but payments holds billing
+                      records with a NOT NULL
+                      <span class="mono">amount_cents</span>.</span
+                    >
+                  </div>
+                  <span
+                    style="
+                      align-self: flex-start;
+                      display: inline-flex;
+                      align-items: center;
+                      gap: 6px;
+                      height: 24px;
+                      padding: 0 10px;
+                      border-radius: 999px;
+                      background: var(--need-soft);
+                      color: var(--need-ink);
+                      font-size: 12px;
+                      font-weight: 600;
+                      border: 1px solid var(--need);
+                    "
+                    ><svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3 2" /></svg
+                    >Waiting for you</span
+                  >
+                </li>
+                <li
+                  style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    gap: 8px 16px;
+                    padding: 14px 16px;
+                  "
+                >
+                  <span
+                    class="mono"
+                    style="
+                      flex: none;
+                      width: 32px;
+                      font-size: 12px;
+                      color: var(--fg3);
+                      padding-top: 2px;
+                    "
+                    >#2</span
+                  >
+                  <div
+                    style="
+                      flex: 1 1 360px;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 4px;
+                    "
+                  >
+                    <strong style="font-weight: 600"
+                      >Quote every CSV field?</strong
+                    >
+                    <span style="color: var(--fg2); font-size: 13px"
+                      >Quote only fields that contain commas, quotes or newlines
+                      (RFC 4180). The spec doesn't require more.</span
+                    >
+                  </div>
+                  <span
+                    style="
+                      align-self: flex-start;
+                      display: inline-flex;
+                      align-items: center;
+                      gap: 6px;
+                      height: 24px;
+                      padding: 0 10px;
+                      border-radius: 999px;
+                      background: var(--neu-bg);
+                      color: var(--neu);
+                      font-size: 12px;
+                      font-weight: 600;
+                    "
+                    ><svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"
+                      /></svg
+                    >Decided by Arbiter</span
+                  >
+                </li>
+              </ul>
+            </section>
+            <section
+              aria-labelledby="prTitle"
+              style="
+                flex: 1 1 380px;
+                min-width: 0;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+              "
+            >
+              <h2
+                id="prTitle"
+                style="
+                  margin: 0;
+                  padding: 12px 16px;
+                  font-size: 14px;
+                  font-weight: 600;
+                  border-bottom: 1px solid var(--border);
+                "
+              >
+                Pull requests
+              </h2>
+              <ul style="list-style: none; margin: 0; padding: 0">
+                <li
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    padding: 14px 16px;
+                    border-bottom: 1px solid var(--border);
+                  "
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="var(--fg3)"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="6" cy="6" r="2.5" />
+                    <circle cx="6" cy="18" r="2.5" />
+                    <circle cx="18" cy="18" r="2.5" />
+                    <path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-4" />
+                  </svg>
+                  <span class="mono" style="font-size: 13px; flex: 1"
+                    >acme/api</span
+                  >
+                  <span style="font-size: 12.5px; color: var(--fg3)"
+                    >Opens when tasks finish</span
+                  >
+                </li>
+                <li
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    padding: 14px 16px;
+                  "
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="var(--fg3)"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="6" cy="6" r="2.5" />
+                    <circle cx="6" cy="18" r="2.5" />
+                    <circle cx="18" cy="18" r="2.5" />
+                    <path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-4" />
+                  </svg>
+                  <span class="mono" style="font-size: 13px; flex: 1"
+                    >acme/web</span
+                  >
+                  <span style="font-size: 12.5px; color: var(--fg3)"
+                    >Opens when tasks finish</span
+                  >
+                </li>
+              </ul>
+            </section>
+          </div>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1360}}'
+    >
+      class Component extends DCLogic {
+        constructor(props) { super(props); this.state = { sel: 3, tab: 'sum' }; }
+        renderVals() {
+          var s = this.state;
+          var P = {
+            done: ['var(--ok-bg)', 'var(--ok)'], run: ['var(--info-bg)', 'var(--info)'], need: ['var(--need)', 'var(--need-on)'],
+            wait: ['var(--need-soft)', 'var(--need-ink)'], ns: ['var(--neu-bg)', 'var(--neu)']
+          };
+          var T = {
+            1: { title: 'Export service skeleton', state: 'Done', k: 'done', deps: 'none', blocks: '#2, #4', activity: 'Merged into gx/7f3c2a91', summary: 'Adds the export service module and its wiring in acme/api. Merged into the run branch.', logEmpty: 'Transcript kept for 30 days. Open the full log to replay this task.' },
+            2: { title: 'CSV serializer with column mapping', state: 'Done', k: 'done', deps: '#1', blocks: '#3', activity: 'Merged · 1 decision by Arbiter', summary: 'Serializes report rows to CSV using the column mapping from the spec. The Arbiter decided to quote only fields that need it (RFC 4180).', logEmpty: 'Transcript kept for 30 days. Open the full log to replay this task.' },
+            3: { title: 'GET /reports/:id/export endpoint', state: 'Running', k: 'run', deps: '#2', blocks: '#6', activity: 'running pnpm test --filter api', live: true, diff: true, hasLog: true, summary: 'Adds GET /reports/:id/export. Streams the report as CSV using the serializer from #2, with the file named after the report. Returns 404 for unknown reports and 403 without read access.' },
+            4: { title: 'Store export history in payments table', state: 'Needs decision', k: 'need', deps: '#1', blocks: '#5, #7', activity: 'Stopped: the plan does not fit the schema', escalated: true, summary: 'The spec says to store export history in the payments table, but payments holds billing records and has a NOT NULL amount_cents column. Writing exports there would break billing reports.', logEmpty: 'The agent stopped before making changes.' },
+            5: { title: 'Export history API', state: 'Waiting', k: 'wait', deps: '#4', blocks: '#7', activity: 'Waiting on #4 (needs decision)', summary: 'Starts once #4 is decided. If the question expires, this task is dropped and the rest of the run continues.', logEmpty: 'Not started yet.' },
+            6: { title: 'Export button on the report page', state: 'Not started', k: 'ns', deps: '#3', blocks: 'none', activity: 'Starts when #3 is done', summary: 'Adds an Export button to the report page in acme/web that calls the new endpoint.', logEmpty: 'Not started yet.' },
+            7: { title: 'Export history list in settings', state: 'Waiting', k: 'wait', deps: '#5', blocks: 'none', activity: 'Waiting on #4 (needs decision)', summary: 'Lists past exports in settings in acme/web. Waits on #4 through #5.', logEmpty: 'Not started yet.' }
+          };
+          var t = Object.assign({ id: s.sel }, T[s.sel]);
+          t.pillBg = P[t.k][0]; t.pillFg = P[t.k][1];
+          t.noLog = !t.hasLog; t.noDiff = !t.diff;
+          var self = this, out = { themeClass: this.props.theme === 'dark' ? 't-dark' : 't-light', t: t };
+          for (var i = 1; i <= 7; i++) (function (n) {
+            out['pick' + n] = function () { self.setState({ sel: n }); };
+            out['sel' + n] = s.sel === n ? ' sel' : '';
+          })(i);
+          var line = '2px solid var(--accent)', none = '2px solid transparent';
+          out.tabSum = s.tab === 'sum'; out.tabLog = s.tab === 'log'; out.tabDiff = s.tab === 'diff';
+          out.tabSumLine = out.tabSum ? line : none; out.tabLogLine = out.tabLog ? line : none; out.tabDiffLine = out.tabDiff ? line : none;
+          out.showSum = function () { self.setState({ tab: 'sum' }); };
+          out.showLog = function () { self.setState({ tab: 'log' }); };
+          out.showDiff = function () { self.setState({ tab: 'diff' }); };
+          return out;
+        }
+      }
+    </script>
+  </body>
+</html>

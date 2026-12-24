@@ -1,0 +1,489 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildPrDescription > describes a done run with an arbiter decision, a user decision and a baseline failure 1`] = `
+"## Summary
+
+**Checkout flow**
+
+Let shoppers pay by card and get a receipt.
+
+## Tasks
+
+- #1 Add the cart: Done
+- #2 Add checkout: Done
+
+## Decisions
+
+- #2: The spec and the code disagree on the API version. → Keep the v2 API as the spec says. Decided by the arbiter.
+- #3: Where should receipts be stored? → Store receipts in Postgres. Decided by you.
+- Assumption by the arbiter (Which unit are prices in?): Prices are in cents.
+
+## Review and test notes
+
+- #1 Add the cart: Added a cart API with tests.
+- #2 Add checkout: Card payments through the test gateway.
+
+## Checks
+
+1 test already failed before the run: auth.spec
+
+Install, build, lint and the other tests ran. A check passes when it fails nothing outside those.
+
+## Related pull requests
+
+- acme/web: [#3](https://github.com/acme/web/pull/3)
+
+Run page: http://app.test/runs/run_abc
+"
+`;
+
+exports[`buildPrDescription > describes a partial run with a dropped task and removed files 1`] = `
+"> **This is a draft: the run ended partly done.** It stopped because a question wasn’t answered in time. Missing: #3 Add receipts (dropped).
+
+## Summary
+
+**Checkout flow**
+
+Let shoppers pay by card and get a receipt.
+
+## Tasks
+
+- #1 Add the cart: Done
+- #2 Add checkout: Done
+- #3 Add receipts: Dropped
+
+## Decisions
+
+- #2: The spec and the code disagree on the API version. → Keep the v2 API as the spec says. Decided by the arbiter.
+- Unanswered: Where should receipts be stored? Dropped #3.
+
+## Review and test notes
+
+- #1 Add the cart: Added a cart API with tests.
+- #2 Add checkout: Card payments through the test gateway.
+- Adds \`.gx/setup.json\`, the setup gx worked out for this repo, so later runs can use it.
+
+## Checks
+
+Install, build, lint and tests ran, and every test passed before the run.
+
+## Removed from the changes
+
+These files were left out of this PR:
+
+- \`node_modules/x/index.js\`: installed dependencies
+- \`.env\`: an environment file
+
+## Related pull requests
+
+- No changes were needed in acme/web
+
+Run page: http://app.test/runs/run_abc
+"
+`;
+
+exports[`buildPrDescription > the Demo section > comes right after "Review and test notes", with the GIF, examples, mocks and problems 1`] = `
+"## Demo
+
+[![Demo](https://api.test/api/v1/media/demo/tok123.gif)](http://app.test/runs/run_abc#demo)
+
+Full video and examples on the run page.
+
+Adds a card to the cart and pays for it, then shows the receipt API and the CLI.
+
+**Create a payment**
+
+\`\`\`http
+POST http://localhost:3000/payments
+content-type: application/json
+authorization: ***
+
+{"amount": 1200}
+
+HTTP/1.1 201
+content-type: application/json
+
+{"id": "pay_1", "status": "paid"}
+\`\`\`
+
+**Get the receipt**
+
+\`\`\`\`http
+GET http://localhost:3000/receipts/pay_1
+authorization: ***
+
+HTTP/1.1 200
+
+Use \`\`\`code\`\`\` blocks
+\`\`\`\`
+
+**List receipts**
+
+\`\`\`console
+$ pnpm receipts list
+pay_1  12.00  paid
+\`\`\`
+
+Mocked: Stripe: test mode with a stub server; Email: printed to the log
+
+Didn't work as described: Refunds return 500 instead of 200.
+
+Didn't work as described: The receipt page has no total.
+
+"
+`;
+
+exports[`buildPrDescription > the Demo section > cuts a 100-line body at 60 lines 1`] = `
+"## Demo
+
+[Full video and examples on the run page](http://app.test/runs/run_abc#demo).
+
+Adds a card to the cart and pays for it, then shows the receipt API and the CLI.
+
+**Create a payment**
+
+\`\`\`http
+POST http://localhost:3000/payments
+content-type: application/json
+authorization: ***
+
+{"amount": 1200}
+
+HTTP/1.1 200
+
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+line 13
+line 14
+line 15
+line 16
+line 17
+line 18
+line 19
+line 20
+line 21
+line 22
+line 23
+line 24
+line 25
+line 26
+line 27
+line 28
+line 29
+line 30
+line 31
+line 32
+line 33
+line 34
+line 35
+line 36
+line 37
+line 38
+line 39
+line 40
+line 41
+line 42
+line 43
+line 44
+line 45
+line 46
+line 47
+line 48
+line 49
+line 50
+line 51
+line 52
+line 53
+line 54
+line 55
+line 56
+line 57
+line 58
+line 59
+line 60
+… (cut)
+\`\`\`
+
+**Seed**
+
+\`\`\`console
+$ pnpm seed
+line 1
+line 2
+line 3
+line 4
+line 5
+line 6
+line 7
+line 8
+line 9
+line 10
+line 11
+line 12
+line 13
+line 14
+line 15
+line 16
+line 17
+line 18
+line 19
+line 20
+line 21
+line 22
+line 23
+line 24
+line 25
+line 26
+line 27
+line 28
+line 29
+line 30
+line 31
+line 32
+line 33
+line 34
+line 35
+line 36
+line 37
+line 38
+line 39
+line 40
+line 41
+line 42
+line 43
+line 44
+line 45
+line 46
+line 47
+line 48
+line 49
+line 50
+line 51
+line 52
+line 53
+line 54
+line 55
+line 56
+line 57
+line 58
+line 59
+line 60
+… (cut)
+\`\`\`
+
+"
+`;
+
+exports[`buildPrDescription > the Demo section > notes \`.gx/demo.md\` under "Review and test notes", added or updated 1`] = `
+"## Review and test notes
+
+- Adds .gx/demo.md, how gx starts this app for the demo, so later runs can reuse it.
+
+"
+`;
+
+exports[`buildPrDescription > the Demo section > notes \`.gx/demo.md\` under "Review and test notes", added or updated 2`] = `
+"## Review and test notes
+
+- #1 Add the cart: Added a cart API with tests.
+- #2 Add checkout: Card payments through the test gateway.
+- Updates .gx/demo.md, how gx starts this app for the demo, so later runs can reuse it.
+
+"
+`;
+
+exports[`buildPrDescription > the Demo section > says the video was left out when it showed a test secret, and keeps the text examples 1`] = `
+"## Demo
+
+No video: the video showed a test secret, so it was left out.
+
+[Full video and examples on the run page](http://app.test/runs/run_abc#demo).
+
+Adds a card to the cart and pays for it, then shows the receipt API and the CLI.
+
+**Create a payment**
+
+\`\`\`http
+POST http://localhost:3000/payments
+content-type: application/json
+authorization: ***
+
+{"amount": 1200}
+
+HTTP/1.1 201
+content-type: application/json
+
+{"id": "pay_1", "status": "paid"}
+\`\`\`
+
+**Get the receipt**
+
+\`\`\`\`http
+GET http://localhost:3000/receipts/pay_1
+authorization: ***
+
+HTTP/1.1 200
+
+Use \`\`\`code\`\`\` blocks
+\`\`\`\`
+
+**List receipts**
+
+\`\`\`console
+$ pnpm receipts list
+pay_1  12.00  paid
+\`\`\`
+
+Mocked: Stripe: test mode with a stub server; Email: printed to the log
+
+Didn't work as described: Refunds return 500 instead of 200.
+
+Didn't work as described: The receipt page has no total.
+
+"
+`;
+
+exports[`buildPrDescription > the Demo section > says why there is no demo: agent_failed 1`] = `
+"## Demo
+
+No demo: the demo agent failed.
+
+"
+`;
+
+exports[`buildPrDescription > the Demo section > says why there is no demo: app_not_started 1`] = `
+"## Demo
+
+No demo: \`pnpm dev\` exited: port 3000 in use.
+
+"
+`;
+
+exports[`buildPrDescription > the Demo section > says why there is no demo: nothing_to_show 1`] = `
+"## Demo
+
+No demo: nothing in this change can be shown running.
+
+"
+`;
+
+exports[`buildPrDescription > the Demo section > says why there is no demo: secret_in_video 1`] = `
+"## Demo
+
+No demo: the video showed a test secret, so it was left out.
+
+"
+`;
+
+exports[`buildPrDescription > the Demo section > says why there is no demo: timeout 1`] = `
+"## Demo
+
+No demo: recording ran out of time.
+
+"
+`;
+
+exports[`buildPrDescription > the Demo section > without a GIF, links the run page’s Demo card instead of the image 1`] = `
+"## Demo
+
+[Full video and examples on the run page](http://app.test/runs/run_abc#demo).
+
+Adds a card to the cart and pays for it, then shows the receipt API and the CLI.
+
+**Create a payment**
+
+\`\`\`http
+POST http://localhost:3000/payments
+content-type: application/json
+authorization: ***
+
+{"amount": 1200}
+
+HTTP/1.1 201
+content-type: application/json
+
+{"id": "pay_1", "status": "paid"}
+\`\`\`
+
+**Get the receipt**
+
+\`\`\`\`http
+GET http://localhost:3000/receipts/pay_1
+authorization: ***
+
+HTTP/1.1 200
+
+Use \`\`\`code\`\`\` blocks
+\`\`\`\`
+
+**List receipts**
+
+\`\`\`console
+$ pnpm receipts list
+pay_1  12.00  paid
+\`\`\`
+
+Mocked: Stripe: test mode with a stub server; Email: printed to the log
+
+Didn't work as described: Refunds return 500 instead of 200.
+
+Didn't work as described: The receipt page has no total.
+
+"
+`;
+
+exports[`slice PRs (stacked-slices PRD §7.7) > starts with the Stack: the forest indented, each PR linked (as text in another repo) with its state 1`] = `
+"## Stack
+
+- 1. Cart: [#11](https://github.com/acme/api/pull/11), passed
+  - 3. Checkout: [#13](https://github.com/acme/api/pull/13), passed **(this PR)**
+- 2. Receipts: [acme/web#4](https://github.com/acme/web/pull/4), passed
+
+Merge this after #11. Once #11 is merged, change this PR's base to \`main\` (GitHub does this for you if #11's branch is deleted on merge). If #11 was squash-merged, rebase this branch onto \`main\` first: \`git rebase --onto origin/main origin/gx/run_3f2a-s1 gx/run_3f2a-s3\`.
+
+## Summary
+
+**Shop (3/3): Checkout**
+
+Shoppers pay by card from the cart.
+
+## Tasks
+
+- #5 Add checkout: Done
+
+## Decisions
+
+- #3: Where should receipts be stored? → Store receipts in Postgres. Decided by you.
+
+## Review and test notes
+
+- #5 Add checkout: Card payments.
+
+## Test plan
+
+Test plan: 2/2 passed.
+
+| ID | Title | Result |
+| --- | --- | --- |
+| TP-1 | The cart keeps items (from slice 1) | Pass |
+| TP-3 | Checkout takes a card | Pass |
+
+## Checks
+
+1 test already failed before the run: auth.spec
+
+Install, build, lint and the other tests ran. A check passes when it fails nothing outside those.
+
+Run page: http://app.test/runs/run_abc
+"
+`;

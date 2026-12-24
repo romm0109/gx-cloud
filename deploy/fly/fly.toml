@@ -1,0 +1,105 @@
+# gx Cloud server on Fly.io (architecture §8, docs/deployment.md).
+# Deploy from the repo root:  fly deploy -c deploy/fly/fly.toml
+# Staging uses the same file with its own app:  fly deploy -c deploy/fly/fly.toml -a gx-cloud-staging
+#
+# Settings that are the same in every environment live in [env]. The per-environment ones
+# (URLs, OAuth client id, bucket, ...) and the secrets are set with `fly secrets set`; see
+# docs/deployment.md for the full list.
+
+app = "gx-cloud"                # placeholder, set in docs/deployment.md
+primary_region = "iad"
+kill_timeout = "30s"            # SIGTERM: graceful shutdown (implementation guide 5.1)
+
+[build]
+  dockerfile = "../../apps/server/Dockerfile"
+
+[deploy]
+  # Migrates once per deploy, before new machines start; machines don't (MIGRATE_ON_START=false).
+  release_command = "node dist/migrate.js"
+
+[env]
+  NODE_ENV = "production"
+  ROLE = "all"
+  PORT = "3000"
+  EGRESS_PORT = "8080"
+  EGRESS_PROXY_PORT = "8081"
+  MIGRATE_ON_START = "false"
+  TRUST_PROXY = "fly"             # rate limits key on Fly-Client-IP (docs/deployment.md)
+  SANDBOX_PROVIDER = "docker"       # DOCKER_HOST (secret): the self-hosted Docker host
+  ALLOW_UNSAFE_SANDBOXES = "true"   # docker lacks VM isolation and enforced egress; warns at every start (docs/deployment.md)
+  OBJECT_STORE = "s3"
+  S3_REGION = "auto"
+  EMAIL_MODE = "resend"
+  GITHUB_MODE = "real"
+  ENGINE = "real"
+
+[http_service]                  # the API: https://<app>.fly.dev (and api.<domain>)
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "off"    # worker loops and LISTEN connections must stay up
+  auto_start_machines = true
+  min_machines_running = 1
+  [http_service.concurrency]
+    type = "connections"        # SSE streams are long-lived connections
+    soft_limit = 800
+    hard_limit = 1000
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[services]]                    # gateway HTTP side: /anthropic/*, /git/*  (EGRESS_PUBLIC_URL = https://<app>.fly.dev:8443)
+  internal_port = 8080
+  protocol = "tcp"
+  auto_stop_machines = "off"
+  min_machines_running = 1
+  [[services.ports]]
+    port = 8443
+    handlers = ["tls", "http"]
+
+[[services]]                    # gateway CONNECT proxy, behind TLS  (EGRESS_PROXY_PUBLIC_URL = https://<app>.fly.dev:8444)
+  internal_port = 8081
+  protocol = "tcp"
+  auto_stop_machines = "off"
+  min_machines_running = 1
+  [[services.ports]]
+    port = 8444
+    handlers = ["tls"]          # Fly ends TLS and passes the raw CONNECT stream through
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "1gb"
+
+# ---------------------------------------------------------------------------------------------
+# Later: split the roles into their own process groups (architecture §3). Replace ROLE = "all"
+# in [env] with the [processes] below, and bind each service to its group with `processes`.
+#
+# [processes]
+#   api    = "env ROLE=api node dist/main.js"
+#   worker = "env ROLE=worker node dist/main.js"
+#   egress = "env ROLE=egress node dist/main.js"
+#
+# [http_service]
+#   processes = ["api"]
+#   internal_port = 3000
+#   ...
+#
+# [[services]]                  # gateway HTTP side
+#   processes = ["egress"]
+#   internal_port = 8080
+#   ...
+#
+# [[services]]                  # gateway CONNECT proxy
+#   processes = ["egress"]
+#   internal_port = 8081
+#   ...
+#
+# [[vm]]
+#   processes = ["worker"]      # one [[vm]] per group if they need different sizes
+#   size = "shared-cpu-2x"
+#   memory = "1gb"
+#
+# Scale each group on its own:  fly scale count api=2 worker=2 egress=1
+# ---------------------------------------------------------------------------------------------

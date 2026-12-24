@@ -1,0 +1,27 @@
+.egg-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  z-index: 9998;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(180, 140, 255, 0.45);
+  background: #0e1019;
+  color: #eeeef4;
+  font-size: 14px;
+  font-weight: 500;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: egg-toast 7s both;
+}
+@keyframes egg-toast {
+  0%,
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

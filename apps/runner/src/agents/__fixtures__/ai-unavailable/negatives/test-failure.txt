@@ -1,0 +1,5 @@
+ FAIL  src/routes/users.spec.ts > GET /users > answers with the list
+AssertionError: expected 404 to be 200 // Object.is equality
+ ❯ src/routes/users.spec.ts:429:22
+ Test Files  1 failed | 12 passed (13)
+      Tests  1 failed | 88 passed (89)

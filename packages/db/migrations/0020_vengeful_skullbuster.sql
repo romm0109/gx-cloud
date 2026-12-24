@@ -1,0 +1,1 @@
+ALTER TABLE "run_repos" ADD COLUMN "setup_problem" text;

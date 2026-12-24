@@ -1,0 +1,99 @@
+.sheet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  animation: fade-up 200ms var(--ease-out) backwards;
+}
+.sheet {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-pop);
+}
+.sheet:focus {
+  outline: none;
+}
+.sheet-bottom {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 85vh;
+  max-height: 85dvh;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+  border-bottom: 0;
+  animation: sheet-in 360ms var(--ease-drawer) backwards;
+}
+.sheet-handle {
+  flex: none;
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+.sheet-pop {
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  right: calc(var(--rail-w-r) + 8px);
+  width: min(320px, 50dvw - 72px - 24px);
+  min-width: 260px;
+  max-height: calc(100dvh - 16px - env(safe-area-inset-bottom));
+  padding: 12px;
+  border-radius: 12px;
+  animation: modal-in 260ms var(--ease-out) backwards;
+}
+[data-controls='left'] .sheet-pop {
+  right: auto;
+  left: calc(var(--rail-w-l) + 8px);
+}
+.sheet-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sheet-section h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sheet-item {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+}
+@media (hover: hover) {
+  .sheet-item:hover {
+    background: var(--surface2);
+  }
+}
+.sheet-section .segmented button {
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-bottom,
+  .sheet-pop {
+    animation-name: fade-up;
+  }
+}

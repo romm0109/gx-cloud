@@ -1,0 +1,1 @@
+ALTER TABLE "sandboxes" ALTER COLUMN "provider" SET DEFAULT 'docker';

@@ -1,0 +1,358 @@
+/* Question form: docs/design/dashboard/screens/Question.dc.html, QuestionStates.dc.html */
+.q-wrap {
+  max-width: 560px;
+  margin: 0 auto;
+  font-size: 15px;
+  line-height: 1.5;
+}
+@media (min-width: 600px) {
+  .q-wrap {
+    margin-top: 24px;
+    margin-bottom: 48px;
+  }
+}
+.q-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 12px 0 4px;
+  color: var(--fg2);
+  font-size: 14px;
+}
+.q-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  color: var(--fg);
+}
+@media (hover: hover) {
+  .q-back:hover {
+    background: var(--surface2);
+  }
+}
+.q-progress {
+  display: flex;
+  gap: 4px;
+  padding: 0 16px;
+  margin-top: 8px;
+}
+.q-progress span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border2);
+}
+.q-progress span.on {
+  background: var(--need);
+}
+.q-body {
+  padding: 16px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.q-body.split-fold {
+  display: grid;
+}
+.q-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+[data-columns='two'] .q-wrap {
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+[data-columns='two'] .q-body.split-fold {
+  padding-left: 0;
+  padding-right: 0;
+}
+.q-title {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.q-title-sm {
+  font-size: 23px;
+}
+.q-task-chip {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface2);
+  color: var(--fg2);
+  font-weight: 500;
+  font-size: 12.5px;
+}
+.q-reason .mono {
+  font-size: 13px;
+}
+.q-quote {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--border);
+  background: var(--surface);
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--fg2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.q-quote-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg3);
+}
+.q-rec-reason {
+  margin-top: 4px;
+}
+
+/* Option cards (radio semantics) */
+.q-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.q-legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg3);
+}
+.q-opt {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  min-height: 64px;
+  border-radius: 12px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition:
+    border-color 120ms,
+    background 120ms;
+}
+@media (hover: hover) {
+  .q-opt:hover {
+    border-color: var(--fg3);
+  }
+}
+.q-opt.on {
+  border-color: var(--fg);
+  background: var(--surface2);
+}
+.q-opt input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+.q-opt:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.q-dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border2);
+  background: transparent;
+}
+.q-opt.on .q-dot {
+  border: 6px solid var(--fg);
+}
+.q-opt-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.q-opt-label {
+  font-weight: 600;
+}
+.q-opt-label .mono,
+.q-opt-detail .mono {
+  font-size: 0.9em;
+}
+.q-opt-detail {
+  font-size: 13.5px;
+  color: var(--fg2);
+}
+.q-rec {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ok);
+  font-size: 13px;
+  font-weight: 500;
+}
+.q-other {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  font-size: 15px;
+  resize: vertical;
+  min-height: 88px;
+}
+
+/* Countdown box */
+.q-timer {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 13.5px;
+}
+.q-timer.urgent {
+  background: var(--need-soft);
+  border-color: var(--need);
+}
+
+/* Big buttons */
+.q-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 52px;
+  border-radius: 12px;
+  border: 0;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.q-btn-primary {
+  background: var(--fg);
+  color: var(--bg);
+}
+@media (hover: hover) {
+  .q-btn-primary:hover {
+    background: color-mix(in srgb, var(--fg) 86%, var(--bg));
+    color: var(--bg);
+  }
+}
+.q-btn-primary:disabled {
+  background: var(--surface2);
+  color: var(--fg3);
+  cursor: not-allowed;
+  filter: none;
+}
+.q-btn-need {
+  background: var(--need);
+  color: var(--need-on);
+}
+@media (hover: hover) {
+  .q-btn-need:hover {
+    color: var(--need-on);
+    filter: brightness(1.08);
+  }
+}
+.q-btn-line {
+  height: 48px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--fg);
+  font-weight: 500;
+  font-size: 15px;
+}
+@media (hover: hover) {
+  .q-btn-line:hover {
+    background: var(--surface2);
+    color: var(--fg);
+  }
+}
+
+/* Sent */
+.q-sent {
+  padding: 48px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+.q-sent-mark {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ok-bg);
+  color: var(--ok);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Banners */
+.q-note {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+}
+.q-note-info {
+  background: var(--accent-soft);
+}
+.q-note-warn {
+  background: var(--warn-bg);
+}
+.q-note-ok {
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-weight: 600;
+}
+
+/* Read-only option lists */
+.q-ro {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.q-ro li {
+  padding: 12px 14px 12px 42px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  color: var(--fg3);
+}
+.q-ro li.chosen {
+  display: flex;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 2px solid var(--ok);
+  background: var(--surface);
+  color: var(--fg);
+}
+.q-ro.expired li {
+  padding: 12px 14px;
+  border-style: dashed;
+  border-color: var(--border2);
+}

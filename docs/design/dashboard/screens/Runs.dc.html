@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Runs</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          .t-light {
+            --bg: #f7f8fa;
+            --surface: #ffffff;
+            --surface2: #f2f4f7;
+            --border: #e3e6eb;
+            --border2: #cdd2d9;
+            --fg: #15171c;
+            --fg2: #454b57;
+            --fg3: #5f6673;
+            --accent: #3049c9;
+            --accent-fg: #ffffff;
+            --accent-soft: #edf0ff;
+            --info: #1d4ed8;
+            --info-bg: #e8effe;
+            --ok: #166534;
+            --ok-bg: #e5f5ea;
+            --warn: #8a4b06;
+            --warn-bg: #fdf1d6;
+            --need: #c2410c;
+            --need-on: #ffffff;
+            --need-soft: #fff0e6;
+            --need-ink: #9a3412;
+            --err: #b42318;
+            --err-bg: #fdeceb;
+            --neu: #4a5060;
+            --neu-bg: #eceef2;
+          }
+          .t-dark {
+            --bg: #141415;
+            --surface: #19191b;
+            --surface2: #232325;
+            --border: rgba(237, 237, 237, 0.08);
+            --border2: rgba(237, 237, 237, 0.14);
+            --fg: #ededed;
+            --fg2: #a1a1a6;
+            --fg3: #8f8f95;
+            --accent: #7aa2ff;
+            --accent-fg: #0b1530;
+            --accent-soft: #1b2540;
+            --info: #7aa2ff;
+            --info-bg: #18213a;
+            --ok: #4cc38a;
+            --ok-bg: #12291e;
+            --warn: #f2b04e;
+            --warn-bg: #2e2210;
+            --need: #fb8a3c;
+            --need-on: #1a0b02;
+            --need-soft: #2e1809;
+            --need-ink: #fdb98a;
+            --err: #f0686c;
+            --err-bg: #341719;
+            --neu: #a1a1a6;
+            --neu-bg: #232325;
+          }
+          .mono {
+            font-family:
+              'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+          }
+          a {
+            color: var(--accent);
+          }
+          a:hover {
+            color: var(--fg);
+          }
+          button {
+            font: inherit;
+            color: inherit;
+          }
+          :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+          }
+        </style>
+      </helmet>
+      <div
+        class="{{themeClass}}"
+        style="
+          font-family: Inter, system-ui, sans-serif;
+          font-size: 14px;
+          line-height: 1.45;
+          background: var(--bg);
+          color: var(--fg);
+          min-height: 100vh;
+        "
+      >
+        <header
+          style="
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            height: 56px;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+          "
+        >
+          <a
+            href="Runs.dc.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              text-decoration: none;
+              color: var(--fg);
+              font-weight: 600;
+            "
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="5" cy="6" r="2.5" />
+              <circle cx="5" cy="18" r="2.5" />
+              <circle cx="19" cy="12" r="2.5" />
+              <path
+                d="M7.5 6h3a4 4 0 0 1 4 4v0M7.5 18h3a4 4 0 0 0 4-4v0M14.5 12h2"
+              /></svg
+            >gx Cloud</a
+          >
+          <nav aria-label="Main" style="display: flex; gap: 4px; flex: 1">
+            <a
+              href="Runs.dc.html"
+              aria-current="page"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                text-decoration: none;
+                color: var(--fg);
+                background: var(--surface2);
+                font-weight: 500;
+              "
+              >Runs</a
+            >
+            <a
+              href="Usage.dc.html"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                text-decoration: none;
+                color: var(--fg2);
+              "
+              >Usage</a
+            >
+            <a
+              href="Settings.dc.html"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                text-decoration: none;
+                color: var(--fg2);
+              "
+              >Settings</a
+            >
+          </nav>
+          <a
+            href="Notifications.dc.html"
+            aria-label="Notifications, 3 unread"
+            style="
+              position: relative;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              width: 36px;
+              height: 36px;
+              border-radius: 8px;
+              color: var(--fg2);
+            "
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
+              <path d="M10 20a2 2 0 0 0 4 0" />
+            </svg>
+            <span
+              style="
+                position: absolute;
+                top: 2px;
+                right: 0;
+                min-width: 18px;
+                height: 18px;
+                padding: 0 5px;
+                box-sizing: border-box;
+                border-radius: 9px;
+                background: var(--need);
+                color: var(--need-on);
+                font-size: 11px;
+                font-weight: 700;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+              >3</span
+            >
+          </a>
+          <span
+            aria-hidden="true"
+            style="
+              width: 30px;
+              height: 30px;
+              border-radius: 50%;
+              background: var(--accent-soft);
+              color: var(--accent);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-weight: 600;
+              font-size: 12px;
+            "
+            >MR</span
+          >
+        </header>
+
+        <main
+          style="
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 32px 24px 48px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              align-items: flex-end;
+              gap: 12px 24px;
+            "
+          >
+            <div style="flex: 1 1 320px">
+              <h1 style="margin: 0; font-size: 22px; font-weight: 600">Runs</h1>
+              <p style="margin: 4px 0 0; color: var(--fg2); font-size: 13.5px">
+                Start runs from your coding agent.
+                <span style="color: var(--fg3)"
+                  >1 of 2 runs left today · resets at 02:00</span
+                >
+              </p>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Filter runs"
+              style="
+                display: flex;
+                gap: 4px;
+                padding: 3px;
+                border-radius: 9px;
+                background: var(--surface2);
+                border: 1px solid var(--border);
+              "
+            >
+              <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="{{f.on}}"
+                  onClick="{{f.pick}}"
+                  style="height: 30px; padding: 0 12px; border-radius: 7px; border: 0; cursor: pointer; font-size: 13px; font-weight: 500; background: {{f.bg}}; color: {{f.fg}}; box-shadow: {{f.shadow}}"
+                >
+                  {{f.label}}<span
+                    style="margin-left: 6px; color: var(--fg3); font-size: 12px"
+                    >{{f.count}}</span
+                  >
+                </button>
+              </sc-for>
+            </div>
+          </div>
+
+          <div
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 10px;
+              overflow-x: auto;
+            "
+          >
+            <table
+              style="
+                width: 100%;
+                min-width: 980px;
+                border-collapse: collapse;
+                font-size: 13.5px;
+              "
+            >
+              <thead>
+                <tr
+                  style="
+                    text-align: left;
+                    color: var(--fg3);
+                    font-size: 12px;
+                    font-weight: 500;
+                  "
+                >
+                  <th
+                    scope="col"
+                    style="
+                      padding: 10px 16px;
+                      font-weight: 500;
+                      border-bottom: 1px solid var(--border);
+                    "
+                  >
+                    Run
+                  </th>
+                  <th
+                    scope="col"
+                    style="
+                      padding: 10px 12px;
+                      font-weight: 500;
+                      border-bottom: 1px solid var(--border);
+                    "
+                  >
+                    Status
+                  </th>
+                  <th
+                    scope="col"
+                    style="
+                      padding: 10px 12px;
+                      font-weight: 500;
+                      border-bottom: 1px solid var(--border);
+                    "
+                  >
+                    Repos
+                  </th>
+                  <th
+                    scope="col"
+                    style="
+                      padding: 10px 12px;
+                      font-weight: 500;
+                      border-bottom: 1px solid var(--border);
+                    "
+                  >
+                    Progress
+                  </th>
+                  <th
+                    scope="col"
+                    style="
+                      padding: 10px 12px;
+                      font-weight: 500;
+                      border-bottom: 1px solid var(--border);
+                    "
+                  >
+                    Started
+                  </th>
+                  <th
+                    scope="col"
+                    style="
+                      padding: 10px 16px;
+                      font-weight: 500;
+                      border-bottom: 1px solid var(--border);
+                    "
+                  >
+                    Pull requests
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+                  <tr style="background: {{r.rowBg}}">
+                    <td
+                      style="padding: 14px 16px; border-bottom: 1px solid var(--border); box-shadow: {{r.edge}}"
+                    >
+                      <a
+                        href="{{r.href}}"
+                        style="
+                          color: var(--fg);
+                          text-decoration: none;
+                          font-weight: 600;
+                        "
+                        >{{r.title}}</a
+                      >
+                      <sc-if
+                        value="{{r.needs}}"
+                        hint-placeholder-val="{{false}}"
+                        ><a
+                          href="Question.dc.html"
+                          style="
+                            display: inline-flex;
+                            align-items: center;
+                            gap: 5px;
+                            margin-left: 10px;
+                            padding: 2px 9px;
+                            border-radius: 999px;
+                            background: var(--need);
+                            color: var(--need-on);
+                            text-decoration: none;
+                            font-size: 12px;
+                            font-weight: 700;
+                          "
+                          ><svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.8"
+                            stroke-linecap="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 6v8M12 18v.5" /></svg
+                          >Answer · 2 h 41 min</a
+                        ></sc-if
+                      >
+                    </td>
+                    <td
+                      style="
+                        padding: 14px 12px;
+                        border-bottom: 1px solid var(--border);
+                        white-space: nowrap;
+                      "
+                    >
+                      <span
+                        style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: {{r.pillBg}}; color: {{r.pillFg}}"
+                        ><svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.6"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="{{r.icon}}" /></svg
+                        >{{r.status}}</span
+                      >
+                      <sc-if
+                        value="{{r.refunded}}"
+                        hint-placeholder-val="{{false}}"
+                        ><span
+                          style="
+                            margin-left: 6px;
+                            font-size: 12px;
+                            color: var(--fg3);
+                          "
+                          >Refunded</span
+                        ></sc-if
+                      >
+                    </td>
+                    <td
+                      class="mono"
+                      style="
+                        padding: 14px 12px;
+                        border-bottom: 1px solid var(--border);
+                        font-size: 12.5px;
+                        color: var(--fg2);
+                      "
+                    >
+                      {{r.repos}}
+                    </td>
+                    <td
+                      style="
+                        padding: 14px 12px;
+                        border-bottom: 1px solid var(--border);
+                      "
+                    >
+                      <span class="mono" style="font-size: 12.5px"
+                        >{{r.progress}}</span
+                      ><span style="color: var(--fg3); font-size: 12.5px">
+                        tasks</span
+                      >
+                    </td>
+                    <td
+                      style="
+                        padding: 14px 12px;
+                        border-bottom: 1px solid var(--border);
+                        color: var(--fg2);
+                        white-space: nowrap;
+                      "
+                    >
+                      {{r.started}}
+                    </td>
+                    <td
+                      class="mono"
+                      style="
+                        padding: 14px 16px;
+                        border-bottom: 1px solid var(--border);
+                        font-size: 12.5px;
+                      "
+                    >
+                      <sc-for list="{{r.prs}}" as="p" hint-placeholder-count="1"
+                        ><a href="#" style="margin-right: 10px">{{p.label}}</a
+                        ><span
+                          style="
+                            margin-right: 10px;
+                            font-family: Inter, sans-serif;
+                            font-size: 12px;
+                            color: var(--fg3);
+                          "
+                          >{{p.note}}</span
+                        ></sc-for
+                      >
+                      <sc-if value="{{r.noPr}}" hint-placeholder-val="{{false}}"
+                        ><span style="color: var(--fg3)">—</span></sc-if
+                      >
+                    </td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+
+          <h2
+            style="
+              margin: 32px 0 0;
+              font-size: 12px;
+              font-weight: 600;
+              color: var(--fg3);
+              text-transform: uppercase;
+              letter-spacing: 0.05em;
+            "
+          >
+            Empty state
+          </h2>
+          <section
+            aria-label="No runs yet"
+            style="
+              background: var(--surface);
+              border: 1px dashed var(--border2);
+              border-radius: 12px;
+              padding: 40px 24px;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              text-align: center;
+              gap: 12px;
+            "
+          >
+            <svg
+              width="40"
+              height="40"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--fg3)"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="5" cy="6" r="2.5" />
+              <circle cx="5" cy="18" r="2.5" />
+              <circle cx="19" cy="12" r="2.5" />
+              <path
+                d="M7.5 6h3a4 4 0 0 1 4 4M7.5 18h3a4 4 0 0 0 4-4M14.5 12h2"
+              />
+            </svg>
+            <h3 style="margin: 0; font-size: 16px; font-weight: 600">
+              No runs yet
+            </h3>
+            <p style="margin: 0; max-width: 460px; color: var(--fg2)">
+              Runs start from your coding agent. Connect it once, then ask it to
+              build a PRD with gx Cloud.
+            </p>
+            <code
+              class="mono"
+              style="
+                padding: 8px 12px;
+                border-radius: 8px;
+                background: var(--surface2);
+                font-size: 12.5px;
+              "
+              >Build docs/prd/export.md in acme/api and acme/web with gx
+              Cloud.</code
+            >
+            <a
+              href="Onboarding.dc.html"
+              style="
+                display: inline-flex;
+                align-items: center;
+                height: 38px;
+                padding: 0 16px;
+                border-radius: 8px;
+                background: var(--accent);
+                color: var(--accent-fg);
+                text-decoration: none;
+                font-weight: 600;
+              "
+              >Connect your agent</a
+            >
+          </section>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":980}}'
+    >
+      class Component extends DCLogic {
+        constructor(p) { super(p); this.state = { f: 'all' }; }
+        renderVals() {
+          var self = this;
+          var ICON = { need: 'M12 6v8M12 18v.5', run: 'M12 3a9 9 0 1 0 9 9', ok: 'M5 12l5 5 9-10', warn: 'M12 3a9 9 0 1 0 0 18z', err: 'M7 7l10 10M17 7L7 17', neu: 'M6 12h12' };
+          var P = { need: ['var(--need)', 'var(--need-on)'], run: ['var(--info-bg)', 'var(--info)'], ok: ['var(--ok-bg)', 'var(--ok)'], warn: ['var(--warn-bg)', 'var(--warn)'], err: ['var(--err-bg)', 'var(--err)'], neu: ['var(--neu-bg)', 'var(--neu)'] };
+          var data = [
+            { title: 'Add CSV export to reports', status: 'Needs your input', k: 'need', g: 'active', needs: true, repos: 'acme/api  acme/web', progress: '2 / 7', started: 'Today, 09:41', prs: [], href: 'Main.dc.html' },
+            { title: 'Migrate auth sessions to Redis', status: 'Done', k: 'ok', g: 'fin', repos: 'acme/api', progress: '6 / 6', started: 'Yesterday, 17:20', prs: [{ label: 'acme/api#479', note: 'Ready' }], href: 'RunStates.dc.html' },
+            { title: 'Dark mode for settings', status: 'Partly done', k: 'warn', g: 'fin', repos: 'acme/web', progress: '3 / 5', started: 'Yesterday, 11:02', prs: [{ label: 'acme/web#1188', note: 'Draft' }], href: 'RunStates.dc.html' },
+            { title: 'Webhook retries with backoff', status: 'Failed', k: 'err', g: 'fin', refunded: true, repos: 'acme/api', progress: '0 / 4', started: '15 Nov, 14:37', prs: [], href: 'RunStates.dc.html' },
+            { title: 'Onboarding checklist copy', status: 'Cancelled', k: 'neu', g: 'fin', repos: 'acme/web', progress: '1 / 3', started: '14 Nov, 09:12', prs: [], href: 'RunStates.dc.html' },
+            { title: 'Invoice PDF footer', status: 'Done', k: 'ok', g: 'fin', repos: 'acme/api  acme/web', progress: '3 / 3', started: '12 Nov, 16:48', prs: [{ label: 'acme/api#471', note: 'Ready' }, { label: 'acme/web#1176', note: 'Ready' }], href: 'RunStates.dc.html' }
+          ];
+          var f = this.state.f;
+          var keep = function (r) { return f === 'all' || (f === 'active' && r.g === 'active') || (f === 'needs' && r.needs) || (f === 'fin' && r.g === 'fin'); };
+          var rows = data.filter(keep).map(function (r) {
+            return Object.assign({}, r, { pillBg: P[r.k][0], pillFg: P[r.k][1], icon: ICON[r.k], noPr: r.prs.length === 0,
+              rowBg: r.needs ? 'var(--need-soft)' : 'transparent', edge: r.needs ? 'inset 3px 0 0 var(--need)' : 'none' });
+          });
+          var defs = [['all', 'All', 6], ['active', 'Active', 1], ['needs', 'Needs input', 1], ['fin', 'Finished', 5]];
+          var filters = defs.map(function (d) {
+            var on = d[0] === f;
+            return { label: d[1], count: d[2], on: on, bg: on ? 'var(--surface)' : 'transparent', fg: on ? 'var(--fg)' : 'var(--fg2)', shadow: on ? '0 1px 2px rgba(0,0,0,.12)' : 'none', pick: function () { self.setState({ f: d[0] }); } };
+          });
+          return { themeClass: this.props.theme === 'dark' ? 't-dark' : 't-light', rows: rows, filters: filters };
+        }
+      }
+    </script>
+  </body>
+</html>

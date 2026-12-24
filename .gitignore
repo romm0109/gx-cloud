@@ -1,0 +1,70 @@
+# See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+
+# compiled output
+dist
+tmp
+out-tsc
+
+# dependencies
+node_modules
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# misc
+/.sass-cache
+/connect.lock
+/coverage
+/libpeerconnection.log
+npm-debug.log
+yarn-error.log
+testem.log
+/typings
+
+# System Files
+.DS_Store
+Thumbs.db
+
+.nx/cache
+.nx/workspace-data
+
+.claude/worktrees
+.claude/settings.local.json
+.nx/polygraph
+.nx/self-healing
+.nx/migrate-runs
+vitest.config.*.timestamp*
+.vitest
+.data/
+
+# TypeScript incremental build info
+*.tsbuildinfo
+
+# Playwright
+apps/client/test-results/
+apps/client/playwright-report/
+apps/e2e/.auth/
+apps/e2e/test-results/
+apps/e2e/playwright-report/
+
+# Local dev settings and secrets, read by `pnpm dev` (apps/server/src/dev.ts)
+.env
+
+# Terraform (deploy/aws). .terraform.lock.hcl stays committed.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan

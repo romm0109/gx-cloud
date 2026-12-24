@@ -1,0 +1,43 @@
+name: Deploy dashboard
+
+# Manual only: Actions -> "Deploy dashboard" -> Run workflow, on main. Waits for the
+# `production` environment's reviewer. Cloudflare only, no AWS access.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-dashboard-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Production deploys run from main only (got ${{ github.ref }})." >&2
+          exit 1
+      - name: VITE_API_URL must be set
+        if: vars.VITE_API_URL == ''
+        run: |
+          echo "The repository variable VITE_API_URL is not set (for example https://api.<domain>)." >&2
+          echo "Set it in Settings -> Secrets and variables -> Actions -> Variables." >&2
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm deploy:dashboard production
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

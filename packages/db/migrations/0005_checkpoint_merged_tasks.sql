@@ -1,0 +1,1 @@
+ALTER TABLE "runs" ADD COLUMN "checkpoint_merged_task_ids" jsonb;

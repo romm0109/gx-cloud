@@ -1,0 +1,1472 @@
+/* Design tokens: docs/design/dashboard/README.md#tokens */
+:root {
+  color-scheme: light;
+  --bg: #f6f6f7;
+  --surface: #ffffff;
+  --surface2: #eeeef0;
+  --border: #e4e4e7;
+  --border2: #d0d0d6;
+  --fg: #15171c;
+  --fg2: #454b57;
+  --fg3: #5f6673;
+  --accent: #3049c9;
+  --accent-fg: #ffffff;
+  --accent-soft: #edf0ff;
+  --info: #1d4ed8;
+  --info-bg: #e8effe;
+  --ok: #166534;
+  --ok-bg: #e5f5ea;
+  --warn: #8a4b06;
+  --warn-bg: #fdf1d6;
+  --need: #b53a08;
+  --need-on: #ffffff;
+  --need-soft: #fff0e6;
+  --need-ink: #9a3412;
+  --err: #b42318;
+  --err-bg: #fdeceb;
+  --err-on: #ffffff;
+  --neu: #4a5060;
+  --neu-bg: #eceef2;
+  --code-bg: #f5f6f8;
+  --hl: #fff4d6;
+  --faint: #9aa1ac;
+  --dot: rgba(21, 23, 28, 0.1);
+  --shadow: 0 1px 2px rgba(16, 18, 24, 0.06), 0 4px 16px rgba(16, 18, 24, 0.06);
+  --shadow-pop:
+    0 4px 12px rgba(16, 18, 24, 0.08), 0 16px 40px rgba(16, 18, 24, 0.12);
+  /* Logo colours: match public/favicon.svg */
+  --logo-bg: #16171a;
+  --logo-fg: #ffffff;
+  /* The lighting behind every app page (.shell-light). */
+  --key-light: #ffffff;
+  --fill-light: rgba(255, 214, 170, 0.28);
+  --vignette: rgba(60, 70, 100, 0.09);
+  --grain: 0.05;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Every app page and the top bar share this width, so their left edges line up. */
+  --page-w: 1344px;
+
+  --font-ui: 'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-code: 'Montserrat Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #15171c;
+  --surface: #1d2027;
+  --surface2: #2a2e37;
+  --border: rgba(255, 255, 255, 0.09);
+  --border2: rgba(255, 255, 255, 0.16);
+  --fg: #f3f3f5;
+  --fg2: #bcc0c9;
+  --fg3: #a1a6b1;
+  --accent: #7aa2ff;
+  --accent-fg: #0b1530;
+  --accent-soft: #202a42;
+  --info: #7aa2ff;
+  --info-bg: #1f2940;
+  --ok: #4cc38a;
+  --ok-bg: #173126;
+  --warn: #f2b04e;
+  --warn-bg: #382a14;
+  --need: #fb8a3c;
+  --need-on: #1a0b02;
+  --need-soft: #38210f;
+  --need-ink: #fdb98a;
+  --err: #f0686c;
+  --err-bg: #321d20;
+  --err-on: #1a0505;
+  --neu: #bcc0c9;
+  --neu-bg: #2a2e37;
+  --code-bg: #121418;
+  --hl: rgba(242, 176, 78, 0.14);
+  --faint: #6a6f7b;
+  --dot: rgba(255, 255, 255, 0.06);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.45), 0 20px 48px rgba(0, 0, 0, 0.4);
+  --logo-bg: #ecedef;
+  --logo-fg: #16181b;
+  --key-light: rgba(150, 178, 232, 0.21);
+  --fill-light: rgba(255, 176, 112, 0.085);
+  --vignette: rgba(0, 0, 0, 0.42);
+  --grain: 0.06;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #15171c;
+    --surface: #1d2027;
+    --surface2: #2a2e37;
+    --border: rgba(255, 255, 255, 0.09);
+    --border2: rgba(255, 255, 255, 0.16);
+    --fg: #f3f3f5;
+    --fg2: #bcc0c9;
+    --fg3: #a1a6b1;
+    --accent: #7aa2ff;
+    --accent-fg: #0b1530;
+    --accent-soft: #202a42;
+    --info: #7aa2ff;
+    --info-bg: #1f2940;
+    --ok: #4cc38a;
+    --ok-bg: #173126;
+    --warn: #f2b04e;
+    --warn-bg: #382a14;
+    --need: #fb8a3c;
+    --need-on: #1a0b02;
+    --need-soft: #38210f;
+    --need-ink: #fdb98a;
+    --err: #f0686c;
+    --err-bg: #321d20;
+    --err-on: #1a0505;
+    --neu: #bcc0c9;
+    --neu-bg: #2a2e37;
+    --code-bg: #121418;
+    --hl: rgba(242, 176, 78, 0.14);
+    --faint: #6a6f7b;
+    --dot: rgba(255, 255, 255, 0.06);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.35);
+    --shadow-pop:
+      0 8px 24px rgba(0, 0, 0, 0.45), 0 20px 48px rgba(0, 0, 0, 0.4);
+    --logo-bg: #ecedef;
+    --logo-fg: #16181b;
+    --key-light: rgba(150, 178, 232, 0.21);
+    --fill-light: rgba(255, 176, 112, 0.085);
+    --vignette: rgba(0, 0, 0, 0.42);
+    --grain: 0.06;
+  }
+}
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: var(--accent);
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  a:hover {
+    color: var(--fg);
+  }
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+.mono {
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+}
+.fg2 {
+  color: var(--fg2);
+}
+.fg3 {
+  color: var(--fg3);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Layout ---------- */
+.page {
+  width: 100%;
+  max-width: calc(var(--page-w) + 48px);
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.page-narrow {
+  max-width: 960px;
+}
+.page-title {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wrap {
+  flex-wrap: wrap;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Layout breakpoints (source of truth: src/layout/breakpoints.ts):
+   599 / 600 px  phone vs the rest;
+   840 px        content width (viewport minus the rail) for two columns. CSS
+                 reads it from html[data-columns='two'], set by useTwoColumn()
+                 (src/layout/useLayoutMode.ts), so no width query is needed.
+   Only these widths (and 1 px off) may appear in a width media query. */
+@media (max-width: 599px) {
+  .page {
+    padding: 24px 16px 40px;
+    gap: 20px;
+  }
+  .page-title {
+    font-size: 24px;
+  }
+}
+
+/* ---------- Card ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.card-h {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  min-height: 52px;
+  padding: 10px 20px;
+}
+.card-h h2 {
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1;
+}
+.card-h h2 .sub {
+  font-weight: 400;
+  color: var(--fg3);
+}
+.card-b {
+  padding: 16px 20px 20px;
+}
+.card-h + .card-b {
+  padding-top: 0;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li + li {
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  color: var(--fg);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 140ms var(--ease-out);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--surface2);
+    color: var(--fg);
+  }
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: var(--bg);
+}
+@media (hover: hover) {
+  .btn-primary:hover {
+    background: color-mix(in srgb, var(--fg) 86%, var(--bg));
+    color: var(--bg);
+  }
+}
+.btn-need {
+  background: var(--need);
+  border-color: var(--need);
+  color: var(--need-on);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .btn-need:hover {
+    background: var(--need);
+    color: var(--need-on);
+    filter: brightness(1.08);
+  }
+}
+.btn-danger {
+  color: var(--err);
+  border-color: var(--err);
+  background: transparent;
+}
+@media (hover: hover) {
+  .btn-danger:hover {
+    background: var(--err-bg);
+    color: var(--err);
+  }
+}
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--fg2);
+}
+.btn-sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  border-radius: 6px;
+}
+.btn-lg {
+  height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+.btn-block {
+  width: 100%;
+}
+
+/* ---------- Form ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.field > label,
+.label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.hint {
+  font-size: 12.5px;
+  color: var(--fg3);
+}
+.input,
+.select,
+.textarea {
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  color: var(--fg);
+  min-width: 0;
+}
+.textarea {
+  height: auto;
+  padding: 8px 10px;
+  resize: vertical;
+}
+.input[aria-invalid='true'] {
+  border-color: var(--err);
+}
+.field-error {
+  font-size: 12.5px;
+  color: var(--err);
+}
+
+/* ---------- Chips / pills ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface2);
+  font-family: var(--font-code);
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* A status: a coloured icon and a plain word. Only "needs you" is filled, so it is the one
+   thing on a page that stands out. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.pill-sm {
+  font-size: 13px;
+}
+.tone-prog {
+  color: var(--info);
+}
+.tone-ok {
+  color: var(--ok);
+}
+.tone-warn {
+  color: var(--warn);
+}
+.tone-err {
+  color: var(--err);
+}
+.tone-neu {
+  color: var(--neu);
+}
+.tone-accent {
+  color: var(--accent);
+}
+.tone-need-line {
+  color: var(--fg2);
+}
+.tone-need,
+.tone-need-soft {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--need-soft);
+  color: var(--need-ink);
+}
+
+/* ---------- Segmented control / tabs ---------- */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+}
+.segmented button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg2);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.segmented button[aria-pressed='true'],
+.segmented button[aria-selected='true'] {
+  background: color-mix(in srgb, var(--fg) 11%, transparent);
+  color: var(--fg);
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.tabs [role='tab'] {
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  font-weight: 500;
+  color: var(--fg2);
+  white-space: nowrap;
+}
+.tabs [role='tab'][aria-selected='true'] {
+  color: var(--fg);
+  box-shadow: inset 0 -1.5px 0 var(--fg);
+}
+
+/* ---------- Alerts / banners ---------- */
+.alert {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.alert-err {
+  background: var(--err-bg);
+  color: var(--err);
+}
+.alert-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.alert-ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.alert-info {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.alert a {
+  color: inherit;
+  font-weight: 600;
+}
+.banner-need {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--need) 38%, transparent);
+}
+
+/* ---------- Code ---------- */
+.code {
+  font-family: var(--font-code);
+  font-size: 12.5px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0;
+  overflow-x: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: pre;
+  color: var(--fg);
+}
+
+/* ---------- Tables ---------- */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--fg3);
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------- Modal ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: rgba(10, 12, 16, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+  animation: fade-up 200ms var(--ease-out) backwards;
+}
+/* Dialogs come forward a little as they open; on phones they slide up as a sheet. */
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+.modal {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-pop);
+  display: flex;
+  flex-direction: column;
+  animation: modal-in 260ms var(--ease-out) backwards;
+}
+.modal-wide {
+  max-width: min(880px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+}
+.modal-wide:focus {
+  outline: none;
+}
+.modal-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-h h2 {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+.modal-close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.modal-scroll {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* ---------- Motion ---------- */
+@keyframes gxpulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--info);
+  flex: none;
+  animation: gxpulse 1.6s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+.skel {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--surface2);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes fadein {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-in {
+  animation: fadein 200ms ease-out;
+}
+
+/* ---------- Opening a page, cut like a film: the old page dissolves, the title comes into focus,
+   and the rest settles under it. Nothing here delays a click. ---------- */
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes focus-pull {
+  from {
+    filter: blur(12px);
+  }
+}
+.shell .page > * {
+  animation: settle 420ms var(--ease-out) backwards;
+}
+.shell .page > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.shell .page > :nth-child(3) {
+  animation-delay: 110ms;
+}
+.shell .page > :nth-child(n + 4) {
+  animation-delay: 150ms;
+}
+.shell .page-title,
+.shell .daily-hours-left {
+  animation: focus-pull 640ms var(--ease-out) backwards;
+}
+/* A run's title travels here from the list instead, already sharp. */
+.shell .page-title[style*='view-transition-name'] {
+  animation: none;
+}
+/* The run's graph fades up from dark. */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+  }
+}
+.run-main .ge-canvas-svg {
+  animation: fade-up 900ms cubic-bezier(0.45, 0, 0.2, 1) 160ms backwards;
+}
+
+/* The top bar holds still while the page under it changes. */
+:root:active-view-transition .shell > main {
+  view-transition-name: stage;
+}
+:root:active-view-transition .shell > :is(.shell-bar, .shell-top) {
+  view-transition-name: bar;
+}
+@keyframes stage-out {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+/* A run's title travels from the list to the run's header. */
+::view-transition-group(*) {
+  animation-duration: 440ms;
+  animation-timing-function: var(--ease-out);
+}
+/* A title with nowhere to go leaves with its page. */
+::view-transition-old(*):only-child {
+  animation-duration: 110ms;
+}
+::view-transition-group(stage) {
+  animation: none;
+}
+::view-transition-old(stage) {
+  transform-origin: 50% 40vh;
+  animation: stage-out 130ms var(--ease-out) both;
+}
+::view-transition-new(stage) {
+  animation: fade-up 260ms var(--ease-out) 70ms both;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+
+/* ---------- Progress drawn as steps ---------- */
+.track {
+  display: flex;
+  gap: 3px;
+  width: 112px;
+  flex: none;
+}
+.track > i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border2);
+}
+.track > .is-done {
+  background: var(--fg);
+}
+.track > .is-now {
+  background: var(--info);
+  animation: gxpulse 1.8s ease-in-out infinite;
+}
+.track > .is-need {
+  background: var(--need);
+}
+.track[data-ended] > .is-done {
+  background: var(--fg3);
+}
+
+.phases {
+  display: grid;
+  grid-auto-flow: column;
+  /* A column is never narrower than its label ("Setting up · failed"), so
+     labels never run into the next step; the nav scrolls sideways instead. */
+  grid-auto-columns: minmax(max-content, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.phases > li {
+  min-width: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--fg3);
+  white-space: nowrap;
+}
+.phases > li > .phase-bar {
+  position: relative;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--border2);
+}
+.phases .phase-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--fg);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.phases > [data-state='done'] {
+  color: var(--fg2);
+}
+.phases > [data-state='done'] .phase-bar::after {
+  transform: none;
+  animation: phase-fill 320ms var(--ease-out) calc(120ms + var(--i) * 55ms)
+    backwards;
+}
+.phases > [data-state='current'],
+.phases > [data-state='stopped'] {
+  color: var(--fg);
+  font-weight: 500;
+}
+/* The step in progress: light runs along it. */
+.phases > [data-state='current'] .phase-bar {
+  background: color-mix(in srgb, var(--info) 32%, transparent);
+}
+.phases > [data-state='current'] .phase-bar::after {
+  background: linear-gradient(90deg, transparent, var(--info), transparent);
+  transform: none;
+  animation: phase-run 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.phases > [data-waiting] .phase-bar {
+  background: var(--need);
+}
+.phases > [data-waiting] .phase-bar::after {
+  content: none;
+}
+.phases > [data-state='stopped'] .phase-bar {
+  background: var(--fg3);
+}
+.phases > [data-state='skipped'] {
+  text-decoration: line-through;
+}
+@keyframes phase-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes phase-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell-light,
+  .shell .page > *,
+  .shell .page-title,
+  .shell .daily-hours-left,
+  .run-main .ge-canvas-svg,
+  .hours-fill,
+  .track > .is-now,
+  .phases .phase-bar::after {
+    animation: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ---------- Task graph (graph-execution renderer, mapped to dashboard tokens) ---------- */
+.gx-graph {
+  --panel: var(--surface);
+  --raised: var(--surface2);
+  --border-strong: var(--border2);
+  --text: var(--fg);
+  --muted: var(--fg2);
+  --bad: var(--err);
+  --diff-add-mark: var(--ok);
+  --diff-del-mark: var(--err);
+}
+.gx-canvas {
+  position: relative;
+  overflow: auto;
+  background: var(--bg) radial-gradient(var(--dot) 1px, transparent 1px) 0 0 /
+    24px 24px;
+  cursor: grab;
+}
+.gx-canvas.dragging {
+  cursor: grabbing;
+}
+.gx-canvas svg {
+  display: block;
+  overflow: visible;
+}
+.zoombar {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--panel);
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px var(--border-strong),
+    0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.zoombar button {
+  min-width: 32px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: 12px var(--font-code);
+}
+@media (hover: hover) {
+  .zoombar button:hover {
+    background: var(--raised);
+    color: var(--text);
+  }
+}
+.edge {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1.5;
+}
+.arrow {
+  fill: var(--faint);
+}
+.edge.ok {
+  stroke: var(--muted);
+  opacity: 0.6;
+}
+.arrow.ok {
+  fill: var(--muted);
+  opacity: 0.6;
+}
+.edge.active {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  opacity: 1;
+  animation: flow 0.8s linear infinite;
+}
+.arrow.active {
+  fill: var(--accent);
+  opacity: 1;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+/* proposed addition: edge blocked by an escalation */
+.edge.blocked {
+  stroke: var(--need);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  opacity: 1;
+}
+.arrow.blocked {
+  fill: var(--need);
+  opacity: 1;
+}
+.node {
+  --c: var(--muted);
+}
+.node > rect:not(.mark) {
+  fill: var(--panel);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  transition:
+    fill 200ms,
+    stroke 200ms;
+}
+.node .mark {
+  fill: var(--c);
+}
+.node .mark.hollow {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.5;
+}
+.node text {
+  font: 11px var(--font-code);
+}
+.node .ttl {
+  font: 500 13px var(--font-ui);
+  fill: var(--text);
+}
+.node .meta {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.node .detail {
+  fill: var(--c);
+  font-size: 11px;
+}
+.node .badge {
+  fill: var(--c);
+  font-size: 11px;
+  font-weight: 500;
+}
+.node .add {
+  fill: var(--diff-add-mark);
+}
+.node .del {
+  fill: var(--diff-del-mark);
+}
+.spin {
+  animation: spin 900ms linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.node.s-pending,
+.node.s-waiting,
+.node.s-skipped,
+.node.s-excluded {
+  --c: var(--faint);
+}
+.node.s-pending > rect:not(.mark),
+.node.s-waiting > rect:not(.mark),
+.node.s-skipped > rect:not(.mark),
+.node.s-excluded > rect:not(.mark) {
+  fill: var(--bg);
+  stroke-dasharray: 4 4;
+}
+.node.s-pending .ttl,
+.node.s-waiting .ttl,
+.node.s-skipped .ttl,
+.node.s-excluded .ttl {
+  fill: var(--muted);
+}
+.node.s-waiting {
+  --c: var(--need-ink);
+}
+.node.s-waiting > rect:not(.mark) {
+  stroke: var(--need);
+  stroke-opacity: 0.55;
+}
+.node.s-excluded .detail {
+  fill: var(--warn);
+}
+.node.s-running,
+.node.s-merging {
+  --c: var(--accent);
+}
+.node.s-running > rect:not(.mark),
+.node.s-merging > rect:not(.mark) {
+  stroke: var(--accent);
+}
+.node.s-validating {
+  --c: var(--warn);
+}
+.node.s-merged {
+  --c: var(--ok);
+}
+/* proposed addition: an escalated task outranks every other state */
+.node.s-escalated {
+  --c: var(--need);
+}
+.node.s-escalated > rect:not(.mark) {
+  fill: var(--need-soft);
+  stroke: var(--need);
+  stroke-width: 2;
+}
+.node.sel > rect:not(.mark) {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.node.s-escalated.sel > rect:not(.mark) {
+  stroke-width: 2.5;
+}
+.gx-hit {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .skel,
+  .spin,
+  .edge.active,
+  .fade-in {
+    animation: none;
+  }
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Full-height placeholder while the session loads (RequireAuth). */
+.page-loading {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--fg2);
+}
+
+.popover-anchor {
+  display: inline-flex;
+}
+.pill-button {
+  cursor: pointer;
+  font-family: inherit;
+}
+@media (hover: hover) {
+  .pill-button:hover {
+    border-color: var(--fg3);
+  }
+}
+.popover {
+  z-index: 1000;
+  box-sizing: border-box;
+  max-width: min(360px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+  max-height: calc(
+    100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  max-height: calc(
+    100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  overflow-y: auto;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  font-size: 13.5px;
+}
+.popover:focus {
+  outline: none;
+}
+.popover-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---------- Touch targets and input zoom (coarse pointers) ---------- */
+@media (pointer: coarse) {
+  :where(button, a, [role='tab'], summary, select) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  :where(a:not(.btn, .skip-link)) {
+    display: inline-flex;
+    align-items: center;
+  }
+  .btn,
+  .btn-sm,
+  .segmented button,
+  .shell-icon-btn,
+  [role='tab'],
+  .link-btn,
+  .zoombar button,
+  .pill-button,
+  .nb-link-btn,
+  .nb-all,
+  .np-mark,
+  .auth-linkbtn,
+  .ob-linkbtn,
+  .q-back,
+  .host-chip button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .input,
+  .select,
+  .textarea,
+  .q-other,
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* ---------- Split fold (two columns in rail mode) ----------
+   The split sits at the viewport centre with 12 px either side (24 px gap).
+   .fold-content is the reading half, .fold-controls the interactive half
+   (on the rail side). Mirrored for [data-controls='left']. */
+.split-fold {
+  --fold-gap: 24px;
+  --fold-half-gap: calc(var(--fold-gap) / 2);
+  --fold-rail: 72px;
+  --fold-inset-l: env(safe-area-inset-left);
+  --fold-inset-r: env(safe-area-inset-right);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'content' 'controls';
+  max-width: 640px;
+  margin: 0 auto;
+  gap: 16px;
+}
+.fold-content {
+  grid-area: content;
+  min-width: 0;
+}
+.fold-controls {
+  grid-area: controls;
+  min-width: 0;
+}
+[data-columns='two'] .split-fold {
+  --fold-content-w: calc(50dvw - var(--fold-inset-l) - var(--fold-half-gap));
+  --fold-controls-w: calc(
+    50dvw - var(--fold-rail) - var(--fold-inset-r) - var(--fold-half-gap)
+  );
+  max-width: none;
+  margin: 0;
+  column-gap: var(--fold-gap);
+  row-gap: 0;
+  grid-template-columns: var(--fold-content-w) var(--fold-controls-w);
+  grid-template-areas: 'content controls';
+}
+[data-columns='two'] .split-fold > .fold-content {
+  padding-left: 16px;
+}
+[data-columns='two'] .split-fold > .fold-controls {
+  padding-right: 16px;
+}
+[data-columns='two'] [data-controls='left'] .split-fold {
+  --fold-controls-w: calc(
+    50dvw - var(--fold-rail) - var(--fold-inset-l) - var(--fold-half-gap)
+  );
+  --fold-content-w: calc(50dvw - var(--fold-inset-r) - var(--fold-half-gap));
+  grid-template-columns: var(--fold-controls-w) var(--fold-content-w);
+  grid-template-areas: 'controls content';
+}
+[data-columns='two'] [data-controls='left'] .split-fold > .fold-content {
+  padding-left: 0;
+  padding-right: 16px;
+}
+[data-columns='two'] [data-controls='left'] .split-fold > .fold-controls {
+  padding-right: 0;
+  padding-left: 16px;
+}
+/* Two columns: the page's own side padding moves into the columns, so the fold is exact. */
+[data-columns='two'] .shell[data-mode='rail'] .page {
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+[data-columns='two'] .shell[data-mode='rail'] .page > :not(.split-fold) {
+  margin-left: 16px;
+  margin-right: 16px;
+}
+/* Side status strip (iPhone Duo): the rail is the strip itself, as wide as its inset. */
+[data-strip='inset']:not([data-controls='left']) .split-fold {
+  --fold-rail: 0px;
+  --fold-inset-r: var(--rail-w-r);
+  /* Safari mirrors the strip's inset onto the left, where nothing is. */
+  --fold-inset-l: 0px;
+}
+/* Foldable devices: split at the hinge. */
+@media (horizontal-viewport-segments: 2) {
+  [data-columns='two'] .split-fold {
+    --fold-content-w: env(viewport-segment-width 0 0);
+    --fold-controls-w: env(viewport-segment-width 1 0);
+    --fold-gap: calc(
+      env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0)
+    );
+  }
+  [data-columns='two'] [data-controls='left'] .split-fold {
+    --fold-controls-w: env(viewport-segment-width 0 0);
+    --fold-content-w: env(viewport-segment-width 1 0);
+  }
+}
+
+/* Fixed-overlay helper: confines a box to the controls half of the screen. */
+.fold-half-controls {
+  position: fixed;
+  top: env(safe-area-inset-top);
+  bottom: env(safe-area-inset-bottom);
+  right: var(--rail-w-r);
+  left: calc(50dvw + 12px);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+[data-controls='left'] .fold-half-controls {
+  right: calc(50dvw + 12px);
+  left: var(--rail-w-l);
+}
+
+/* Inline twins of page actions are replaced by the rail / action bar. */
+[data-layout='phone'] .page-action-inline,
+[data-layout='rail'] .page-action-inline {
+  display: none !important;
+}
+
+/* ---------- Popovers and modals: PRD 8.9 ---------- */
+/* Phone: bottom sheets (full width, rounded top, drawn handle, max 85dvh). */
+[data-layout='phone'] .modal-backdrop {
+  align-items: flex-end;
+  justify-content: stretch;
+  padding: 0;
+}
+[data-layout='phone'] .modal {
+  max-width: none;
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow-y: auto;
+  border-radius: 16px 16px 0 0;
+  border-bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  animation: sheet-in 360ms var(--ease-drawer) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal,
+  [data-layout='phone'] .modal {
+    animation-name: fade-up;
+  }
+}
+[data-layout='phone'] .modal::before,
+[data-layout='phone'] .popover::before {
+  content: '';
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+[data-layout='phone'] .popover {
+  top: auto !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  max-width: none;
+  max-height: 85vh;
+  max-height: 85dvh;
+  border-radius: 16px 16px 0 0;
+  border-bottom: 0;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+
+/* Rail: confined to the controls half, never across the fold. */
+@media (pointer: coarse) {
+  [data-layout='rail'] .modal-backdrop {
+    padding-left: calc(50dvw + 12px);
+    padding-right: var(--rail-w-r);
+  }
+  [data-layout='rail'][data-controls='left'] .modal-backdrop {
+    padding-left: var(--rail-w-l);
+    padding-right: calc(50dvw + 12px);
+  }
+  [data-layout='rail'] .modal {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  [data-layout='rail'] .popover {
+    top: auto !important;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    left: calc(50dvw + 12px) !important;
+    right: calc(var(--rail-w-r) + 8px);
+    max-width: none;
+  }
+  [data-layout='rail'][data-controls='left'] .popover {
+    left: calc(var(--rail-w-l) + 8px) !important;
+    right: calc(50dvw + 12px);
+  }
+}
+
+/* Rail mode: single-column pages are one centered column, at most 640 px. */
+[data-layout='rail'] .rail-narrow {
+  max-width: 640px !important;
+  margin-left: auto;
+  margin-right: auto;
+  min-width: 0;
+}
+[data-layout='rail'] .np {
+  max-width: 640px;
+}
+[data-layout='rail']:not([data-columns='two']) .q-wrap {
+  max-width: 640px;
+}
+
+/* The "Beta" tag next to the brand mark. */
+.beta-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--border2);
+  border-radius: 999px;
+  color: var(--fg3);
+  font-family: var(--font-code);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}

@@ -1,0 +1,16 @@
+{
+  "name": "graph-execution Cloud",
+  "short_name": "gx Cloud",
+  "start_url": "/runs",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#3049c9",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ]
+}

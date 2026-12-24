@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+  # The dashboard's layout specs (apps/client/e2e), in a browser against the Vite dev server,
+  # with the API stubbed in the browser. Not the owner's end-to-end suite, which CI never runs.
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @graph-execution-cloud/client exec playwright install --with-deps chromium
+      - run: pnpm --filter @graph-execution-cloud/client test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: layout-test-results
+          path: apps/client/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          # The oldest version deploy/aws supports (required_version >= 1.11: write-only arguments), so CI catches newer syntax.
+          terraform_version: 1.11.4
+          terraform_wrapper: false
+      # fmt -check, then init -backend=false and validate for deploy/aws and deploy/aws/bootstrap.
+      - run: bash deploy/scripts/check-infra.sh

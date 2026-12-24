@@ -1,0 +1,229 @@
+/* Auth screens: the form set straight on the page, beside a still of the product (AuthScene).
+   Design: screens/Auth.dc.html */
+.auth-wrap {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(440px, 5fr) 7fr;
+  background: var(--bg);
+}
+.auth-pane {
+  position: relative;
+  display: grid;
+  /* Every form starts at the same height, so the title holds still from one to the next. */
+  place-items: start center;
+  min-width: 0;
+  padding: max(104px, calc(50vh - 270px))
+    max(24px, env(safe-area-inset-right)) max(56px, env(safe-area-inset-bottom))
+    max(24px, env(safe-area-inset-left));
+}
+.auth-card {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  line-height: 1.5;
+  animation: settle 420ms var(--ease-out) backwards;
+}
+.auth-card h1 {
+  margin-bottom: 8px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  animation: focus-pull 640ms var(--ease-out) backwards;
+}
+.auth-card a:not(.btn, .auth-brand) {
+  color: var(--fg);
+  font-weight: 500;
+}
+.auth-wrap[data-still] :is(.auth-card, .auth-card h1) {
+  animation: none;
+}
+/* In the corner of the page, above whichever form is open. */
+.auth-brand {
+  position: absolute;
+  top: max(28px, env(safe-area-inset-top));
+  left: max(32px, env(safe-area-inset-left));
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+  text-decoration: none;
+}
+.auth-brand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.auth-field label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg2);
+}
+.auth-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.auth-input {
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  color: var(--fg);
+  min-width: 0;
+}
+.auth-input[aria-invalid='true'] {
+  border-color: var(--err);
+  box-shadow: 0 0 0 3px var(--err-bg);
+}
+.auth-error {
+  display: flex;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--err);
+}
+.auth-banner-err {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--err-bg);
+  color: var(--err);
+  font-size: 13px;
+}
+.auth-banner-err a {
+  color: inherit;
+  font-weight: 600;
+}
+.auth-submit {
+  height: 42px;
+}
+.auth-submit.btn-primary {
+  border-color: transparent;
+  background: var(--fg);
+  color: var(--bg);
+}
+@media (hover: hover) {
+  .auth-submit.btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--fg) 88%, var(--bg));
+  }
+}
+.auth-foot {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--fg2);
+}
+.auth-tile {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.auth-tile-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.auth-tile-ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.auth-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg2);
+  cursor: pointer;
+}
+.auth-check input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--fg);
+}
+.auth-linkbtn {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  text-decoration: underline;
+}
+.auth-linkbtn:disabled {
+  color: var(--fg3);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+@media (max-width: 839px) {
+  .auth-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 599px) {
+  .auth-pane {
+    padding-top: max(104px, env(safe-area-inset-top));
+  }
+  .auth-card {
+    max-width: none;
+  }
+  .auth-brand {
+    left: max(24px, env(safe-area-inset-left));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-card,
+  .auth-card h1 {
+    animation: none;
+  }
+}
+
+/* Provider sign-in buttons, the Terms line and the "or" divider. */
+.auth-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.auth-provider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 42px;
+  text-decoration: none;
+}
+.auth-provider-terms {
+  margin: 0;
+  font-size: 12px;
+  color: var(--fg3);
+  text-wrap: balance;
+}
+.auth-card .auth-provider-terms a:not(.btn, .auth-brand) {
+  color: inherit;
+  font-weight: 400;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--fg3);
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}

@@ -1,0 +1,3 @@
+ALTER TABLE "runner_commands" DROP CONSTRAINT "runner_commands_type_check";--> statement-breakpoint
+ALTER TABLE "runner_commands" ADD COLUMN "finished_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "runner_commands" ADD CONSTRAINT "runner_commands_type_check" CHECK ("runner_commands"."type" in ('answers', 'approval', 'hard_stop', 'cancel', 'prepare_pause', 'shutdown', 'build_slice', 'record_demo'));

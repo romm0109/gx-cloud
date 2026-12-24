@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Notifications</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          .t-light {
+            --bg: #f7f8fa;
+            --surface: #ffffff;
+            --surface2: #f2f4f7;
+            --border: #e3e6eb;
+            --border2: #cdd2d9;
+            --fg: #15171c;
+            --fg2: #454b57;
+            --fg3: #5f6673;
+            --accent: #3049c9;
+            --accent-fg: #ffffff;
+            --accent-soft: #edf0ff;
+            --info: #1d4ed8;
+            --info-bg: #e8effe;
+            --ok: #166534;
+            --ok-bg: #e5f5ea;
+            --warn: #8a4b06;
+            --warn-bg: #fdf1d6;
+            --need: #c2410c;
+            --need-on: #ffffff;
+            --need-soft: #fff0e6;
+            --need-ink: #9a3412;
+            --err: #b42318;
+            --err-bg: #fdeceb;
+            --neu: #4a5060;
+            --neu-bg: #eceef2;
+            --shadow:
+              0 0 0 1px rgba(16, 18, 24, 0.08),
+              0 12px 32px rgba(16, 18, 24, 0.14);
+          }
+          .t-dark {
+            --bg: #141415;
+            --surface: #19191b;
+            --surface2: #232325;
+            --border: rgba(237, 237, 237, 0.08);
+            --border2: rgba(237, 237, 237, 0.14);
+            --fg: #ededed;
+            --fg2: #a1a1a6;
+            --fg3: #8f8f95;
+            --accent: #7aa2ff;
+            --accent-fg: #0b1530;
+            --accent-soft: #1b2540;
+            --info: #7aa2ff;
+            --info-bg: #18213a;
+            --ok: #4cc38a;
+            --ok-bg: #12291e;
+            --warn: #f2b04e;
+            --warn-bg: #2e2210;
+            --need: #fb8a3c;
+            --need-on: #1a0b02;
+            --need-soft: #2e1809;
+            --need-ink: #fdb98a;
+            --err: #f0686c;
+            --err-bg: #341719;
+            --neu: #a1a1a6;
+            --neu-bg: #232325;
+            --shadow:
+              0 0 0 1px rgba(237, 237, 237, 0.14),
+              0 12px 32px rgba(0, 0, 0, 0.5);
+          }
+          a {
+            color: var(--accent);
+          }
+          a:hover {
+            color: var(--fg);
+          }
+          button,
+          select {
+            font: inherit;
+            color: inherit;
+          }
+          :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+          }
+        </style>
+      </helmet>
+      <div
+        class="{{themeClass}}"
+        style="
+          position: relative;
+          font-family: Inter, system-ui, sans-serif;
+          font-size: 14px;
+          line-height: 1.45;
+          background: var(--bg);
+          color: var(--fg);
+          min-height: 100vh;
+        "
+      >
+        <header
+          style="
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            height: 56px;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+          "
+        >
+          <a
+            href="Runs.dc.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              text-decoration: none;
+              color: var(--fg);
+              font-weight: 600;
+            "
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="5" cy="6" r="2.5" />
+              <circle cx="5" cy="18" r="2.5" />
+              <circle cx="19" cy="12" r="2.5" />
+              <path
+                d="M7.5 6h3a4 4 0 0 1 4 4v0M7.5 18h3a4 4 0 0 0 4-4v0M14.5 12h2"
+              /></svg
+            >gx Cloud</a
+          >
+          <nav aria-label="Main" style="display: flex; gap: 4px; flex: 1">
+            <a
+              href="Runs.dc.html"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                text-decoration: none;
+                color: var(--fg2);
+              "
+              >Runs</a
+            >
+            <a
+              href="Usage.dc.html"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                text-decoration: none;
+                color: var(--fg2);
+              "
+              >Usage</a
+            >
+            <a
+              href="Settings.dc.html"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                text-decoration: none;
+                color: var(--fg2);
+              "
+              >Settings</a
+            >
+          </nav>
+          <button
+            type="button"
+            aria-label="Notifications, 3 unread"
+            aria-expanded="true"
+            style="
+              position: relative;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              width: 36px;
+              height: 36px;
+              border-radius: 8px;
+              border: 0;
+              background: var(--surface2);
+              color: var(--fg);
+              cursor: pointer;
+            "
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" />
+              <path d="M10 20a2 2 0 0 0 4 0" />
+            </svg>
+            <span
+              style="
+                position: absolute;
+                top: 2px;
+                right: 0;
+                min-width: 18px;
+                height: 18px;
+                padding: 0 5px;
+                box-sizing: border-box;
+                border-radius: 9px;
+                background: var(--need);
+                color: var(--need-on);
+                font-size: 11px;
+                font-weight: 700;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+              >3</span
+            >
+          </button>
+          <span
+            aria-hidden="true"
+            style="
+              width: 30px;
+              height: 30px;
+              border-radius: 50%;
+              background: var(--accent-soft);
+              color: var(--accent);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-weight: 600;
+              font-size: 12px;
+            "
+            >MR</span
+          >
+        </header>
+
+        <!-- Dropdown -->
+        <section
+          aria-label="Notifications menu"
+          style="
+            position: absolute;
+            top: 60px;
+            right: 58px;
+            z-index: 2;
+            width: 380px;
+            background: var(--surface);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              padding: 12px 16px;
+              border-bottom: 1px solid var(--border);
+            "
+          >
+            <strong style="flex: 1; font-size: 14px">Notifications</strong
+            ><button
+              type="button"
+              style="
+                border: 0;
+                background: none;
+                color: var(--accent);
+                font-size: 13px;
+                cursor: pointer;
+              "
+            >
+              Mark all read
+            </button>
+          </div>
+          <ul style="list-style: none; margin: 0; padding: 0">
+            <sc-for list="{{top}}" as="n" hint-placeholder-count="4">
+              <li style="border-bottom: 1px solid var(--border)">
+                <a
+                  href="{{n.href}}"
+                  style="display: flex; gap: 10px; padding: 12px 16px; text-decoration: none; color: var(--fg); background: {{n.rowBg}}"
+                >
+                  <span
+                    aria-hidden="true"
+                    style="flex: none; width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; background: {{n.iconBg}}; color: {{n.iconFg}}"
+                    ><svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="{{n.icon}}" /></svg
+                  ></span>
+                  <span style="flex: 1; min-width: 0"
+                    ><span style="display: flex; gap: 8px"
+                      ><strong
+                        style="flex: 1; font-size: 13px; font-weight: 600"
+                        >{{n.kind}}</strong
+                      ><span style="font-size: 12px; color: var(--fg3)"
+                        >{{n.time}}</span
+                      ></span
+                    ><span
+                      style="display: block; font-size: 13px; color: var(--fg2)"
+                      >{{n.text}}</span
+                    ></span
+                  >
+                  <sc-if value="{{n.unread}}" hint-placeholder-val="{{false}}"
+                    ><span
+                      aria-label="Unread"
+                      style="
+                        flex: none;
+                        width: 8px;
+                        height: 8px;
+                        margin-top: 5px;
+                        border-radius: 50%;
+                        background: var(--accent);
+                      "
+                    ></span
+                  ></sc-if>
+                </a>
+              </li>
+            </sc-for>
+          </ul>
+          <a
+            href="#"
+            style="
+              display: block;
+              padding: 12px 16px;
+              text-align: center;
+              font-size: 13px;
+              font-weight: 500;
+              text-decoration: none;
+            "
+            >See all notifications</a
+          >
+        </section>
+
+        <main
+          style="
+            max-width: 880px;
+            margin: 0 auto;
+            padding: 32px 24px 48px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 12px;
+            "
+          >
+            <h1 style="margin: 0; flex: 1; font-size: 22px; font-weight: 600">
+              Notifications
+            </h1>
+            <a href="Settings.dc.html" style="font-size: 13px"
+              >Notification settings</a
+            >
+          </div>
+          <div
+            role="tablist"
+            aria-label="Filter"
+            style="
+              display: flex;
+              gap: 4px;
+              border-bottom: 1px solid var(--border);
+            "
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected="true"
+              style="
+                height: 38px;
+                padding: 0 12px;
+                border: 0;
+                border-bottom: 2px solid var(--accent);
+                background: none;
+                font-weight: 600;
+                cursor: pointer;
+              "
+            >
+              All
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              style="
+                height: 38px;
+                padding: 0 12px;
+                border: 0;
+                border-bottom: 2px solid transparent;
+                background: none;
+                color: var(--fg2);
+                cursor: pointer;
+              "
+            >
+              Unread · 3
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              style="
+                height: 38px;
+                padding: 0 12px;
+                border: 0;
+                border-bottom: 2px solid transparent;
+                background: none;
+                color: var(--fg2);
+                cursor: pointer;
+              "
+            >
+              Needs you
+            </button>
+          </div>
+          <h2
+            style="
+              margin: 8px 0 0;
+              font-size: 12px;
+              font-weight: 600;
+              color: var(--fg3);
+              text-transform: uppercase;
+              letter-spacing: 0.05em;
+            "
+          >
+            Today
+          </h2>
+          <ul
+            style="
+              list-style: none;
+              margin: 0;
+              padding: 0;
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 10px;
+              overflow: hidden;
+            "
+          >
+            <sc-for list="{{today}}" as="n" hint-placeholder-count="3">
+              <li style="border-bottom: 1px solid var(--border)">
+                <a
+                  href="{{n.href}}"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    padding: 14px 16px;
+                    text-decoration: none;
+                    color: var(--fg);
+                  "
+                >
+                  <span
+                    aria-hidden="true"
+                    style="flex: none; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: {{n.iconBg}}; color: {{n.iconFg}}"
+                    ><svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="{{n.icon}}" /></svg
+                  ></span>
+                  <span
+                    style="
+                      width: 160px;
+                      flex: none;
+                      font-weight: 600;
+                      font-size: 13.5px;
+                    "
+                    >{{n.kind}}</span
+                  >
+                  <span
+                    style="
+                      flex: 1;
+                      min-width: 0;
+                      color: var(--fg2);
+                      font-size: 13.5px;
+                    "
+                    >{{n.text}}</span
+                  >
+                  <span
+                    style="
+                      width: 70px;
+                      text-align: right;
+                      font-size: 12.5px;
+                      color: var(--fg3);
+                    "
+                    >{{n.time}}</span
+                  >
+                  <span
+                    aria-label="{{n.unreadLabel}}"
+                    style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{n.dot}}"
+                  ></span>
+                </a>
+              </li>
+            </sc-for>
+          </ul>
+          <h2
+            style="
+              margin: 8px 0 0;
+              font-size: 12px;
+              font-weight: 600;
+              color: var(--fg3);
+              text-transform: uppercase;
+              letter-spacing: 0.05em;
+            "
+          >
+            Earlier
+          </h2>
+          <ul
+            style="
+              list-style: none;
+              margin: 0;
+              padding: 0;
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 10px;
+              overflow: hidden;
+            "
+          >
+            <sc-for list="{{earlier}}" as="n" hint-placeholder-count="6">
+              <li style="border-bottom: 1px solid var(--border)">
+                <a
+                  href="{{n.href}}"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 14px;
+                    padding: 14px 16px;
+                    text-decoration: none;
+                    color: var(--fg);
+                  "
+                >
+                  <span
+                    aria-hidden="true"
+                    style="flex: none; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: {{n.iconBg}}; color: {{n.iconFg}}"
+                    ><svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="{{n.icon}}" /></svg
+                  ></span>
+                  <span
+                    style="
+                      width: 160px;
+                      flex: none;
+                      font-weight: 600;
+                      font-size: 13.5px;
+                    "
+                    >{{n.kind}}</span
+                  >
+                  <span
+                    style="
+                      flex: 1;
+                      min-width: 0;
+                      color: var(--fg2);
+                      font-size: 13.5px;
+                    "
+                    >{{n.text}}</span
+                  >
+                  <span
+                    style="
+                      width: 70px;
+                      text-align: right;
+                      font-size: 12.5px;
+                      color: var(--fg3);
+                    "
+                    >{{n.time}}</span
+                  >
+                  <span
+                    aria-hidden="true"
+                    style="flex: none; width: 8px; height: 8px"
+                  ></span>
+                </a>
+              </li>
+            </sc-for>
+          </ul>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1280,"height":980}}'
+    >
+      class Component extends DCLogic {
+        renderVals() {
+          var I = {
+            need: 'M12 7v6M12 16.5v.5M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0',
+            clock: 'M12 8v4l3 2M4 13a8 8 0 1 0 16 0a8 8 0 1 0 -16 0',
+            gauge: 'M4 18a8 8 0 1 1 16 0M12 18l4-6',
+            lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+            pr: 'M6 5v14M18 19V10a3 3 0 0 0-3-3h-4M9 4L6 7 3 4',
+            half: 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18',
+            x: 'M9 9l6 6M15 9l-6 6M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0',
+            stop: 'M5 5h14v14H5z'
+          };
+          var T = {
+            need: ['var(--need)', 'var(--need-on)'], warn: ['var(--warn-bg)', 'var(--warn)'], ok: ['var(--ok-bg)', 'var(--ok)'],
+            err: ['var(--err-bg)', 'var(--err)'], neu: ['var(--neu-bg)', 'var(--neu)']
+          };
+          var raw = [
+            ['Input needed', 'Add CSV export to reports: where should export history be stored?', '10:02', 'need', 'need', 'Question.dc.html', 1],
+            ['Reminder', '1 h left to answer on Add CSV export to reports.', '10:24', 'clock', 'need', 'Question.dc.html', 1],
+            ['80% compute used', 'Add CSV export to reports has used 1 h 36 min of 2 h.', '10:31', 'gauge', 'warn', 'Main.dc.html', 1],
+            ['PR ready', 'Migrate auth sessions to Redis: acme/api #479 is ready for review.', 'Yesterday', 'pr', 'ok', 'RunStates.dc.html', 0],
+            ['Run partly done', 'Dark mode for settings: draft PR acme/web #1188.', 'Yesterday', 'half', 'warn', 'RunStates.dc.html', 0],
+            ['Question expired', 'Dark mode for settings: tasks 3 and 5 were dropped.', 'Yesterday', 'clock', 'neu', 'QuestionStates.dc.html', 0],
+            ['Sign-in needed', 'Sign in to your Claude subscription to start Webhook retries with backoff.', '15 Nov', 'lock', 'need', 'RunStates.dc.html', 0],
+            ['Run failed', 'Webhook retries with backoff failed. Refunded.', '15 Nov', 'x', 'err', 'RunStates.dc.html', 0],
+            ['Daily limit reached', 'You have used 2 of 2 runs today. Resets at 02:00.', '15 Nov', 'stop', 'neu', 'Usage.dc.html', 0]
+          ];
+          var all = raw.map(function (r) {
+            return { kind: r[0], text: r[1], time: r[2], icon: I[r[3]], iconBg: T[r[4]][0], iconFg: T[r[4]][1], href: r[5], unread: !!r[6],
+              rowBg: r[6] ? 'var(--accent-soft)' : 'transparent', dot: r[6] ? 'var(--accent)' : 'transparent', unreadLabel: r[6] ? 'Unread' : 'Read' };
+          });
+          return { themeClass: this.props.theme === 'dark' ? 't-dark' : 't-light', top: all.slice(0, 4), today: all.slice(0, 3), earlier: all.slice(3) };
+        }
+      }
+    </script>
+  </body>
+</html>

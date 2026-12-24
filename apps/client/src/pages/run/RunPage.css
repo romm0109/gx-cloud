@@ -1,0 +1,802 @@
+/* Header: where you are, the title, then the facts in plain words. */
+.run-head-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 560px;
+  min-width: 0;
+}
+.run-crumb {
+  font-size: 13px;
+}
+.run-crumb a {
+  color: inherit;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .run-crumb a:hover {
+    color: var(--fg);
+  }
+}
+.row.run-facts {
+  gap: 8px 20px;
+}
+.row.run-meta {
+  margin: 0;
+  gap: 8px 28px;
+  font-size: 13.5px;
+}
+.run-meta .mono {
+  font-size: 12.5px;
+}
+.run-facts .chip,
+.run-meta .chip {
+  padding: 0;
+  background: none;
+}
+.run-facts .chip {
+  color: var(--fg2);
+  font-family: inherit;
+  font-size: 13.5px;
+}
+.run-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: stretch;
+}
+.run-split > .run-main {
+  flex: 999 1 640px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.run-split > .run-side {
+  flex: 1 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* The task panel takes the graph's height (or a minimum) and scrolls inside, so it never sets it. */
+.run-split > .run-side-fit {
+  position: relative;
+  min-height: 440px;
+}
+.run-side-fit > .task-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.run-side-fit > .task-panel > #tp-panel {
+  min-height: 0;
+  overflow-y: auto;
+}
+/* The transcript fills the panel and is its only scroller: no box scrolling inside a box. */
+.run-side-fit > .task-panel > #tp-panel.tp-panel-log {
+  overflow: hidden;
+}
+/* Room to read it: the task's header and tabs take a good part of the 440 px minimum. */
+.run-side.run-side-fit:has(.tp-panel-log) {
+  min-height: min(720px, calc(100dvh - 96px));
+}
+.tp-panel-log > .ts {
+  flex: 1;
+}
+.run-side-fit .tp-panel-log .ts-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.run-side-fit .tp-panel-log .ts-log {
+  flex: 1;
+  min-height: 120px;
+  max-height: none;
+}
+.run-mobile {
+  display: none;
+}
+.state-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+}
+.state-card > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 20px;
+}
+.state-card > header h2 {
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1 1 120px;
+}
+.state-card > .state-body {
+  padding: 4px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.state-card h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.mini-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.mini-list > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+}
+.mini-list > li + li {
+  border-top: 1px solid var(--border);
+}
+.transcript {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.transcript li {
+  display: flex;
+  gap: 8px;
+}
+.transcript .who {
+  flex: none;
+  width: 52px;
+  color: var(--fg3);
+}
+.preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--fg3);
+}
+.preview-bar a {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--fg2);
+  text-decoration: none;
+}
+.preview-bar a[aria-current='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Phone: the run summary (screens/RunMobile.dc.html) replaces the graph and panel. */
+/* Rail mode, one column: the phone summary, centred, at most 640 px wide. */
+[data-layout='rail']:not([data-columns='two']) .run-desktop {
+  display: none;
+}
+[data-layout='rail'] .run-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+[data-layout='rail'] .page {
+  max-width: 640px;
+}
+/* Rail mode, two columns: the split-fold layout (graph left, task panel right). */
+[data-layout='rail'][data-columns='two'] .run-mobile {
+  display: none;
+}
+[data-layout='rail'][data-columns='two'] .page {
+  max-width: none;
+}
+.run-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.run-col > * {
+  min-width: 0;
+}
+.run-col > .run-main,
+.run-col > .run-side {
+  flex: none;
+}
+/* position: relative anchors the absolutely positioned .task-panel to the aside; without it the
+   panel covers the whole page in the two-column layout. */
+.run-col > .run-side-fit {
+  position: relative;
+  min-height: 440px;
+}
+@media (max-width: 599px) {
+  .run-desktop {
+    display: none !important;
+  }
+  .run-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+.m-tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.m-tasks > li {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.m-tasks > li + li {
+  border-top: 1px solid var(--border);
+}
+.m-tasks > li.m-need {
+  display: block;
+  background: var(--need-soft);
+  border-left: 4px solid var(--need);
+}
+.m-tasks > li:has(> .m-task-link) {
+  padding: 0;
+}
+.m-task-link {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.m-need > .m-task-link {
+  display: block;
+}
+.m-task-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Phone and one-column: the full-screen task view (/runs/:runId/tasks/:seq). */
+.task-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.task-screen-head {
+  gap: 8px;
+  align-items: center;
+}
+.task-screen-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg2);
+  cursor: pointer;
+}
+.task-screen-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.m-h {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg3);
+}
+
+/* Demo card (run demo PRD, "Run page"). */
+.demo-card {
+  scroll-margin-top: 16px;
+}
+.demo-card h4 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg3);
+  margin: 0;
+}
+.demo-card h5 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg3);
+  margin: 0;
+}
+.demo-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.demo-videos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 12px;
+}
+.demo-video {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.demo-video {
+  min-width: 0;
+}
+.demo-video figcaption {
+  overflow-wrap: anywhere;
+}
+.demo-video video,
+.demo-video img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #000;
+}
+.demo-pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  font-family: var(--font-code);
+  font-size: 12px;
+  white-space: pre;
+  max-width: 100%;
+  box-sizing: border-box;
+  max-height: 360px;
+  overflow: auto;
+}
+.demo-details {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.demo-details > summary {
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  padding: 8px 12px;
+}
+.demo-details[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+.demo-details-body {
+  min-width: 0;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.demo-status-ok {
+  color: var(--ok);
+}
+.demo-status-err {
+  color: var(--err);
+}
+.demo-cli {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.demo-problems {
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13.5px;
+}
+.demo-detail {
+  font-size: 13px;
+}
+.demo-card,
+.demo-card .state-body,
+.demo-group {
+  min-width: 0;
+}
+.demo-card p,
+.demo-card h3,
+.demo-card h4,
+.demo-card h5,
+.demo-card figcaption {
+  overflow-wrap: anywhere;
+}
+/* Long repo names, branches, PR titles and task text wrap instead of widening the page. */
+.state-card,
+.state-card > .state-body,
+.state-card > header h2,
+.mini-list > li,
+.m-tasks > li,
+.slice,
+.slice-title,
+.slice-note,
+.transcript li,
+.transcript li > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mini-list > li > *,
+.m-tasks > li > * {
+  min-width: 0;
+}
+.mini-list > li {
+  flex-wrap: wrap;
+}
+.run-mobile {
+  min-width: 0;
+}
+.run-mobile .chip {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.slice-tree.slice-children {
+  padding-left: 12px;
+}
+/* The Slices section of a sliced run: the slice forest, children indented under their parent. */
+.slice-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.slice-tree.slice-children {
+  margin-top: 12px;
+  padding-left: 24px;
+  border-left: 2px solid var(--border);
+}
+.slice {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.slice-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+/* The title keeps a readable width; when the buttons don't fit beside it
+   they wrap onto the next line instead of squeezing it to a letter a line. */
+.slice > header > .slice-title {
+  flex: 1 1 14rem;
+  overflow-wrap: break-word;
+}
+.slice-note {
+  font-size: 13px;
+  font-style: italic;
+}
+.failure-cause {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.failure-cause-text {
+  overflow-wrap: anywhere;
+}
+.slice-graph {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.slice-graph-h {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.m-wrap {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.run-mobile h1,
+.page-title {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.transcript .transcript-source {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg3);
+}
+/* Long unbroken values (repo names, branches) wrap inside the split-fold columns. */
+.run-col {
+  overflow-wrap: anywhere;
+}
+.run-col .row,
+.run-col dd {
+  min-width: 0;
+}
+.run-col .chip {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* A slice that hasn't started: only its name and "Not started". */
+.slice-pending .slice-title {
+  color: var(--fg2);
+}
+.demo-open {
+  height: 28px;
+  font-size: 12.5px;
+  gap: 6px;
+}
+.demo-open-ready {
+  color: var(--accent);
+}
+.demo-modal-body {
+  min-width: 0;
+}
+.demo-modal-body > .state-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* A popover trigger ("N tasks", "Already failing tests"): a bordered chip with a caret, so it
+   reads as something to open. */
+.pop-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  color: var(--fg2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s, background 0.12s;
+}
+.pop-trigger-caret {
+  color: var(--fg3);
+  transition: transform 0.12s;
+}
+.pop-trigger[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--fg);
+}
+.pop-trigger[aria-expanded='true'] .pop-trigger-caret {
+  transform: rotate(180deg);
+}
+.pop-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The warning look (Already failing tests). */
+.pop-trigger-warn {
+  color: var(--warn);
+  background: var(--warn-bg);
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+}
+.pop-trigger-warn .pop-trigger-caret {
+  color: inherit;
+}
+.pop-trigger-warn[aria-expanded='true'] {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+@media (hover: hover) {
+  .pop-trigger:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+  .pop-trigger-warn:hover {
+    color: var(--warn);
+    border-color: var(--warn);
+  }
+}
+
+/* Readable transcript (virtual list). */
+.ts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.ts-wrap {
+  position: relative;
+}
+.ts-log {
+  max-height: calc(100vh - 360px);
+  max-height: calc(100dvh - 360px);
+  min-height: 200px;
+  overflow-y: auto;
+  /* A swipe that reaches either end stops here instead of dragging the page. */
+  overscroll-behavior: contain;
+  font-size: 12.5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.ts-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 2px 10px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.ts-edge {
+  margin: 0;
+  padding: 6px 0 2px;
+  font-size: 11.5px;
+  color: var(--fg3);
+  text-align: center;
+}
+.ts-source {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg3);
+}
+.ts-message {
+  color: var(--fg);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.ts-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--fg2);
+  text-align: left;
+}
+button.ts-line {
+  cursor: pointer;
+}
+.ts-line code {
+  font-family: var(--font-code);
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--code-bg);
+}
+.ts-thinking .ts-line,
+.ts-note .ts-line {
+  color: var(--fg3);
+  font-style: italic;
+}
+.ts-chevron,
+.ts-icon-gap {
+  flex: none;
+  width: 10px;
+  color: var(--fg3);
+}
+.ts-spinner {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--fg2);
+  animation: ts-spin 0.8s linear infinite;
+  align-self: center;
+}
+@keyframes ts-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ts-failed {
+  flex: none;
+  color: var(--err);
+  font-weight: 700;
+}
+.ts-ok {
+  flex: none;
+  color: var(--ok);
+}
+.ts-add {
+  color: var(--ok);
+}
+.ts-del {
+  color: var(--err);
+}
+.ts-output {
+  margin: 4px 0 4px 16px;
+  padding: 6px 8px;
+  max-height: 320px;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  white-space: pre;
+}
+.ts-truncated {
+  margin: 0 0 4px 16px;
+  color: var(--fg3);
+  font-size: 12px;
+}
+.ts-children {
+  margin-left: 16px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+.ts-jump {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+.ts-download {
+  align-self: flex-start;
+  font-size: 12.5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-spinner {
+    animation: none;
+  }
+}
+/* The pinned-panel link sits in its own row; the absolutely positioned task panel starts below it. */
+.run-pin-row {
+  padding-bottom: 8px;
+  height: 40px;
+  box-sizing: border-box;
+}
+.run-side-fit.run-side-pinned > .task-panel {
+  top: 40px;
+}
+/* The account's daily hours sit beside the run's compute but apart from it: they're shared by all runs. */
+.run-daily-hours {
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+.run-mobile .run-daily-hours {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}

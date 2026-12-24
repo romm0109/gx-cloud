@@ -1,0 +1,111 @@
+/* Email previews: fixed light palette, independent of the app theme. */
+.em-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(40px, env(safe-area-inset-top))
+    max(40px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom))
+    max(40px, env(safe-area-inset-left));
+  background: #e9ecf1;
+  color: #15171c;
+  color-scheme: light;
+  font-family: 'Montserrat Variable', Helvetica, Arial, sans-serif;
+}
+.em-title {
+  max-width: 1280px;
+  margin: 0 auto 24px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #454b57;
+}
+.em-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 80px;
+  align-items: flex-start;
+  justify-content: center;
+}
+.em-article {
+  width: 600px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.em-card {
+  background: #ffffff;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #dde1e7;
+}
+.em-brand {
+  padding: 20px 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.em-body {
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.em-h {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.em-foot {
+  padding: 18px 32px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.em-a {
+  color: #3049c9;
+}
+@media (hover: hover) {
+  .em-a:hover {
+    color: #15171c;
+  }
+}
+@media (hover: hover) {
+  .em-btn:hover {
+    color: #ffffff;
+    filter: brightness(1.08);
+  }
+}
+.em-page :focus-visible {
+  outline: 2px solid #3049c9;
+  outline-offset: 2px;
+}
+@media (max-width: 599px) {
+  .em-page {
+    padding: max(16px, env(safe-area-inset-top))
+      max(16px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+  .em-brand,
+  .em-foot {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .em-body {
+    padding: 24px 20px;
+  }
+  .em-h {
+    font-size: 21px;
+  }
+  .em-table td {
+    display: block;
+    text-align: left !important;
+  }
+  .em-table td:first-child {
+    padding-bottom: 0 !important;
+    border-bottom: 0 !important;
+  }
+}

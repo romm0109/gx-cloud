@@ -1,0 +1,29 @@
+/* The landing page's dark room: fixed behind the whole page, which is see-through on top of it. The
+   box fills the screen itself, as the launch scales it. */
+.lr {
+  position: fixed;
+  inset: 0;
+  background: #05060b;
+  pointer-events: none;
+}
+.lr canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lr ~ .landing {
+  position: relative;
+  background: transparent;
+}
+.lr ~ .landing .ls-dark {
+  background: transparent;
+}
+/* The visitor is typing a card (words.ts): the page steps back to show it. */
+.lr ~ .landing > main,
+.lr ~ .landing > footer {
+  transition: opacity 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-word] .lr ~ .landing > main,
+[data-word] .lr ~ .landing > footer {
+  opacity: 0;
+}

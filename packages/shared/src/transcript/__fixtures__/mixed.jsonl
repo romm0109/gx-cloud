@@ -1,0 +1,8 @@
+{"kind": "agent", "text": "Hello", "source": "Coder"}
+{"kind": "agent", "text": "world", "source": "Coder"}
+{"kind": "agent", "text": "warn: something", "source": "Coder stderr"}
+{"kind": "agent", "text": "\u001b[31mFAIL\u001b[39m a.spec.ts", "source": "Checks round 1"}
+{"kind": "agent", "text": "  expected 1", "source": "Checks round 1"}
+{"kind": "agent", "text": "\u001b[2m2 failed\u001b[22m", "source": "Checks round 1"}
+{"kind": "agent", "text": "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"f1\",\"name\":\"Bash\",\"input\":{\"command\":\"pnpm lint\"}}]},\"parent_tool_use_id\":null}", "source": "Fix round 1"}
+{"kind":"agent","text":"{\"type\":\"ass

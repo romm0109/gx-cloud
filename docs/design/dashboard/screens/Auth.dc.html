@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sign up, log in and password reset</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          .t-light {
+            --bg: #f7f8fa;
+            --surface: #ffffff;
+            --surface2: #f2f4f7;
+            --border: #e3e6eb;
+            --border2: #cdd2d9;
+            --fg: #15171c;
+            --fg2: #454b57;
+            --fg3: #5f6673;
+            --accent: #3049c9;
+            --accent-fg: #ffffff;
+            --accent-soft: #edf0ff;
+            --ok: #166534;
+            --ok-bg: #e5f5ea;
+            --err: #b42318;
+            --err-bg: #fdeceb;
+          }
+          .t-dark {
+            --bg: #141415;
+            --surface: #19191b;
+            --surface2: #232325;
+            --border: rgba(237, 237, 237, 0.08);
+            --border2: rgba(237, 237, 237, 0.14);
+            --fg: #ededed;
+            --fg2: #a1a1a6;
+            --fg3: #8f8f95;
+            --accent: #7aa2ff;
+            --accent-fg: #0b1530;
+            --accent-soft: #1b2540;
+            --ok: #4cc38a;
+            --ok-bg: #12291e;
+            --err: #f0686c;
+            --err-bg: #341719;
+          }
+          a {
+            color: var(--accent);
+          }
+          a:hover {
+            color: var(--fg);
+          }
+          button,
+          input {
+            font: inherit;
+            color: inherit;
+          }
+          :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+          }
+        </style>
+      </helmet>
+      <div
+        class="{{themeClass}}"
+        style="width: {{rootW}}; height: {{rootH}}; box-sizing: border-box; padding: 40px; font-family: Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.5; background: var(--bg); color: var(--fg); display: grid; grid-template-columns: {{cols}}; gap: 40px"
+      >
+        <!-- Sign up with error -->
+        <sc-if value="{{show.signup}}" hint-placeholder-val="{{true}}">
+          <form
+            aria-labelledby="su"
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 14px;
+              padding: 28px;
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+            "
+          >
+            <div style="font-size: 13px; font-weight: 600; color: var(--fg3)">
+              gx Cloud
+            </div>
+            <h1 id="su" style="margin: 0; font-size: 20px; font-weight: 600">
+              Create your account
+            </h1>
+            <label
+              for="suE"
+              style="font-size: 13px; font-weight: 500; color: var(--fg2)"
+              >Email</label
+            >
+            <input
+              id="suE"
+              type="email"
+              value="maya@acme.dev"
+              aria-invalid="{{suErr}}"
+              style="height: 42px; margin-top: -8px; padding: 0 12px; border-radius: 8px; border: {{suBorder}}; background: var(--surface); box-shadow: {{suRing}}"
+            />
+            <sc-if value="{{suErr}}" hint-placeholder-val="{{true}}"
+              ><p
+                id="suErr"
+                role="alert"
+                style="
+                  margin: -6px 0 0;
+                  display: flex;
+                  gap: 6px;
+                  font-size: 13px;
+                  color: var(--err);
+                "
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                  style="flex: none; margin-top: 2px"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v6M12 16.5v.5" /></svg
+                ><span
+                  >That email is already registered.
+                  <a href="#" style="color: var(--err); font-weight: 600"
+                    >Log in instead?</a
+                  ></span
+                >
+              </p></sc-if
+            >
+            <label
+              for="suP"
+              style="font-size: 13px; font-weight: 500; color: var(--fg2)"
+              >Password</label
+            >
+            <input
+              id="suP"
+              type="password"
+              value="hunter2hunter2"
+              aria-describedby="suPh"
+              style="
+                height: 42px;
+                margin-top: -8px;
+                padding: 0 12px;
+                border-radius: 8px;
+                border: 1px solid var(--border2);
+                background: var(--surface);
+              "
+            />
+            <p
+              id="suPh"
+              style="margin: -8px 0 0; font-size: 12.5px; color: var(--fg3)"
+            >
+              At least 12 characters.
+            </p>
+            <button
+              type="submit"
+              style="
+                height: 42px;
+                border-radius: 8px;
+                border: 0;
+                background: var(--accent);
+                color: var(--accent-fg);
+                font-weight: 600;
+                cursor: pointer;
+              "
+            >
+              Create account
+            </button>
+            <p style="margin: auto 0 0; font-size: 13px; color: var(--fg2)">
+              Have an account? <a href="#">Log in</a>
+            </p>
+          </form>
+        </sc-if>
+
+        <!-- Log in -->
+        <sc-if value="{{show.login}}" hint-placeholder-val="{{true}}">
+          <form
+            aria-labelledby="li"
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 14px;
+              padding: 28px;
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+            "
+          >
+            <div style="font-size: 13px; font-weight: 600; color: var(--fg3)">
+              gx Cloud
+            </div>
+            <h1 id="li" style="margin: 0; font-size: 20px; font-weight: 600">
+              Log in
+            </h1>
+            <label
+              for="liE"
+              style="font-size: 13px; font-weight: 500; color: var(--fg2)"
+              >Email</label
+            >
+            <input
+              id="liE"
+              type="email"
+              placeholder="you@company.com"
+              style="
+                height: 42px;
+                margin-top: -8px;
+                padding: 0 12px;
+                border-radius: 8px;
+                border: 1px solid var(--border2);
+                background: var(--surface);
+              "
+            />
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: baseline;
+              "
+            >
+              <label
+                for="liP"
+                style="font-size: 13px; font-weight: 500; color: var(--fg2)"
+                >Password</label
+              ><a href="#" style="font-size: 13px">Forgot password?</a>
+            </div>
+            <input
+              id="liP"
+              type="password"
+              style="
+                height: 42px;
+                margin-top: -8px;
+                padding: 0 12px;
+                border-radius: 8px;
+                border: 1px solid var(--border2);
+                background: var(--surface);
+              "
+            />
+            <p
+              role="alert"
+              style="
+                margin: 0;
+                padding: 10px 12px;
+                border-radius: 8px;
+                background: var(--err-bg);
+                color: var(--err);
+                font-size: 13px;
+              "
+            >
+              Email or password is wrong. Try again or reset your password.
+            </p>
+            <button
+              type="submit"
+              style="
+                height: 42px;
+                border-radius: 8px;
+                border: 0;
+                background: var(--accent);
+                color: var(--accent-fg);
+                font-weight: 600;
+                cursor: pointer;
+              "
+            >
+              Log in
+            </button>
+            <p style="margin: auto 0 0; font-size: 13px; color: var(--fg2)">
+              New here? <a href="#">Create an account</a>
+            </p>
+          </form>
+        </sc-if>
+
+        <!-- Check your email -->
+        <sc-if value="{{show.verify}}" hint-placeholder-val="{{true}}">
+          <section
+            aria-labelledby="ce"
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 14px;
+              padding: 28px;
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+            "
+          >
+            <div style="font-size: 13px; font-weight: 600; color: var(--fg3)">
+              gx Cloud
+            </div>
+            <span
+              aria-hidden="true"
+              style="
+                width: 48px;
+                height: 48px;
+                border-radius: 12px;
+                background: var(--accent-soft);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+              ><svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="var(--accent)"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="M3 7l9 6 9-6" /></svg
+            ></span>
+            <h1 id="ce" style="margin: 0; font-size: 20px; font-weight: 600">
+              Check your email
+            </h1>
+            <p style="margin: 0; color: var(--fg2)">
+              We sent a link to
+              <strong style="color: var(--fg)">maya@acme.dev</strong>. Open it
+              to verify your account. It expires in 24 hours.
+            </p>
+            <button
+              type="button"
+              style="
+                height: 42px;
+                border-radius: 8px;
+                border: 1px solid var(--border2);
+                background: var(--surface);
+                font-weight: 500;
+                cursor: pointer;
+              "
+            >
+              Resend email
+            </button>
+            <p
+              aria-live="polite"
+              style="margin: 0; font-size: 13px; color: var(--ok)"
+            >
+              Sent again. You can resend in 0:52.
+            </p>
+            <p style="margin: auto 0 0; font-size: 13px; color: var(--fg2)">
+              Wrong address? <a href="#">Start over</a>
+            </p>
+          </section>
+        </sc-if>
+
+        <!-- Reset request -->
+        <sc-if value="{{show.resetreq}}" hint-placeholder-val="{{true}}">
+          <form
+            aria-labelledby="rr"
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 14px;
+              padding: 28px;
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+            "
+          >
+            <div style="font-size: 13px; font-weight: 600; color: var(--fg3)">
+              gx Cloud
+            </div>
+            <h1 id="rr" style="margin: 0; font-size: 20px; font-weight: 600">
+              Reset your password
+            </h1>
+            <p style="margin: 0; color: var(--fg2)">
+              Enter your email and we'll send a reset link.
+            </p>
+            <label
+              for="rrE"
+              style="font-size: 13px; font-weight: 500; color: var(--fg2)"
+              >Email</label
+            >
+            <input
+              id="rrE"
+              type="email"
+              value="maya@acme.dev"
+              style="
+                height: 42px;
+                margin-top: -8px;
+                padding: 0 12px;
+                border-radius: 8px;
+                border: 1px solid var(--border2);
+                background: var(--surface);
+              "
+            />
+            <button
+              type="submit"
+              style="
+                height: 42px;
+                border-radius: 8px;
+                border: 0;
+                background: var(--accent);
+                color: var(--accent-fg);
+                font-weight: 600;
+                cursor: pointer;
+              "
+            >
+              Send reset link
+            </button>
+            <p style="margin: auto 0 0; font-size: 13px; color: var(--fg2)">
+              <a href="#">Back to log in</a>
+            </p>
+          </form>
+        </sc-if>
+
+        <!-- Reset sent -->
+        <sc-if value="{{show.resetsent}}" hint-placeholder-val="{{true}}">
+          <section
+            aria-labelledby="rs"
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 14px;
+              padding: 28px;
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+            "
+          >
+            <div style="font-size: 13px; font-weight: 600; color: var(--fg3)">
+              gx Cloud
+            </div>
+            <span
+              aria-hidden="true"
+              style="
+                width: 48px;
+                height: 48px;
+                border-radius: 12px;
+                background: var(--ok-bg);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+              ><svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="var(--ok)"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 12l5 5 9-10" /></svg
+            ></span>
+            <h1 id="rs" style="margin: 0; font-size: 20px; font-weight: 600">
+              Reset link sent
+            </h1>
+            <p style="margin: 0; color: var(--fg2)">
+              If <strong style="color: var(--fg)">maya@acme.dev</strong> has an
+              account, a link is on its way. It works once and expires in 1
+              hour.
+            </p>
+            <p style="margin: auto 0 0; font-size: 13px; color: var(--fg2)">
+              Nothing arrived? <a href="#">Send again</a>
+            </p>
+          </section>
+        </sc-if>
+
+        <!-- Set new password -->
+        <sc-if value="{{show.newpass}}" hint-placeholder-val="{{true}}">
+          <form
+            aria-labelledby="np"
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 14px;
+              padding: 28px;
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+            "
+          >
+            <div style="font-size: 13px; font-weight: 600; color: var(--fg3)">
+              gx Cloud
+            </div>
+            <h1 id="np" style="margin: 0; font-size: 20px; font-weight: 600">
+              Set a new password
+            </h1>
+            <label
+              for="np1"
+              style="font-size: 13px; font-weight: 500; color: var(--fg2)"
+              >New password</label
+            >
+            <input
+              id="np1"
+              type="password"
+              value="correct-horse-battery"
+              style="
+                height: 42px;
+                margin-top: -8px;
+                padding: 0 12px;
+                border-radius: 8px;
+                border: 1px solid var(--border2);
+                background: var(--surface);
+              "
+            />
+            <label
+              for="np2"
+              style="font-size: 13px; font-weight: 500; color: var(--fg2)"
+              >Confirm password</label
+            >
+            <input
+              id="np2"
+              type="password"
+              value="correct-horse-batery"
+              aria-invalid="true"
+              aria-describedby="npErr"
+              style="
+                height: 42px;
+                margin-top: -8px;
+                padding: 0 12px;
+                border-radius: 8px;
+                border: 1px solid var(--err);
+                background: var(--surface);
+                box-shadow: 0 0 0 3px var(--err-bg);
+              "
+            />
+            <p
+              id="npErr"
+              role="alert"
+              style="margin: -6px 0 0; font-size: 13px; color: var(--err)"
+            >
+              The passwords don't match.
+            </p>
+            <button
+              type="submit"
+              style="
+                height: 42px;
+                border-radius: 8px;
+                border: 0;
+                background: var(--accent);
+                color: var(--accent-fg);
+                font-weight: 600;
+                cursor: pointer;
+              "
+            >
+              Save password
+            </button>
+            <p style="margin: auto 0 0; font-size: 13px; color: var(--fg3)">
+              Saving signs you out on other devices.
+            </p>
+          </form>
+        </sc-if>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"only":{"editor":"enum","options":["all","signup","login","verify","resetreq","resetsent","newpass"],"default":"all"},"$preview":{"width":1360,"height":820}}'
+    >
+      class Component extends DCLogic {
+        renderVals() {
+          var o = this.props.only || 'all', show = {}, all = o === 'all';
+          ['signup','login','verify','resetreq','resetsent','newpass'].forEach(function (k) { show[k] = all || o === k; });
+          var err = all;
+          return { themeClass: this.props.theme === 'dark' ? 't-dark' : 't-light', show: show,
+            rootW: all ? '1360px' : '520px', rootH: all ? '820px' : 'auto', cols: all ? 'repeat(3, minmax(0, 1fr))' : 'minmax(0, 1fr)',
+            suErr: err, suBorder: err ? '1px solid var(--err)' : '1px solid var(--border2)', suRing: err ? '0 0 0 3px var(--err-bg)' : 'none' };
+        }
+      }
+    </script>
+  </body>
+</html>

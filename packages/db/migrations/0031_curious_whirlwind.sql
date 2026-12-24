@@ -1,0 +1,3 @@
+ALTER TABLE "sandboxes" ADD COLUMN "destroy_reason" text;--> statement-breakpoint
+ALTER TABLE "tasks" ADD COLUMN "long_warned_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "sandboxes" ADD CONSTRAINT "sandboxes_destroy_reason_check" CHECK ("sandboxes"."destroy_reason" is null or "sandboxes"."destroy_reason" in ('run_ended', 'slice_finished', 'job_finished', 'demo_over', 'replaced', 'relay_restart', 'orphan_sweep', 'run_deleted', 'account_deleted'));

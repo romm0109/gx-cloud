@@ -1,0 +1,11 @@
+// The dashboard on Cloudflare Workers static assets (docs/deployment.md).
+// Build with VITE_API_URL set, then `wrangler deploy`: `pnpm deploy` does both.
+{
+  "name": "gx-cloud-dashboard",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths serve index.html, so the client router handles deep links.
+    "not_found_handling": "single-page-application"
+  }
+}

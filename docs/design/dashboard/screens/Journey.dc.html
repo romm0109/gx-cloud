@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>gx Cloud walkthrough: first visit to pull requests</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          .t-light {
+            --bg: #f7f8fa;
+            --surface: #ffffff;
+            --surface2: #f2f4f7;
+            --border: #e3e6eb;
+            --border2: #cdd2d9;
+            --fg: #15171c;
+            --fg2: #454b57;
+            --fg3: #5f6673;
+            --accent: #3049c9;
+            --accent-fg: #ffffff;
+            --accent-soft: #edf0ff;
+            --ok: #166534;
+            --ok-bg: #e5f5ea;
+            --warn: #8a4b06;
+            --warn-bg: #fdf1d6;
+            --need: #c2410c;
+            --need-on: #ffffff;
+            --need-soft: #fff0e6;
+            --need-ink: #9a3412;
+            --err: #b42318;
+            --err-bg: #fdeceb;
+            --stage: #e9ecf1;
+          }
+          .t-dark {
+            --bg: #141415;
+            --surface: #19191b;
+            --surface2: #232325;
+            --border: rgba(237, 237, 237, 0.08);
+            --border2: rgba(237, 237, 237, 0.14);
+            --fg: #ededed;
+            --fg2: #a1a1a6;
+            --fg3: #8f8f95;
+            --accent: #7aa2ff;
+            --accent-fg: #0b1530;
+            --accent-soft: #1b2540;
+            --ok: #4cc38a;
+            --ok-bg: #12291e;
+            --warn: #f2b04e;
+            --warn-bg: #2e2210;
+            --need: #fb8a3c;
+            --need-on: #1a0b02;
+            --need-soft: #2e1809;
+            --need-ink: #fdb98a;
+            --err: #f0686c;
+            --err-bg: #341719;
+            --stage: #0c0c0d;
+          }
+          .mono {
+            font-family:
+              'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+          }
+          a {
+            color: var(--accent);
+          }
+          button {
+            font: inherit;
+            color: inherit;
+          }
+          :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+          }
+        </style>
+      </helmet>
+      <div
+        class="{{themeClass}}"
+        style="
+          width: 1440px;
+          height: 1000px;
+          box-sizing: border-box;
+          font-family: Inter, system-ui, sans-serif;
+          font-size: 14px;
+          line-height: 1.45;
+          background: var(--bg);
+          color: var(--fg);
+          display: flex;
+        "
+      >
+        <!-- Step rail -->
+        <nav
+          aria-label="Walkthrough steps"
+          style="
+            width: 320px;
+            flex: none;
+            box-sizing: border-box;
+            border-right: 1px solid var(--border);
+            background: var(--surface);
+            display: flex;
+            flex-direction: column;
+          "
+        >
+          <div style="padding: 20px 20px 12px">
+            <div
+              style="
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--fg3);
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+              "
+            >
+              Walkthrough
+            </div>
+            <h1 style="margin: 4px 0 0; font-size: 17px; font-weight: 600">
+              First visit to pull requests
+            </h1>
+          </div>
+          <ol
+            style="
+              list-style: none;
+              margin: 0;
+              padding: 0 10px 16px;
+              overflow-y: auto;
+              flex: 1;
+              display: flex;
+              flex-direction: column;
+              gap: 2px;
+            "
+          >
+            <sc-for list="{{steps}}" as="s" hint-placeholder-count="16">
+              <sc-if value="{{s.groupStart}}" hint-placeholder-val="{{false}}"
+                ><li
+                  aria-hidden="true"
+                  style="
+                    padding: 14px 10px 6px;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    color: var(--fg3);
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                  "
+                >
+                  {{s.group}}
+                </li></sc-if
+              >
+              <li>
+                <button
+                  type="button"
+                  onClick="{{s.go}}"
+                  aria-current="{{s.current}}"
+                  style="width: 100%; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 8px; text-align: left; cursor: pointer; background: {{s.bg}}"
+                >
+                  <span
+                    class="mono"
+                    style="flex: none; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 600; background: {{s.numBg}}; color: {{s.numFg}}"
+                    >{{s.n}}</span
+                  >
+                  <span
+                    style="flex: 1; min-width: 0; font-size: 13px; font-weight: {{s.weight}}; color: {{s.fg}}"
+                    >{{s.title}}</span
+                  >
+                </button>
+              </li>
+            </sc-for>
+          </ol>
+        </nav>
+
+        <!-- Step -->
+        <main
+          style="flex: 1; min-width: 0; display: flex; flex-direction: column"
+        >
+          <header
+            style="
+              padding: 20px 28px 16px;
+              border-bottom: 1px solid var(--border);
+              display: flex;
+              gap: 24px;
+              align-items: flex-start;
+            "
+          >
+            <div
+              style="
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 10px;
+                  font-size: 12.5px;
+                "
+              >
+                <span class="mono" style="color: var(--fg3)"
+                  >Step {{cur.n}} of {{total}}</span
+                >
+                <span
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 2px 9px;
+                    border-radius: 999px;
+                    background: var(--surface2);
+                    border: 1px solid var(--border);
+                    font-weight: 600;
+                    color: var(--fg2);
+                  "
+                  ><svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="{{cur.whereIcon}}" /></svg
+                  >{{cur.where}}</span
+                >
+              </div>
+              <h2
+                style="
+                  margin: 0;
+                  font-size: 22px;
+                  font-weight: 600;
+                  letter-spacing: -0.01em;
+                "
+              >
+                {{cur.title}}
+              </h2>
+              <p
+                aria-live="polite"
+                style="margin: 0; max-width: 760px; color: var(--fg2)"
+              >
+                {{cur.body}}
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex: none; padding-top: 18px">
+              <button
+                type="button"
+                onClick="{{prev}}"
+                disabled="{{atStart}}"
+                style="
+                  height: 38px;
+                  padding: 0 14px;
+                  border-radius: 8px;
+                  border: 1px solid var(--border2);
+                  background: var(--surface);
+                  font-weight: 500;
+                  cursor: pointer;
+                "
+              >
+                ← Back
+              </button>
+              <button
+                type="button"
+                onClick="{{next}}"
+                disabled="{{atEnd}}"
+                style="
+                  height: 38px;
+                  padding: 0 18px;
+                  border-radius: 8px;
+                  border: 0;
+                  background: var(--accent);
+                  color: var(--accent-fg);
+                  font-weight: 600;
+                  cursor: pointer;
+                "
+              >
+                {{nextLabel}}
+              </button>
+            </div>
+          </header>
+
+          <div
+            style="
+              flex: 1;
+              min-height: 0;
+              overflow: auto;
+              background: var(--stage);
+              padding: 28px;
+              box-sizing: border-box;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 20px;
+              "
+            >
+              <sc-if
+                value="{{is.terminalStart}}"
+                hint-placeholder-val="{{false}}"
+              >
+                <figure
+                  aria-label="Claude Code in your terminal"
+                  style="
+                    margin: 0;
+                    width: 820px;
+                    border-radius: 12px;
+                    overflow: hidden;
+                    background: #0f0f10;
+                    border: 1px solid rgba(237, 237, 237, 0.14);
+                    color: #d6d9de;
+                  "
+                >
+                  <figcaption
+                    class="mono"
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      height: 32px;
+                      padding: 0 12px;
+                      background: rgba(255, 255, 255, 0.04);
+                      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                      font-size: 12px;
+                      color: #a1a1a6;
+                    "
+                  >
+                    Terminal · ~/code/acme · claude
+                  </figcaption>
+                  <pre
+                    class="mono"
+                    style="
+                      margin: 0;
+                      padding: 16px;
+                      font-size: 13px;
+                      line-height: 1.75;
+                      white-space: pre-wrap;
+                    "
+                  ><span style="color: #a1a1a6">&gt;</span> Build docs/prd/export.md in acme/api and acme/web with gx Cloud.
+
+<span style="color: #7aa2ff">●</span> gx-cloud · start_run <span style="color: #8f8f95">(prd: docs/prd/export.md, repos: acme/api, acme/web)</span>
+  Run started: <span style="color: #ededed">Add CSV export to reports</span>
+  Watch it: <span style="color: #7aa2ff">https://app.example.com/runs/7f3c2a91</span>
+
+<span style="color: #7aa2ff">●</span> To start, sign in to your Claude subscription:
+  <span style="color: #7aa2ff">https://app.example.com/runs/7f3c2a91/sign-in</span>
+  Paste the code here when you have it. <span style="color: #f2b04e">You have 30 minutes.</span></pre>
+                </figure>
+              </sc-if>
+
+              <sc-if value="{{is.auth}}" hint-placeholder-val="{{false}}"
+                ><dc-import
+                  name="Auth"
+                  only="{{cur.only}}"
+                  theme="{{theme}}"
+                  hint-size="520px,600px"
+                ></dc-import
+              ></sc-if>
+
+              <sc-if value="{{is.onboarding}}" hint-placeholder-val="{{false}}">
+                <div
+                  style="
+                    width: 1006px;
+                    height: 1116px;
+                    overflow: hidden;
+                    border-radius: 12px;
+                    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+                  "
+                >
+                  <div
+                    style="
+                      width: 1280px;
+                      height: 1420px;
+                      transform: scale(0.786);
+                      transform-origin: 0 0;
+                    "
+                  >
+                    <dc-import
+                      name="Onboarding"
+                      theme="{{theme}}"
+                      hint-size="1280px,1420px"
+                    ></dc-import>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{is.runState}}" hint-placeholder-val="{{false}}">
+                <div
+                  style="
+                    width: 760px;
+                    border-radius: 12px;
+                    overflow: hidden;
+                    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+                  "
+                >
+                  <dc-import
+                    name="RunStates"
+                    only="{{cur.only}}"
+                    theme="{{theme}}"
+                    hint-size="760px,520px"
+                  ></dc-import>
+                </div>
+              </sc-if>
+
+              <sc-if
+                value="{{is.terminalCode}}"
+                hint-placeholder-val="{{false}}"
+              >
+                <figure
+                  aria-label="Pasting the sign-in code in Claude Code"
+                  style="
+                    margin: 0;
+                    width: 760px;
+                    border-radius: 12px;
+                    overflow: hidden;
+                    background: #0f0f10;
+                    border: 1px solid rgba(237, 237, 237, 0.14);
+                    color: #d6d9de;
+                  "
+                >
+                  <figcaption
+                    class="mono"
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      height: 32px;
+                      padding: 0 12px;
+                      background: rgba(255, 255, 255, 0.04);
+                      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                      font-size: 12px;
+                      color: #a1a1a6;
+                    "
+                  >
+                    Terminal · then, back in your editor
+                  </figcaption>
+                  <pre
+                    class="mono"
+                    style="
+                      margin: 0;
+                      padding: 16px;
+                      font-size: 13px;
+                      line-height: 1.75;
+                      white-space: pre-wrap;
+                    "
+                  ><span style="color: #a1a1a6">&gt;</span> 4821-KQ7Z
+
+<span style="color: #7aa2ff">●</span> gx-cloud · submit_sign_in_code
+  <span style="color: #4cc38a">Signed in.</span> Setting up the sandbox and cloning acme/api, acme/web…</pre>
+                </figure>
+              </sc-if>
+
+              <sc-if value="{{is.main}}" hint-placeholder-val="{{false}}">
+                <div
+                  style="
+                    width: 1037px;
+                    height: 980px;
+                    overflow: hidden;
+                    border-radius: 12px;
+                    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+                  "
+                >
+                  <div
+                    style="
+                      width: 1440px;
+                      height: 1360px;
+                      transform: scale(0.72);
+                      transform-origin: 0 0;
+                    "
+                  >
+                    <dc-import
+                      name="Main"
+                      theme="{{theme}}"
+                      hint-size="1440px,1360px"
+                    ></dc-import>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{is.email}}" hint-placeholder-val="{{false}}"
+                ><div style="border-radius: 12px; overflow: hidden">
+                  <dc-import
+                    name="Emails"
+                    only="{{cur.only}}"
+                    hint-size="680px,760px"
+                  ></dc-import></div
+              ></sc-if>
+
+              <sc-if value="{{is.question}}" hint-placeholder-val="{{false}}">
+                <div
+                  style="
+                    width: 392px;
+                    border-radius: 24px;
+                    overflow: hidden;
+                    border: 1px solid var(--border2);
+                    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+                  "
+                >
+                  <dc-import
+                    name="Question"
+                    theme="{{theme}}"
+                    hint-size="390px,1500px"
+                  ></dc-import>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{is.qState}}" hint-placeholder-val="{{false}}"
+                ><dc-import
+                  name="QuestionStates"
+                  only="{{cur.only}}"
+                  theme="{{theme}}"
+                  hint-size="392px,846px"
+                ></dc-import
+              ></sc-if>
+
+              <sc-if value="{{is.usage}}" hint-placeholder-val="{{false}}">
+                <div
+                  style="
+                    width: 1006px;
+                    height: 770px;
+                    overflow: hidden;
+                    border-radius: 12px;
+                    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+                  "
+                >
+                  <div
+                    style="
+                      width: 1280px;
+                      height: 980px;
+                      transform: scale(0.786);
+                      transform-origin: 0 0;
+                    "
+                  >
+                    <dc-import
+                      name="Usage"
+                      theme="{{theme}}"
+                      hint-size="1280px,980px"
+                    ></dc-import>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1000}}'
+    >
+      class Component extends DCLogic {
+        constructor(p) { super(p); this.state = { i: 0 }; }
+        renderVals() {
+          var self = this, i = this.state.i;
+          var W = {
+            web: ['Dashboard', 'M3 5h18v12H3zM8 21h8M12 17v4'],
+            mail: ['Email', 'M3 5h18v14H3zM3 7l9 6 9-6'],
+            phone: ['Phone, from the email', 'M7 2h10v20H7zM11 18h2'],
+            editor: ['Your editor', 'M4 6l6 6-6 6M12 19h8'],
+            both: ['Dashboard, then your editor', 'M3 5h18v12H3zM8 21h8M12 17v4']
+          };
+          var S = [
+            { g: 'Get set up', t: 'Create an account', w: 'web', k: 'auth', only: 'signup', b: 'Email and password. If the email is taken, the form says so and offers Log in instead.' },
+            { t: 'Verify your email', w: 'web', k: 'auth', only: 'verify', b: 'We send a link. Resend is here if it doesn’t arrive. Opening the link lands you in onboarding.' },
+            { t: 'Connect GitHub, a key and your agent', w: 'web', k: 'onboarding', b: 'Four steps: install the GitHub App on acme/api and acme/web, create an API key (shown once), paste the MCP config into Claude Code or Codex, and optionally choose API key or subscription.' },
+            { g: 'Start a run', t: 'Ask your agent to build the PRD', w: 'editor', k: 'terminalStart', b: 'You never start runs on the dashboard. In Claude Code you say what to build; our MCP server starts the run and replies with links.' },
+            { t: 'Sign in for this run', w: 'both', k: 'runState', only: 'signin', code: true, b: 'With a Claude subscription, each run starts with a sign-in. The run page shows the link and a 30-minute countdown; you paste the code back into your agent.' },
+            { t: 'Approve the plan', w: 'web', k: 'runState', only: 'approval', b: 'The PRD becomes 7 tasks across two repos. Approve it, or send feedback and the planner tries again. (Balanced autonomy asks; higher autonomy skips this.)' },
+            { g: 'While it runs', t: 'Watch the graph; an agent escalates', w: 'web', k: 'main', b: 'Tasks run in parallel. Task #4 finds the spec would break billing and stops. Only its branch (#4, #5, #7) pauses; #3 and #6 keep going. The Arbiter can’t decide this alone, so it asks you.' },
+            { t: 'Get an “Input needed” email', w: 'mail', k: 'email', only: 'input', b: 'You’re away from your desk. The email has the question in one sentence, the recommended answer, the expiry and one big Answer button.' },
+            { t: 'Answer on your phone', w: 'phone', k: 'question', b: 'Context, the evidence from payments.ts, and large option cards. Pick one and send. Try it: the form works.' },
+            { t: 'The run continues', w: 'phone', k: 'qState', only: 'sent', b: 'Your answer goes to the Arbiter and the paused branch picks up where it stopped. The decision is logged as “You” on the run page.' },
+            { g: 'Finish', t: 'Run done', w: 'web', k: 'runState', only: 'done', b: 'All 7 tasks merged into gx/7f3c2a91. One pull request per repo, both ready for review.' },
+            { t: 'Get a “PR ready” email', w: 'mail', k: 'email', only: 'pr', b: 'PR links per repo and a summary: 7 tasks, 1 decision by you, 2 by the Arbiter. From here you review on GitHub as usual.' },
+            { g: 'If it goes differently', t: 'You don’t answer in time', w: 'phone', k: 'qState', only: 'expired', b: 'After 3 hours the question expires. Tasks 4, 5 and 7 are dropped and the rest still finishes.' },
+            { t: 'Partly done: continue the run', w: 'web', k: 'runState', only: 'partly', b: 'You get draft PRs for what’s done and a clear list of what’s missing. Continue costs 1 run and asks the expired question again first.' },
+            { t: 'A run fails and is refunded', w: 'web', k: 'runState', only: 'failed', b: 'The reason in plain words and how to fix it. Failed runs are refunded and don’t count toward today’s limit.' },
+            { t: 'Check what you have left', w: 'web', k: 'usage', b: 'Runs left today, the active run, plan limits and every charge or refund.' }
+          ];
+          var n = S.length, cur = S[i];
+          var last = '';
+          var steps = S.map(function (s, j) {
+            var on = j === i, done = j < i, gs = !!s.g;
+            return { n: j + 1, title: s.t, group: s.g || '', groupStart: gs, current: on ? 'step' : 'false',
+              bg: on ? 'var(--accent-soft)' : 'transparent', fg: on ? 'var(--fg)' : (done ? 'var(--fg2)' : 'var(--fg2)'), weight: on ? 600 : 400,
+              numBg: on ? 'var(--accent)' : (done ? 'var(--ok-bg)' : 'var(--surface2)'), numFg: on ? 'var(--accent-fg)' : (done ? 'var(--ok)' : 'var(--fg3)'),
+              go: function () { self.setState({ i: j }); } };
+          });
+          var is = {};
+          ['auth','onboarding','terminalStart','runState','main','email','question','qState','usage'].forEach(function (k) { is[k] = cur.k === k; });
+          is.terminalCode = !!cur.code;
+          return {
+            themeClass: this.props.theme === 'dark' ? 't-dark' : 't-light', theme: this.props.theme || 'light',
+            steps: steps, total: n, is: is,
+            cur: { n: i + 1, title: cur.t, body: cur.b, only: cur.only || 'all', where: W[cur.w][0], whereIcon: W[cur.w][1] },
+            atStart: i === 0, atEnd: i === n - 1, nextLabel: i === n - 1 ? 'Done' : 'Next →',
+            prev: function () { self.setState({ i: Math.max(0, i - 1) }); },
+            next: function () { self.setState({ i: Math.min(n - 1, i + 1) }); }
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

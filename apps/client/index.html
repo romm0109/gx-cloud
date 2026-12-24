@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>graph-execution Cloud</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Home-screen app (PWA) on iOS: let the page draw under the status bar, so the
+         safe-area insets are reported and the layout can place itself around the
+         clock and Wi-Fi (for example the side strip of the iPhone Duo). Without this
+         iOS keeps the status bar outside the page and the page can't reach it. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#3049c9" />
+    <meta name="theme-color" content="#15171c" media="(prefers-color-scheme: dark)" />
+    <script>
+      try {
+        var t = localStorage.getItem('gx-theme');
+        if (t === 'light' || t === 'dark')
+          document.documentElement.dataset.theme = t;
+        document.documentElement.dataset.controls =
+          localStorage.getItem('gx-controls-side') === 'left' ? 'left' : 'right';
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

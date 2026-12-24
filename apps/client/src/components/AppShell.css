@@ -1,0 +1,578 @@
+.shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+/* The lighting, set like a film scene: a cool key light from above, a faint warm fill from the side,
+   darker edges, fine grain. It comes up once, when the app opens, and then holds still. */
+.shell-light {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 75% 62% at 42% -8%, var(--key-light), transparent),
+    radial-gradient(
+      ellipse 46% 58% at 104% 12%,
+      var(--fill-light),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 95% 90% at 50% 34%,
+      transparent 55%,
+      var(--vignette)
+    );
+  animation: lights-up 1.4s cubic-bezier(0.45, 0, 0.2, 1) backwards;
+}
+.shell-light::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--grain);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .7 0 0 0 0 .7 0 0 0 0 .7 0 0 0 1.4 -.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes lights-up {
+  from {
+    opacity: 0;
+  }
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.skip-link:focus {
+  left: 8px;
+}
+.shell-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  box-sizing: content-box;
+  height: 56px;
+  /* Below the status bar when the home-screen app draws under it. */
+  padding: env(safe-area-inset-top) max(24px, calc((100% - var(--page-w)) / 2))
+    0;
+  border-bottom: 1px solid var(--border);
+}
+/* Frosted, on a layer of its own: a filter on the bar itself would trap its fixed popovers. */
+.shell-bar::before,
+.shell-top::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(16px);
+}
+.shell-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--fg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .shell-brand:hover {
+    color: var(--fg);
+  }
+}
+.shell-nav {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.shell-nav a {
+  padding: 6px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--fg2);
+}
+@media (hover: hover) {
+  .shell-nav a:hover {
+    color: var(--fg);
+    background: var(--surface2);
+  }
+}
+.shell-nav a.active {
+  color: var(--fg);
+  font-weight: 500;
+}
+.shell-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shell-icon-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--fg2);
+}
+.shell-icon-btn[aria-expanded='true'] {
+  background: var(--surface2);
+  color: var(--fg);
+}
+
+@media (hover: hover) {
+  .shell-icon-btn:hover {
+    background: var(--surface2);
+    color: var(--fg);
+  }
+}
+.shell-icon-btn.shell-text-btn {
+  width: auto;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.shell-badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--need);
+  color: var(--need-on);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.shell-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface2);
+  color: var(--fg2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 12px;
+  text-decoration: none;
+}
+.shell-nav a {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.shell-tools {
+  flex-shrink: 0;
+}
+.shell-logout-icon {
+  display: none;
+}
+@media (max-width: 599px) {
+  .shell-bar {
+    gap: 8px;
+    padding: env(safe-area-inset-top) 12px 0;
+  }
+  .shell-brand span:not(.beta-badge) {
+    display: none;
+  }
+  /* Scroll the links sideways rather than run them under the tools. */
+  .shell-nav {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .shell-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .shell-nav a {
+    padding: 6px 8px;
+  }
+  .shell-tools {
+    gap: 4px;
+  }
+  /* The theme is also in Settings › Appearance. */
+  .shell-tools > .shell-icon-btn[aria-label^='Theme'] {
+    display: none;
+  }
+  .shell-text-btn .shell-logout-label {
+    display: none;
+  }
+  .shell-icon-btn.shell-text-btn {
+    width: 36px;
+    padding: 0;
+  }
+  .shell-logout-icon {
+    display: block;
+  }
+}
+
+/* ---------- Grid ---------- */
+.shell {
+  --tabs-h: calc(56px + env(safe-area-inset-bottom));
+  --action-bar-h: 0px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: 'top' 'main' 'tabs';
+}
+.shell > .shell-bar,
+.shell > .shell-top {
+  grid-area: top;
+}
+.shell > main {
+  position: relative;
+  grid-area: main;
+  min-width: 0;
+}
+/* Above every page, as wide as the page. */
+.shell-banner {
+  margin: 16px max(24px, calc((100% - var(--page-w)) / 2)) 0;
+}
+@media (max-width: 599px) {
+  .shell-banner {
+    margin: 16px 16px 0;
+  }
+}
+.shell > .shell-tabs {
+  grid-area: tabs;
+}
+
+/* ---------- Phone ---------- */
+.shell-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: content-box;
+  height: 48px;
+  padding: env(safe-area-inset-top) calc(8px + env(safe-area-inset-right)) 0
+    calc(8px + env(safe-area-inset-left));
+  border-bottom: 1px solid var(--border);
+}
+.shell-top .shell-brand {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+.shell-top-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell-top .shell-icon-btn {
+  width: 44px;
+  height: 44px;
+}
+.shell[data-nav='tabs'] > main {
+  padding-bottom: calc(var(--tabs-h) + var(--action-bar-h));
+}
+.shell-tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  box-sizing: border-box;
+  height: var(--tabs-h);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.shell[data-keyboard='up'] .shell-tabs {
+  display: none;
+}
+.tab-item,
+.rail-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--fg2);
+  text-decoration: none;
+  font: inherit;
+}
+.tab-item {
+  flex: 1;
+  min-width: 44px;
+}
+.tab-item .nav-label {
+  font-size: 11px;
+}
+.rail-item .nav-label {
+  font-size: 11px;
+}
+.tab-item[aria-current='page'],
+.rail-item[aria-current='page'] {
+  color: var(--fg);
+}
+.nav-icon {
+  position: relative;
+  display: flex;
+}
+.nav-icon .shell-badge {
+  top: -6px;
+  right: -10px;
+}
+.shell-top .shell-badge {
+  top: 4px;
+  right: 2px;
+}
+@media (hover: hover) {
+  .tab-item:hover,
+  .rail-item:hover {
+    color: var(--fg);
+  }
+}
+
+/* ---------- Rail ----------
+   --rail-w-r / --rail-w-l: the rail's width with the controls on that side.
+   Normally 72 px plus the safe-area inset. With a side status strip inside the
+   page (open iPhone Duo), the rail IS the strip: as wide as the inset, with its
+   items below the clock and Wi-Fi (--strip-clear). */
+:root {
+  /* Height of the sticky top bar, for sticky page headers below it. */
+  --sticky-top: calc(57px + env(safe-area-inset-top));
+  --rail-w-r: calc(72px + env(safe-area-inset-right));
+  --rail-w-l: calc(72px + env(safe-area-inset-left));
+  --rail-pad-r: env(safe-area-inset-right);
+  --rail-top: env(safe-area-inset-top);
+  --strip-clear: 112px;
+}
+@media (orientation: portrait) {
+  :root {
+    --strip-clear: 160px;
+  }
+}
+:root[data-nav='tabs'] {
+  --sticky-top: calc(49px + env(safe-area-inset-top));
+}
+:root[data-nav='rail'] {
+  --sticky-top: env(safe-area-inset-top);
+}
+:root[data-strip='inset']:not([data-controls='left']) {
+  --rail-w-r: max(72px, env(safe-area-inset-right));
+  --rail-pad-r: 0px;
+  --rail-top: max(env(safe-area-inset-top), var(--strip-clear));
+}
+.shell-rail {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: var(--rail-w-r);
+  /* top + bottom, not a dvh height: Safari's floating toolbar must not cut it short. */
+  padding: var(--rail-top) var(--rail-pad-r) env(safe-area-inset-bottom) 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+.shell-rail::-webkit-scrollbar {
+  display: none;
+}
+.shell[data-controls='left'] .shell-rail {
+  right: auto;
+  left: 0;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  width: var(--rail-w-l);
+  border-left: 0;
+  border-right: 1px solid var(--border);
+}
+.rail-logo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+}
+.rail-item {
+  flex: none;
+  min-height: 56px;
+  width: 100%;
+  padding: 6px 0;
+}
+.rail-spacer {
+  flex: 1;
+}
+.rail-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.shell[data-nav='rail'] > main {
+  margin-right: var(--rail-w-r);
+}
+.shell[data-nav='rail'][data-controls='left'] > main {
+  margin-right: 0;
+  margin-left: var(--rail-w-l);
+}
+/* Rail on the left, status strip on the right: keep the page out of the strip. */
+:root[data-strip='inset'] .shell[data-nav='rail'][data-controls='left'] > main {
+  margin-right: env(safe-area-inset-right);
+}
+/* ---------- Page actions ---------- */
+.shell[data-action-bar='on'] {
+  --action-bar-h: 56px;
+}
+.page-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.page-action:disabled,
+.page-action[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+.page-action-label {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.rail-action {
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 0;
+}
+.rail-action.page-action-primary,
+.bar-action.page-action-primary {
+  background: var(--fg);
+  color: var(--bg);
+}
+.page-action-danger {
+  color: var(--err);
+}
+.shell-action-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--tabs-h);
+  z-index: 19;
+  display: flex;
+  gap: 8px;
+  box-sizing: border-box;
+  height: var(--action-bar-h, 56px);
+  padding: 6px calc(8px + env(safe-area-inset-right)) 6px
+    calc(8px + env(safe-area-inset-left));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  transition: bottom 150ms ease;
+}
+.bar-action {
+  flex: 1;
+  flex-direction: row;
+  gap: 8px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+}
+.bar-action .page-action-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.bar-action.page-action-primary {
+  border-color: var(--fg);
+}
+.shell[data-keyboard='up'] .shell-action-bar {
+  bottom: 0;
+}
+.page-action-row {
+  gap: 10px;
+  width: 100%;
+  cursor: pointer;
+}
+.page-action-row .page-action-label {
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-action-bar {
+    transition: none;
+  }
+  .shell-rail,
+  .shell-tabs {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ---------- Status bar (home-screen app) ----------
+   The app draws under a translucent status bar (index.html), whose clock and
+   Wi-Fi are always white. A band behind them keeps them readable in the light
+   theme; in the dark theme it matches the bars. Content scrolls under the band,
+   not under the clock. */
+.shell {
+  --status-band: var(--surface);
+}
+:root:not([data-theme='dark']) .shell {
+  --status-band: #1d2027;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .shell {
+    --status-band: var(--surface);
+  }
+}
+.shell::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 25;
+  height: env(safe-area-inset-top);
+  background: var(--status-band);
+  pointer-events: none;
+}
+.shell[data-nav='rail'] > main {
+  padding-top: env(safe-area-inset-top);
+}
+/* The rail's top, under the clock and Wi-Fi of a side strip. */
+:root[data-strip='inset']:not([data-controls='left']) .shell-rail {
+  background: linear-gradient(
+    to bottom,
+    var(--status-band) var(--rail-top),
+    var(--surface) var(--rail-top)
+  );
+}

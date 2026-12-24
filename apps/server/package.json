@@ -1,0 +1,56 @@
+{
+  "name": "@graph-execution-cloud/server",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "./dist/main.js",
+  "scripts": {
+    "dev": "NODE_OPTIONS=\"--conditions=@graph-execution-cloud/source $NODE_OPTIONS\" tsx watch src/dev.ts",
+    "start": "node dist/main.js",
+    "grant-hours": "NODE_OPTIONS=\"--conditions=@graph-execution-cloud/source $NODE_OPTIONS\" tsx scripts/grant-hours.ts",
+    "cost-report": "NODE_OPTIONS=\"--conditions=@graph-execution-cloud/source $NODE_OPTIONS\" tsx scripts/cost-report.ts",
+    "build": "tsc -b tsconfig.app.json && node -e \"require('node:fs').cpSync('src/modules/prd/skill','dist/modules/prd/skill',{recursive:true})\""
+  },
+  "nx": {
+    "name": "server"
+  },
+  "dependencies": {
+    "@aws-sdk/client-ecs": "^3.1172.0",
+    "@aws-sdk/client-s3": "^3.1172.0",
+    "@aws-sdk/lib-storage": "^3.1172.0",
+    "@aws-sdk/s3-request-presigner": "^3.1172.0",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/rate-limit": "^11.2.2",
+    "@graph-execution-cloud/contracts": "workspace:*",
+    "@graph-execution-cloud/db": "workspace:*",
+    "@graph-execution-cloud/shared": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@node-rs/argon2": "^2.2.2",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.8",
+    "graph-execution": "file:../../graph-execution-2.0.8.tgz",
+    "graphile-worker": "^0.18.0",
+    "jose": "^6.2.17",
+    "oidc-provider": "9.13.3",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "pino-roll": "4.0.0",
+    "tslib": "^2.9.1",
+    "uuidv7": "^1.2.1",
+    "web-push": "^4.0.0",
+    "ws": "^8.21.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@graph-execution-cloud/testing": "workspace:*",
+    "@types/oidc-provider": "9.13.1",
+    "@types/pg": "^8.23.1",
+    "@types/web-push": "^3.6.4",
+    "@types/ws": "^8.18.2",
+    "aws-sdk-client-mock": "^4.1.0",
+    "smol-toml": "^1.9.1",
+    "tsx": "^4.23.15",
+    "typescript": "npm:@typescript/typescript6@~6.0.2"
+  }
+}

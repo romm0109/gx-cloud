@@ -1,0 +1,38 @@
+{
+  "name": "@graph-execution-cloud/e2e",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "nx": {
+    "name": "e2e",
+    "targets": {
+      "e2e": {
+        "command": "playwright test --project=fake",
+        "options": {
+          "cwd": "{projectRoot}",
+          "env": {
+            "NODE_OPTIONS": "--conditions=@graph-execution-cloud/source"
+          }
+        },
+        "cache": false
+      },
+      "e2e-real": {
+        "command": "playwright test --project=real",
+        "options": {
+          "cwd": "{projectRoot}",
+          "env": {
+            "NODE_OPTIONS": "--conditions=@graph-execution-cloud/source"
+          }
+        },
+        "cache": false
+      }
+    }
+  },
+  "devDependencies": {
+    "@graph-execution-cloud/contracts": "workspace:*",
+    "@graph-execution-cloud/db": "workspace:*",
+    "@graph-execution-cloud/testing": "workspace:*",
+    "@playwright/test": "^1.65.1",
+    "drizzle-orm": "^0.45.4"
+  }
+}

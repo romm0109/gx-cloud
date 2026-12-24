@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Set up gx Cloud</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          .t-light {
+            --bg: #f7f8fa;
+            --surface: #ffffff;
+            --surface2: #f2f4f7;
+            --border: #e3e6eb;
+            --border2: #cdd2d9;
+            --fg: #15171c;
+            --fg2: #454b57;
+            --fg3: #5f6673;
+            --accent: #3049c9;
+            --accent-fg: #ffffff;
+            --accent-soft: #edf0ff;
+            --ok: #166534;
+            --ok-bg: #e5f5ea;
+            --warn: #8a4b06;
+            --warn-bg: #fdf1d6;
+            --need: #c2410c;
+            --need-on: #ffffff;
+            --need-soft: #fff0e6;
+            --need-ink: #9a3412;
+            --neu: #4a5060;
+            --neu-bg: #eceef2;
+            --code-bg: #f5f6f8;
+          }
+          .t-dark {
+            --bg: #141415;
+            --surface: #19191b;
+            --surface2: #232325;
+            --border: rgba(237, 237, 237, 0.08);
+            --border2: rgba(237, 237, 237, 0.14);
+            --fg: #ededed;
+            --fg2: #a1a1a6;
+            --fg3: #8f8f95;
+            --accent: #7aa2ff;
+            --accent-fg: #0b1530;
+            --accent-soft: #1b2540;
+            --ok: #4cc38a;
+            --ok-bg: #12291e;
+            --warn: #f2b04e;
+            --warn-bg: #2e2210;
+            --need: #fb8a3c;
+            --need-on: #1a0b02;
+            --need-soft: #2e1809;
+            --need-ink: #fdb98a;
+            --neu: #a1a1a6;
+            --neu-bg: #232325;
+            --code-bg: #0f0f10;
+          }
+          .mono {
+            font-family:
+              'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+          }
+          a {
+            color: var(--accent);
+          }
+          a:hover {
+            color: var(--fg);
+          }
+          button,
+          input {
+            font: inherit;
+            color: inherit;
+          }
+          :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+          }
+        </style>
+      </helmet>
+      <div
+        class="{{themeClass}}"
+        style="
+          font-family: Inter, system-ui, sans-serif;
+          font-size: 14px;
+          line-height: 1.5;
+          background: var(--bg);
+          color: var(--fg);
+          min-height: 100vh;
+        "
+      >
+        <header
+          style="
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            height: 56px;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+            font-weight: 600;
+          "
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="5" cy="6" r="2.5" />
+            <circle cx="5" cy="18" r="2.5" />
+            <circle cx="19" cy="12" r="2.5" />
+            <path
+              d="M7.5 6h3a4 4 0 0 1 4 4M7.5 18h3a4 4 0 0 0 4-4M14.5 12h2"
+            /></svg
+          >gx Cloud
+        </header>
+        <main
+          style="
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 40px 24px 64px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              align-items: flex-end;
+              gap: 12px;
+            "
+          >
+            <div style="flex: 1 1 360px">
+              <h1
+                style="
+                  margin: 0;
+                  font-size: 26px;
+                  font-weight: 600;
+                  letter-spacing: -0.01em;
+                "
+              >
+                Set up gx Cloud
+              </h1>
+              <p style="margin: 6px 0 0; color: var(--fg2)">
+                Four steps, about five minutes. Then you start runs from your
+                editor.
+              </p>
+            </div>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-size: 13px;
+                color: var(--fg2);
+              "
+            >
+              <span>2 of 4 done</span>
+              <span aria-hidden="true" style="display: flex; gap: 3px"
+                ><span
+                  style="
+                    width: 24px;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: var(--ok);
+                  "
+                ></span
+                ><span
+                  style="
+                    width: 24px;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: var(--ok);
+                  "
+                ></span
+                ><span
+                  style="
+                    width: 24px;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: var(--accent);
+                  "
+                ></span
+                ><span
+                  style="
+                    width: 24px;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: var(--border2);
+                  "
+                ></span
+              ></span>
+            </div>
+          </div>
+
+          <ol
+            style="
+              list-style: none;
+              margin: 0;
+              padding: 0;
+              display: flex;
+              flex-direction: column;
+              gap: 12px;
+            "
+          >
+            <!-- 1 -->
+            <li
+              style="
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 16px 20px;
+                display: flex;
+                gap: 14px;
+                align-items: flex-start;
+              "
+            >
+              <span
+                aria-hidden="true"
+                style="
+                  flex: none;
+                  width: 28px;
+                  height: 28px;
+                  border-radius: 50%;
+                  background: var(--ok-bg);
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                "
+                ><svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="var(--ok)"
+                  stroke-width="2.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M5 12l5 5 9-10" /></svg
+              ></span>
+              <div
+                style="
+                  flex: 1;
+                  min-width: 0;
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 6px 16px;
+                  align-items: center;
+                "
+              >
+                <h2
+                  style="
+                    margin: 0;
+                    font-size: 15px;
+                    font-weight: 600;
+                    flex: 1 1 200px;
+                  "
+                >
+                  Connect GitHub
+                  <span
+                    style="font-weight: 500; font-size: 13px; color: var(--ok)"
+                    >· Done</span
+                  >
+                </h2>
+                <span style="display: flex; gap: 6px"
+                  ><span
+                    class="mono"
+                    style="
+                      padding: 2px 8px;
+                      border-radius: 6px;
+                      background: var(--surface2);
+                      font-size: 12px;
+                    "
+                    >acme/api</span
+                  ><span
+                    class="mono"
+                    style="
+                      padding: 2px 8px;
+                      border-radius: 6px;
+                      background: var(--surface2);
+                      font-size: 12px;
+                    "
+                    >acme/web</span
+                  ></span
+                >
+                <a href="#" style="font-size: 13px">Manage on GitHub</a>
+              </div>
+            </li>
+
+            <!-- 2 -->
+            <li
+              style="
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 16px 20px;
+                display: flex;
+                gap: 14px;
+                align-items: flex-start;
+              "
+            >
+              <span
+                aria-hidden="true"
+                style="
+                  flex: none;
+                  width: 28px;
+                  height: 28px;
+                  border-radius: 50%;
+                  background: var(--ok-bg);
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                "
+                ><svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="var(--ok)"
+                  stroke-width="2.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M5 12l5 5 9-10" /></svg
+              ></span>
+              <div
+                style="
+                  flex: 1;
+                  min-width: 0;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                "
+              >
+                <h2 style="margin: 0; font-size: 15px; font-weight: 600">
+                  Create an API key
+                  <span
+                    style="font-weight: 500; font-size: 13px; color: var(--ok)"
+                    >· Done</span
+                  >
+                </h2>
+                <div
+                  style="
+                    display: flex;
+                    gap: 10px;
+                    padding: 10px 12px;
+                    border-radius: 8px;
+                    background: var(--warn-bg);
+                    color: var(--fg);
+                    font-size: 13px;
+                  "
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="var(--warn)"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                    style="flex: none; margin-top: 2px"
+                  >
+                    <path d="M12 3l10 18H2zM12 10v4M12 17.5v.5" />
+                  </svg>
+                  <span
+                    ><strong>Copy this key now.</strong> You won't see it again.
+                    Anyone with it can start runs as you.</span
+                  >
+                </div>
+                <div style="display: flex; gap: 8px">
+                  <label
+                    for="key"
+                    style="
+                      position: absolute;
+                      width: 1px;
+                      height: 1px;
+                      overflow: hidden;
+                      clip: rect(0 0 0 0);
+                    "
+                    >API key</label
+                  >
+                  <input
+                    id="key"
+                    class="mono"
+                    readonly=""
+                    value="gxc_live_ab12Fq8vT0nWzR4kLm7pXy2sD9eHcJ5u"
+                    style="
+                      flex: 1;
+                      min-width: 0;
+                      height: 40px;
+                      box-sizing: border-box;
+                      padding: 0 12px;
+                      border-radius: 8px;
+                      border: 1px solid var(--border2);
+                      background: var(--code-bg);
+                      font-size: 13px;
+                    "
+                  />
+                  <button
+                    type="button"
+                    onClick="{{copyKey}}"
+                    style="
+                      height: 40px;
+                      padding: 0 14px;
+                      border-radius: 8px;
+                      border: 1px solid var(--border2);
+                      background: var(--surface);
+                      font-weight: 500;
+                      cursor: pointer;
+                      display: inline-flex;
+                      align-items: center;
+                      gap: 6px;
+                      white-space: nowrap;
+                    "
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="8" y="8" width="12" height="12" rx="2" />
+                      <path
+                        d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"
+                      /></svg
+                    >{{keyLabel}}
+                  </button>
+                </div>
+              </div>
+            </li>
+
+            <!-- 3 -->
+            <li
+              style="
+                background: var(--surface);
+                border: 2px solid var(--accent);
+                border-radius: 12px;
+                padding: 16px 20px;
+                display: flex;
+                gap: 14px;
+                align-items: flex-start;
+              "
+            >
+              <span
+                aria-hidden="true"
+                style="
+                  flex: none;
+                  width: 28px;
+                  height: 28px;
+                  border-radius: 50%;
+                  background: var(--accent);
+                  color: var(--accent-fg);
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  font-weight: 700;
+                  font-size: 13px;
+                "
+                >3</span
+              >
+              <div
+                style="
+                  flex: 1;
+                  min-width: 0;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                "
+              >
+                <h2 style="margin: 0; font-size: 15px; font-weight: 600">
+                  Connect your agent
+                </h2>
+                <p style="margin: 0; color: var(--fg2); font-size: 13.5px">
+                  Add our MCP server to your coding agent. The key from step 2
+                  is already filled in.
+                </p>
+                <div
+                  role="tablist"
+                  aria-label="Agent"
+                  style="
+                    display: flex;
+                    gap: 4px;
+                    border-bottom: 1px solid var(--border);
+                  "
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="{{isCc}}"
+                    onClick="{{showCc}}"
+                    style="height: 36px; padding: 0 12px; border: 0; background: none; cursor: pointer; font-weight: 500; border-bottom: {{ccLine}}"
+                  >
+                    Claude Code
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="{{isCur}}"
+                    onClick="{{showCur}}"
+                    style="height: 36px; padding: 0 12px; border: 0; background: none; cursor: pointer; font-weight: 500; border-bottom: {{curLine}}"
+                  >
+                    Codex
+                  </button>
+                </div>
+                <sc-if value="{{isCc}}" hint-placeholder-val="{{true}}">
+                  <div style="font-size: 12.5px; color: var(--fg3)">
+                    Run in your terminal
+                  </div>
+                  <div
+                    style="
+                      position: relative;
+                      border-radius: 8px;
+                      border: 1px solid var(--border);
+                      background: var(--code-bg);
+                    "
+                  >
+                    <pre
+                      class="mono"
+                      style="
+                        margin: 0;
+                        padding: 12px 96px 12px 12px;
+                        font-size: 12.5px;
+                        line-height: 1.6;
+                        white-space: pre-wrap;
+                        word-break: break-all;
+                      "
+                    >
+claude mcp add --transport http gx-cloud https://app.example.com/mcp --header "Authorization: Bearer gxc_live_ab12…"</pre>
+                    <button
+                      type="button"
+                      onClick="{{copySnip}}"
+                      style="
+                        position: absolute;
+                        top: 8px;
+                        right: 8px;
+                        height: 30px;
+                        padding: 0 10px;
+                        border-radius: 6px;
+                        border: 1px solid var(--border2);
+                        background: var(--surface);
+                        font-size: 12.5px;
+                        cursor: pointer;
+                      "
+                    >
+                      {{snipLabel}}
+                    </button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{isCur}}" hint-placeholder-val="{{false}}">
+                  <div style="font-size: 12.5px; color: var(--fg3)">
+                    Add to <span class="mono">~/.codex/config.toml</span>
+                  </div>
+                  <div
+                    style="
+                      position: relative;
+                      border-radius: 8px;
+                      border: 1px solid var(--border);
+                      background: var(--code-bg);
+                    "
+                  >
+                    <pre
+                      class="mono"
+                      style="
+                        margin: 0;
+                        padding: 12px 96px 12px 12px;
+                        font-size: 12.5px;
+                        line-height: 1.6;
+                      "
+                    >
+[mcp_servers.gx-cloud]
+url = "https://app.example.com/mcp"
+http_headers = { "Authorization" = "Bearer gxc_live_ab12…" }</pre>
+                    <button
+                      type="button"
+                      onClick="{{copySnip}}"
+                      style="
+                        position: absolute;
+                        top: 8px;
+                        right: 8px;
+                        height: 30px;
+                        padding: 0 10px;
+                        border-radius: 6px;
+                        border: 1px solid var(--border2);
+                        background: var(--surface);
+                        font-size: 12.5px;
+                        cursor: pointer;
+                      "
+                    >
+                      {{snipLabel}}
+                    </button>
+                  </div>
+                </sc-if>
+                <div
+                  aria-live="polite"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    font-size: 13px;
+                    color: var(--fg2);
+                  "
+                >
+                  <span
+                    aria-hidden="true"
+                    style="
+                      width: 8px;
+                      height: 8px;
+                      border-radius: 50%;
+                      border: 1.5px solid var(--fg3);
+                    "
+                  ></span
+                  >Waiting for your agent to connect…
+                </div>
+              </div>
+            </li>
+
+            <!-- 4 -->
+            <li
+              style="
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 16px 20px;
+                display: flex;
+                gap: 14px;
+                align-items: flex-start;
+              "
+            >
+              <span
+                aria-hidden="true"
+                style="
+                  flex: none;
+                  width: 28px;
+                  height: 28px;
+                  border-radius: 50%;
+                  border: 1.5px solid var(--border2);
+                  color: var(--fg3);
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  font-weight: 600;
+                  font-size: 13px;
+                  box-sizing: border-box;
+                "
+                >4</span
+              >
+              <div
+                style="
+                  flex: 1;
+                  min-width: 0;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 12px;
+                "
+              >
+                <h2 style="margin: 0; font-size: 15px; font-weight: 600">
+                  Choose how runs use Claude
+                  <span
+                    style="font-weight: 400; font-size: 13px; color: var(--fg3)"
+                    >· Optional</span
+                  >
+                </h2>
+                <div
+                  style="
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+                    gap: 10px;
+                  "
+                >
+                  <label
+                    style="
+                      display: flex;
+                      gap: 10px;
+                      padding: 14px;
+                      border-radius: 10px;
+                      border: 1px solid var(--border2);
+                      cursor: pointer;
+                    "
+                  >
+                    <input
+                      type="radio"
+                      name="access"
+                      style="
+                        width: 18px;
+                        height: 18px;
+                        margin: 2px 0 0;
+                        accent-color: var(--accent);
+                      "
+                    />
+                    <span
+                      ><span style="display: block; font-weight: 600"
+                        >Anthropic API key</span
+                      ><span style="font-size: 13px; color: var(--fg2)"
+                        >Runs bill your API account. Nothing to do at run
+                        start.</span
+                      ></span
+                    >
+                  </label>
+                  <label
+                    style="
+                      display: flex;
+                      gap: 10px;
+                      padding: 14px;
+                      border-radius: 10px;
+                      border: 1px solid var(--border2);
+                      cursor: pointer;
+                    "
+                  >
+                    <input
+                      type="radio"
+                      name="access"
+                      style="
+                        width: 18px;
+                        height: 18px;
+                        margin: 2px 0 0;
+                        accent-color: var(--accent);
+                      "
+                    />
+                    <span
+                      ><span style="display: block; font-weight: 600"
+                        >Sign in with your Claude subscription</span
+                      ><span style="font-size: 13px; color: var(--fg2)"
+                        >You sign in once at the start of each run.</span
+                      ></span
+                    >
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  style="
+                    align-self: flex-start;
+                    border: 0;
+                    background: none;
+                    padding: 0;
+                    color: var(--accent);
+                    font-size: 13px;
+                    cursor: pointer;
+                  "
+                >
+                  Skip for now
+                </button>
+              </div>
+            </li>
+          </ol>
+
+          <section
+            aria-label="Ready"
+            style="
+              margin-top: 12px;
+              padding: 24px;
+              border-radius: 12px;
+              border: 1px dashed var(--border2);
+              display: flex;
+              flex-direction: column;
+              gap: 10px;
+            "
+          >
+            <div
+              style="
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--fg3);
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+              "
+            >
+              When all steps are done
+            </div>
+            <h2 style="margin: 0; font-size: 18px; font-weight: 600">
+              You're ready. Start your first run.
+            </h2>
+            <p style="margin: 0; color: var(--fg2)">In Claude Code, say:</p>
+            <code
+              class="mono"
+              style="
+                padding: 12px 14px;
+                border-radius: 8px;
+                background: var(--code-bg);
+                border: 1px solid var(--border);
+                font-size: 13px;
+              "
+              >Build docs/prd/export.md in acme/api and acme/web with gx
+              Cloud.</code
+            >
+            <p style="margin: 0; font-size: 13px; color: var(--fg3)">
+              We'll email you when a question needs you and when PRs are ready.
+            </p>
+          </section>
+        </main>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1280,"height":1420}}'
+    >
+      class Component extends DCLogic {
+        constructor(p) { super(p); this.state = { tab: 'cc', key: false, snip: false }; }
+        renderVals() {
+          var self = this, s = this.state, line = '2px solid var(--accent)', none = '2px solid transparent';
+          return {
+            themeClass: this.props.theme === 'dark' ? 't-dark' : 't-light',
+            isCc: s.tab === 'cc', isCur: s.tab === 'cur', ccLine: s.tab === 'cc' ? line : none, curLine: s.tab === 'cur' ? line : none,
+            showCc: function () { self.setState({ tab: 'cc' }); }, showCur: function () { self.setState({ tab: 'cur' }); },
+            keyLabel: s.key ? 'Copied' : 'Copy', snipLabel: s.snip ? 'Copied' : 'Copy',
+            copyKey: function () { self.setState({ key: true }); }, copySnip: function () { self.setState({ snip: true }); }
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

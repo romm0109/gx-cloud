@@ -1,0 +1,72 @@
+/* The hours left are the page; the rest is reference, set beside its heading. */
+.page.usage {
+  gap: 0;
+}
+.usage-balance {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 48px 0 56px;
+}
+.daily-hours-left {
+  font-size: clamp(30px, 5vw, 56px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+/* The hours left draw themselves in. */
+@keyframes hours-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+.usage .hours-fill {
+  transform-origin: left;
+  animation: hours-in 900ms var(--ease-out) 180ms backwards;
+}
+.usage-part {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 12px 32px;
+  padding: 28px 0;
+  border-top: 1px solid var(--border);
+}
+.usage-part > h2 {
+  font-size: 15px;
+  font-weight: 500;
+}
+.usage-part > :not(h2) {
+  grid-column: 2;
+}
+.usage-rules {
+  max-width: 68ch;
+  line-height: 1.6;
+}
+.usage-limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 20px 32px;
+  margin: 0;
+}
+.usage-limits dt {
+  font-size: 13px;
+}
+.usage-limits dd {
+  margin: 6px 0 0;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 599px) {
+  .usage-balance {
+    padding: 28px 0 36px;
+  }
+  .usage-part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .usage-part > :not(h2) {
+    grid-column: 1;
+  }
+}

@@ -1,0 +1,17 @@
+packages:
+  - 'packages/*'
+  - 'apps/*'
+
+allowBuilds:
+  '@embedded-postgres/darwin-arm64': true
+  '@embedded-postgres/darwin-x64': true
+  '@embedded-postgres/linux-arm64': true
+  '@embedded-postgres/linux-x64': true
+  '@swc/core': true
+  esbuild: true
+  node-pty: true
+  nx: true
+  workerd: true
+
+minimumReleaseAgeExclude:
+  - graph-execution@2.0.6

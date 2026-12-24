@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Question: where should export history be stored?</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          .t-light {
+            --bg: #f7f8fa;
+            --surface: #ffffff;
+            --surface2: #f2f4f7;
+            --border: #e3e6eb;
+            --border2: #cdd2d9;
+            --fg: #15171c;
+            --fg2: #454b57;
+            --fg3: #5f6673;
+            --accent: #3049c9;
+            --accent-fg: #ffffff;
+            --accent-soft: #edf0ff;
+            --info: #1d4ed8;
+            --info-bg: #e8effe;
+            --ok: #166534;
+            --ok-bg: #e5f5ea;
+            --warn: #8a4b06;
+            --warn-bg: #fdf1d6;
+            --need: #c2410c;
+            --need-on: #ffffff;
+            --need-soft: #fff0e6;
+            --need-ink: #9a3412;
+            --err: #b42318;
+            --err-bg: #fdeceb;
+            --neu: #4a5060;
+            --neu-bg: #eceef2;
+            --code-bg: #f5f6f8;
+            --hl: #fff4d6;
+          }
+          .t-dark {
+            --bg: #141415;
+            --surface: #19191b;
+            --surface2: #232325;
+            --border: rgba(237, 237, 237, 0.08);
+            --border2: rgba(237, 237, 237, 0.14);
+            --fg: #ededed;
+            --fg2: #a1a1a6;
+            --fg3: #8f8f95;
+            --accent: #7aa2ff;
+            --accent-fg: #0b1530;
+            --accent-soft: #1b2540;
+            --info: #7aa2ff;
+            --info-bg: #18213a;
+            --ok: #4cc38a;
+            --ok-bg: #12291e;
+            --warn: #f2b04e;
+            --warn-bg: #2e2210;
+            --need: #fb8a3c;
+            --need-on: #1a0b02;
+            --need-soft: #2e1809;
+            --need-ink: #fdb98a;
+            --err: #f0686c;
+            --err-bg: #341719;
+            --neu: #a1a1a6;
+            --neu-bg: #232325;
+            --code-bg: #0f0f10;
+            --hl: rgba(242, 176, 78, 0.14);
+          }
+          .mono {
+            font-family:
+              'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+          }
+          a {
+            color: var(--accent);
+          }
+          a:hover {
+            color: var(--fg);
+          }
+          button,
+          input,
+          select,
+          textarea {
+            font: inherit;
+            color: inherit;
+          }
+          :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+          }
+          .opt input {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px;
+          }
+          .opt:has(input:focus-visible) {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+          }
+        </style>
+      </helmet>
+      <div
+        class="{{themeClass}}"
+        style="
+          width: 390px;
+          min-height: 1500px;
+          box-sizing: border-box;
+          font-family: Inter, system-ui, sans-serif;
+          font-size: 15px;
+          line-height: 1.5;
+          background: var(--bg);
+          color: var(--fg);
+        "
+      >
+        <header
+          style="
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 52px;
+            padding: 0 8px 0 4px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+          "
+        >
+          <a
+            href="RunMobile.dc.html"
+            aria-label="Back to run"
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              width: 44px;
+              height: 44px;
+              color: var(--fg);
+            "
+            ><svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M15 6l-6 6 6 6" /></svg
+          ></a>
+          <span style="flex: 1; font-weight: 600; font-size: 14px"
+            >gx Cloud</span
+          >
+          <span style="font-size: 13px; color: var(--fg3); padding-right: 8px"
+            >Question 1 of 2</span
+          >
+        </header>
+        <div
+          aria-hidden="true"
+          style="display: flex; gap: 4px; padding: 0 16px; margin-top: 8px"
+        >
+          <span
+            style="
+              flex: 1;
+              height: 3px;
+              border-radius: 2px;
+              background: var(--need);
+            "
+          ></span
+          ><span
+            style="
+              flex: 1;
+              height: 3px;
+              border-radius: 2px;
+              background: var(--border2);
+            "
+          ></span>
+        </div>
+
+        <sc-if value="{{asking}}" hint-placeholder-val="{{true}}">
+          <form
+            onSubmit="{{submit}}"
+            style="
+              padding: 16px 16px 32px;
+              display: flex;
+              flex-direction: column;
+              gap: 18px;
+            "
+          >
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <div style="font-size: 13px; color: var(--fg3)">
+                Add CSV export to reports
+              </div>
+              <div
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 6px;
+                  align-items: center;
+                  font-size: 13px;
+                "
+              >
+                <span
+                  class="mono"
+                  style="
+                    padding: 2px 8px;
+                    border-radius: 6px;
+                    background: var(--need-soft);
+                    color: var(--need-ink);
+                    font-weight: 600;
+                    font-size: 12px;
+                  "
+                  >#4</span
+                >
+                <span style="color: var(--fg2)"
+                  >Store export history in payments table</span
+                >
+              </div>
+              <div style="font-size: 13px; color: var(--fg2)">
+                Blocks tasks 4, 5, 7
+              </div>
+            </div>
+
+            <h1
+              id="qTitle"
+              style="
+                margin: 0;
+                font-size: 22px;
+                line-height: 1.3;
+                font-weight: 600;
+                letter-spacing: -0.01em;
+              "
+            >
+              Where should export history be stored?
+            </h1>
+
+            <p style="margin: 0; color: var(--fg2)">
+              The spec says to store export history in the payments table, but
+              payments holds billing records and has a NOT NULL
+              <span class="mono" style="font-size: 13px">amount_cents</span>
+              column. Writing exports there would break billing reports.
+            </p>
+
+            <figure
+              style="
+                margin: 0;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                overflow: hidden;
+                background: var(--code-bg);
+              "
+            >
+              <figcaption
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 8px 12px;
+                  border-bottom: 1px solid var(--border);
+                  background: var(--surface);
+                  font-size: 12px;
+                "
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="var(--fg3)"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"
+                  />
+                  <path d="M14 3v5h5" />
+                </svg>
+                <span
+                  class="mono"
+                  style="
+                    flex: 1;
+                    min-width: 0;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                    color: var(--fg);
+                  "
+                  >apps/api/src/db/schema/payments.ts</span
+                >
+                <span class="mono" style="color: var(--fg3)">12–31</span>
+              </figcaption>
+              <pre
+                class="mono"
+                style="
+                  margin: 0;
+                  padding: 8px 0;
+                  font-size: 12px;
+                  line-height: 1.7;
+                  overflow-x: auto;
+                  color: var(--fg2);
+                "
+              ><span style="display: block; padding: 0 12px"><span style="display: inline-block; width: 22px; color: var(--fg3)">12</span>export const payments = pgTable("payments", {</span><span style="display: block; padding: 0 12px"><span style="display: inline-block; width: 22px; color: var(--fg3)">13</span>  id: uuid("id").primaryKey(),</span><span style="display: block; padding: 0 12px"><span style="display: inline-block; width: 22px; color: var(--fg3)">14</span>  accountId: uuid("account_id").notNull(),</span><span style="display: block; padding: 0 12px; background: var(--hl); color: var(--fg)"><span style="display: inline-block; width: 22px; color: var(--warn)">15</span>  amountCents: integer("amount_cents").notNull(),</span><span style="display: block; padding: 0 12px"><span style="display: inline-block; width: 22px; color: var(--fg3)">16</span>  currency: text("currency").notNull(),</span><span style="display: block; padding: 0 12px; color: var(--fg3)">   … 15 more lines</span></pre>
+            </figure>
+
+            <fieldset
+              style="
+                margin: 0;
+                padding: 0;
+                border: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+              "
+            >
+              <legend
+                style="
+                  padding: 0;
+                  margin-bottom: 10px;
+                  font-size: 13px;
+                  font-weight: 600;
+                  color: var(--fg3);
+                "
+              >
+                Choose one
+              </legend>
+              <sc-for list="{{opts}}" as="o" hint-placeholder-count="4">
+                <label
+                  class="opt"
+                  style="position: relative; display: flex; gap: 12px; padding: 14px; min-height: 64px; box-sizing: border-box; border-radius: 12px; cursor: pointer; border: {{o.border}}; background: {{o.bg}}"
+                >
+                  <input
+                    type="radio"
+                    name="answer"
+                    value="{{o.id}}"
+                    checked="{{o.checked}}"
+                    onChange="{{o.pick}}"
+                  />
+                  <span
+                    aria-hidden="true"
+                    style="flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; box-sizing: border-box; border: {{o.dot}}; background: var(--surface)"
+                  ></span>
+                  <span
+                    style="
+                      display: flex;
+                      flex-direction: column;
+                      gap: 4px;
+                      min-width: 0;
+                    "
+                  >
+                    <span style="font-weight: 600">{{o.label}}</span>
+                    <sc-if value="{{o.rec}}" hint-placeholder-val="{{false}}"
+                      ><span
+                        style="
+                          align-self: flex-start;
+                          display: inline-flex;
+                          align-items: center;
+                          gap: 5px;
+                          padding: 1px 8px;
+                          border-radius: 999px;
+                          background: var(--ok-bg);
+                          color: var(--ok);
+                          font-size: 12px;
+                          font-weight: 600;
+                        "
+                        ><svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.6"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M5 12l5 5 9-10" /></svg
+                        >Recommended</span
+                      ></sc-if
+                    >
+                    <span style="font-size: 13.5px; color: var(--fg2)"
+                      >{{o.why}}</span
+                    >
+                  </span>
+                </label>
+              </sc-for>
+              <sc-if value="{{other}}" hint-placeholder-val="{{false}}">
+                <label
+                  for="otherTxt"
+                  style="font-size: 13px; font-weight: 500; color: var(--fg2)"
+                  >Your answer</label
+                >
+                <textarea
+                  id="otherTxt"
+                  rows="3"
+                  placeholder="e.g. Store it in the audit_log table with type = export"
+                  style="
+                    padding: 12px;
+                    border-radius: 10px;
+                    border: 1px solid var(--border2);
+                    background: var(--surface);
+                    font-size: 15px;
+                    resize: vertical;
+                  "
+                ></textarea>
+              </sc-if>
+            </fieldset>
+
+            <div
+              role="timer"
+              aria-live="polite"
+              style="
+                display: flex;
+                gap: 10px;
+                padding: 12px;
+                border-radius: 10px;
+                background: var(--surface);
+                border: 1px solid var(--border);
+              "
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="var(--need)"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                aria-hidden="true"
+                style="flex: none; margin-top: 2px"
+              >
+                <circle cx="12" cy="13" r="8" />
+                <path d="M12 9v4l2 2M10 2h4" />
+              </svg>
+              <div style="font-size: 13.5px">
+                <strong>Expires in <span class="mono">2 h 41 min</span></strong>
+                <div style="color: var(--fg2)">
+                  If you don't answer, tasks 4, 5 and 7 are dropped and the rest
+                  continues.
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled="{{cantSubmit}}"
+              style="height: 52px; border-radius: 12px; border: 0; font-size: 16px; font-weight: 600; cursor: pointer; background: {{submitBg}}; color: {{submitFg}}"
+            >
+              Send answer
+            </button>
+          </form>
+        </sc-if>
+
+        <sc-if value="{{sent}}" hint-placeholder-val="{{false}}">
+          <section
+            aria-live="polite"
+            style="
+              padding: 48px 20px;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              text-align: center;
+              gap: 14px;
+            "
+          >
+            <span
+              aria-hidden="true"
+              style="
+                width: 56px;
+                height: 56px;
+                border-radius: 50%;
+                background: var(--ok-bg);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+              ><svg
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="var(--ok)"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 12l5 5 9-10" /></svg
+            ></span>
+            <h1 style="margin: 0; font-size: 22px; font-weight: 600">
+              Answer sent. The run continues.
+            </h1>
+            <p style="margin: 0; color: var(--fg2)">
+              Tasks 4, 5 and 7 are back in the queue.
+            </p>
+            <button
+              type="button"
+              onClick="{{reset}}"
+              style="
+                margin-top: 8px;
+                width: 100%;
+                height: 52px;
+                border-radius: 12px;
+                border: 0;
+                background: var(--need);
+                color: var(--need-on);
+                font-size: 16px;
+                font-weight: 600;
+                cursor: pointer;
+              "
+            >
+              Next question (2 of 2)
+            </button>
+            <a
+              href="RunMobile.dc.html"
+              style="
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 100%;
+                height: 48px;
+                border-radius: 12px;
+                border: 1px solid var(--border2);
+                color: var(--fg);
+                text-decoration: none;
+                font-weight: 500;
+              "
+              >Back to run</a
+            >
+          </section>
+        </sc-if>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"dark"},"$preview":{"width":390,"height":1500}}'
+    >
+      class Component extends DCLogic {
+        constructor(p) { super(p); this.state = { pick: 'new', sent: false }; }
+        renderVals() {
+          var self = this, s = this.state;
+          var list = [
+            { id: 'new', label: 'Create a new report_exports table', why: 'Keeps billing data untouched and needs one migration.', rec: true },
+            { id: 'reuse', label: 'Reuse payments with a nullable amount_cents', why: 'Changes the billing schema. Risky.' },
+            { id: 'drop', label: 'Don’t store history; drop tasks 5 and 7', why: 'Smaller scope. The export itself still ships.' },
+            { id: 'other', label: 'Something else…', why: 'Write your own answer.' }
+          ];
+          var opts = list.map(function (o) {
+            var on = s.pick === o.id;
+            return Object.assign({}, o, {
+              checked: on,
+              border: on ? '2px solid var(--accent)' : '1px solid var(--border2)',
+              bg: on ? 'var(--accent-soft)' : 'var(--surface)',
+              dot: on ? '6px solid var(--accent)' : '2px solid var(--border2)',
+              pick: function () { self.setState({ pick: o.id }); }
+            });
+          });
+          var can = !!s.pick;
+          return {
+            themeClass: this.props.theme === 'light' ? 't-light' : 't-dark',
+            opts: opts, other: s.pick === 'other', asking: !s.sent, sent: s.sent,
+            cantSubmit: !can, submitBg: can ? 'var(--accent)' : 'var(--surface2)', submitFg: can ? 'var(--accent-fg)' : 'var(--fg3)',
+            submit: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ sent: true }); },
+            reset: function () { self.setState({ sent: false }); }
+          };
+        }
+      }
+    </script>
+  </body>
+</html>

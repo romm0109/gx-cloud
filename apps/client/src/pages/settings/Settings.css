@@ -1,0 +1,425 @@
+.settings-layout {
+  width: 100%;
+  max-width: calc(var(--page-w) + 48px);
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 860px);
+  gap: 60px;
+  align-items: start;
+}
+.settings-nav {
+  position: sticky;
+  top: 80px;
+}
+.settings-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13.5px;
+}
+.settings-nav a {
+  display: block;
+  margin-left: -10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: var(--fg2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .settings-nav a:hover {
+    background: var(--surface2);
+    color: var(--fg);
+  }
+}
+.settings-nav a[aria-current='true'] {
+  background: var(--surface2);
+  color: var(--fg);
+  font-weight: 500;
+}
+.settings-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.settings-main > section {
+  scroll-margin-top: 72px;
+}
+.s-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.s-card-pad {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.s-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+}
+.s-head + .s-card-pad {
+  padding-top: 0;
+}
+.s-head > .grow {
+  /* On narrow screens the button wraps under the title instead of squeezing it. */
+  flex: 1 1 12rem;
+}
+.s-repo > .grow {
+  flex: 1 1 12rem;
+}
+.s-h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.s-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--fg2);
+}
+.s-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.s-table th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg3);
+  padding: 10px 12px;
+  text-align: left;
+}
+.s-table td {
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+.s-table th:first-child,
+.s-table td:first-child {
+  padding-left: 20px;
+}
+.s-table th:last-child,
+.s-table td:last-child {
+  padding-right: 20px;
+}
+.s-table tbody th {
+  border-top: 1px solid var(--border);
+  font-size: 13.5px;
+  color: var(--fg);
+}
+.s-check {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.s-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.s-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.s-row:last-child {
+  border-bottom: 0;
+}
+.btn-del {
+  color: var(--err);
+}
+@media (hover: hover) {
+  .btn-del:hover {
+    color: var(--err);
+  }
+}
+/* Solid destructive button. Doubled class so it always beats the generic
+   `.btn` / `.btn:hover` rules regardless of stylesheet load order (Settings.css
+   is a route chunk and can land before or after global.css). Text colour comes
+   from --err-on: white on light, #1a0505 on dark (both >= 6.4:1 on --err). */
+.btn.btn-err-solid,
+.btn.btn-err-solid:focus-visible,
+.btn.btn-err-solid:disabled {
+  background: var(--err);
+  border-color: var(--err);
+  color: var(--err-on);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .btn.btn-err-solid:hover {
+    background: var(--err);
+    border-color: var(--err);
+    color: var(--err-on);
+    font-weight: 600;
+  }
+}
+@media (hover: hover) {
+  .btn.btn-err-solid:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+}
+/* Not-yet-confirmed destructive button. No extra opacity: at 0.7 the text fell
+   to ~3.3:1; at full opacity it is 5.4:1 (dark) / 5.8:1 (light). */
+.btn.btn-err-off:disabled {
+  background: var(--err-bg);
+  border-color: var(--err-bg);
+  color: var(--err);
+  font-weight: 600;
+  opacity: 1;
+}
+.s-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg2);
+}
+.s-kv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.s-kv > .k {
+  width: 120px;
+  color: var(--fg3);
+  font-size: 13px;
+}
+.s-kv > .grow {
+  /* As in .s-head: the button wraps under the value instead of squeezing it. */
+  flex: 1 1 8rem;
+}
+.s-danger {
+  margin-top: 8px;
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px solid var(--err);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.host-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 4px 0 10px;
+  border-radius: 6px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.host-chip button {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--fg3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (hover: hover) {
+  .host-chip button:hover {
+    background: var(--border);
+    color: var(--fg);
+  }
+}
+.input-invalid {
+  border-color: var(--err) !important;
+  box-shadow: 0 0 0 3px var(--err-bg);
+}
+
+@media (max-width: 599px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 20px 16px 48px;
+  }
+  .settings-nav {
+    position: sticky;
+    top: var(--sticky-top, 0px);
+    z-index: 5;
+    min-width: 0;
+    margin: 0 -16px;
+    padding: 0 16px 8px;
+    /* The same see-through bar as the one above it. */
+    background: color-mix(in srgb, var(--bg) 40%, transparent);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .settings-nav ul {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 4px;
+    scrollbar-width: none;
+  }
+  .settings-nav ul::-webkit-scrollbar {
+    display: none;
+  }
+  .settings-main > section {
+    scroll-margin-top: 120px;
+  }
+}
+/* Rail mode, one column: the same horizontal section nav as the phone. */
+[data-layout='rail']:not([data-columns='two']) .settings-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 20px 16px 48px;
+}
+[data-layout='rail']:not([data-columns='two']) .settings-nav {
+  position: sticky;
+  top: var(--sticky-top, 0px);
+  z-index: 5;
+  min-width: 0;
+  margin: 0 -16px;
+  padding: 0 16px 8px;
+  /* The same see-through bar as the one above it. */
+  background: color-mix(in srgb, var(--bg) 40%, transparent);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+[data-layout='rail']:not([data-columns='two']) .settings-nav ul {
+  flex-direction: row;
+  overflow-x: auto;
+  gap: 4px;
+  scrollbar-width: none;
+}
+[data-layout='rail']:not([data-columns='two'])
+  .settings-nav
+  ul::-webkit-scrollbar {
+  display: none;
+}
+[data-layout='rail']:not([data-columns='two']) .settings-main > section {
+  scroll-margin-top: 120px;
+}
+/* Stuck to the top of the screen (no top bar): its own padding keeps the title clear
+   of the edge, and the page behind never shows above it. */
+:root[data-nav='rail']:not([data-columns='two']) .settings-layout {
+  padding-top: 0;
+}
+:root[data-nav='rail']:not([data-columns='two']) .settings-nav {
+  padding-top: 16px;
+}
+[data-columns='two'] .settings-layout.split-fold {
+  max-width: none;
+  margin: 0;
+  padding: 24px 0 64px;
+  align-items: start;
+}
+[data-columns='two'] .settings-layout .settings-nav {
+  top: 16px;
+}
+@media (max-width: 599px) {
+  .pw-form {
+    margin-left: 0 !important;
+  }
+}
+.s-options {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.s-options legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.s-option {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border2);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .s-option:hover {
+    background: var(--surface2);
+  }
+}
+.s-option.is-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.s-option input,
+.s-inline-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.s-inline-check input.s-switch {
+  appearance: none;
+  position: relative;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border2);
+  background: var(--border);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.s-inline-check input.s-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent-fg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+.s-inline-check input.s-switch:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.s-inline-check input.s-switch:checked::after {
+  transform: translateX(14px);
+}
+.s-inline-check input.s-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.s-inline-check input.s-switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.s-inline-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+/* Two columns: vertical, sticky section nav with 44 px targets. */
+[data-columns='two'] .settings-layout .settings-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}

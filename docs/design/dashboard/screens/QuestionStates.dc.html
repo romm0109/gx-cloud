@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Question form states</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+          .t-light {
+            --bg: #f7f8fa;
+            --surface: #ffffff;
+            --surface2: #f2f4f7;
+            --border: #e3e6eb;
+            --border2: #cdd2d9;
+            --fg: #15171c;
+            --fg2: #454b57;
+            --fg3: #5f6673;
+            --accent: #3049c9;
+            --accent-fg: #ffffff;
+            --accent-soft: #edf0ff;
+            --ok: #166534;
+            --ok-bg: #e5f5ea;
+            --warn: #8a4b06;
+            --warn-bg: #fdf1d6;
+            --need: #c2410c;
+            --need-on: #ffffff;
+            --need-soft: #fff0e6;
+            --need-ink: #9a3412;
+            --err: #b42318;
+            --err-bg: #fdeceb;
+            --neu: #4a5060;
+            --neu-bg: #eceef2;
+            --code-bg: #f5f6f8;
+          }
+          .t-dark {
+            --bg: #141415;
+            --surface: #19191b;
+            --surface2: #232325;
+            --border: rgba(237, 237, 237, 0.08);
+            --border2: rgba(237, 237, 237, 0.14);
+            --fg: #ededed;
+            --fg2: #a1a1a6;
+            --fg3: #8f8f95;
+            --accent: #7aa2ff;
+            --accent-fg: #0b1530;
+            --accent-soft: #1b2540;
+            --ok: #4cc38a;
+            --ok-bg: #12291e;
+            --warn: #f2b04e;
+            --warn-bg: #2e2210;
+            --need: #fb8a3c;
+            --need-on: #1a0b02;
+            --need-soft: #2e1809;
+            --need-ink: #fdb98a;
+            --err: #f0686c;
+            --err-bg: #341719;
+            --neu: #a1a1a6;
+            --neu-bg: #232325;
+            --code-bg: #0f0f10;
+          }
+          .mono {
+            font-family:
+              'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+          }
+          a {
+            color: var(--accent);
+          }
+          a:hover {
+            color: var(--fg);
+          }
+          button,
+          input,
+          textarea {
+            font: inherit;
+            color: inherit;
+          }
+          :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+          }
+        </style>
+      </helmet>
+      <div
+        class="{{themeClass}}"
+        style="width: {{rootW}}; height: {{rootH}}; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.5; color: var(--fg); display: flex; gap: 80px; align-items: flex-start"
+      >
+        <!-- 1 Sent -->
+        <sc-if value="{{show.sent}}" hint-placeholder-val="{{true}}">
+          <section
+            aria-label="Answer sent"
+            style="
+              width: 390px;
+              height: 844px;
+              flex: none;
+              background: var(--bg);
+              border: 1px solid var(--border);
+              border-radius: 20px;
+              overflow: hidden;
+              display: flex;
+              flex-direction: column;
+            "
+          >
+            <header
+              style="
+                display: flex;
+                align-items: center;
+                height: 52px;
+                padding: 0 16px;
+                border-bottom: 1px solid var(--border);
+                background: var(--surface);
+                font-weight: 600;
+                font-size: 14px;
+              "
+            >
+              gx Cloud
+            </header>
+            <div
+              aria-live="polite"
+              style="
+                flex: 1;
+                padding: 64px 20px 24px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+                gap: 14px;
+              "
+            >
+              <span
+                aria-hidden="true"
+                style="
+                  width: 56px;
+                  height: 56px;
+                  border-radius: 50%;
+                  background: var(--ok-bg);
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                "
+                ><svg
+                  width="28"
+                  height="28"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="var(--ok)"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M5 12l5 5 9-10" /></svg
+              ></span>
+              <h1 style="margin: 0; font-size: 22px; font-weight: 600">
+                Answer sent. The run continues.
+              </h1>
+              <p style="margin: 0; color: var(--fg2)">
+                You chose
+                <strong style="color: var(--fg)"
+                  >Create a new report_exports table</strong
+                >. Tasks 4, 5 and 7 are back in the queue.
+              </p>
+              <div
+                style="
+                  margin-top: auto;
+                  width: 100%;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 10px;
+                "
+              >
+                <a
+                  href="RunMobile.dc.html"
+                  style="
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    height: 52px;
+                    border-radius: 12px;
+                    background: var(--accent);
+                    color: var(--accent-fg);
+                    text-decoration: none;
+                    font-weight: 600;
+                  "
+                  >Open the run</a
+                >
+              </div>
+            </div>
+          </section>
+        </sc-if>
+
+        <!-- 2 Follow-up -->
+        <sc-if value="{{show.followup}}" hint-placeholder-val="{{true}}">
+          <section
+            aria-label="Follow-up question"
+            style="
+              width: 390px;
+              height: 844px;
+              flex: none;
+              background: var(--bg);
+              border: 1px solid var(--border);
+              border-radius: 20px;
+              overflow: hidden;
+              display: flex;
+              flex-direction: column;
+            "
+          >
+            <header
+              style="
+                display: flex;
+                align-items: center;
+                height: 52px;
+                padding: 0 16px;
+                border-bottom: 1px solid var(--border);
+                background: var(--surface);
+                font-size: 14px;
+              "
+            >
+              <span style="flex: 1; font-weight: 600">gx Cloud</span
+              ><span style="color: var(--fg3); font-size: 13px">Follow-up</span>
+            </header>
+            <div
+              style="
+                flex: 1;
+                padding: 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  gap: 10px;
+                  padding: 12px;
+                  border-radius: 10px;
+                  background: var(--accent-soft);
+                "
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="var(--accent)"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                  style="flex: none; margin-top: 2px"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 11v6M12 7.5v.5" />
+                </svg>
+                <div style="font-size: 13.5px">
+                  <strong>The resolver needs one more detail</strong>
+                  <div style="color: var(--fg2)">
+                    About your answer: “Create a new report_exports table”.
+                  </div>
+                </div>
+              </div>
+              <div style="font-size: 13px; color: var(--fg3)">
+                Add CSV export to reports · <span class="mono">#4</span>
+              </div>
+              <h1
+                style="
+                  margin: 0;
+                  font-size: 21px;
+                  line-height: 1.3;
+                  font-weight: 600;
+                "
+              >
+                Should exports be deleted with the report?
+              </h1>
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <label
+                  style="
+                    display: flex;
+                    gap: 12px;
+                    padding: 14px;
+                    min-height: 64px;
+                    box-sizing: border-box;
+                    border-radius: 12px;
+                    border: 2px solid var(--accent);
+                    background: var(--accent-soft);
+                    cursor: pointer;
+                  "
+                >
+                  <input
+                    type="radio"
+                    name="fu"
+                    checked=""
+                    style="
+                      width: 20px;
+                      height: 20px;
+                      margin: 1px 0 0;
+                      accent-color: var(--accent);
+                    "
+                  />
+                  <span style="display: flex; flex-direction: column; gap: 4px"
+                    ><span style="font-weight: 600">Yes, cascade on delete</span
+                    ><span
+                      style="
+                        align-self: flex-start;
+                        padding: 1px 8px;
+                        border-radius: 999px;
+                        background: var(--ok-bg);
+                        color: var(--ok);
+                        font-size: 12px;
+                        font-weight: 600;
+                      "
+                      >Recommended</span
+                    ><span style="font-size: 13.5px; color: var(--fg2)"
+                      >Matches how report comments work today.</span
+                    ></span
+                  >
+                </label>
+                <label
+                  style="
+                    display: flex;
+                    gap: 12px;
+                    padding: 14px;
+                    min-height: 64px;
+                    box-sizing: border-box;
+                    border-radius: 12px;
+                    border: 1px solid var(--border2);
+                    background: var(--surface);
+                    cursor: pointer;
+                  "
+                >
+                  <input
+                    type="radio"
+                    name="fu"
+                    style="
+                      width: 20px;
+                      height: 20px;
+                      margin: 1px 0 0;
+                      accent-color: var(--accent);
+                    "
+                  />
+                  <span style="display: flex; flex-direction: column; gap: 4px"
+                    ><span style="font-weight: 600">No, keep them</span
+                    ><span style="font-size: 13.5px; color: var(--fg2)"
+                      >History survives; report_id becomes nullable.</span
+                    ></span
+                  >
+                </label>
+                <label
+                  style="
+                    display: flex;
+                    gap: 12px;
+                    padding: 14px;
+                    min-height: 64px;
+                    box-sizing: border-box;
+                    border-radius: 12px;
+                    border: 1px solid var(--border2);
+                    background: var(--surface);
+                    cursor: pointer;
+                  "
+                >
+                  <input
+                    type="radio"
+                    name="fu"
+                    style="
+                      width: 20px;
+                      height: 20px;
+                      margin: 1px 0 0;
+                      accent-color: var(--accent);
+                    "
+                  />
+                  <span style="display: flex; flex-direction: column; gap: 4px"
+                    ><span style="font-weight: 600">Something else…</span></span
+                  >
+                </label>
+              </div>
+              <p style="margin: 0; font-size: 13px; color: var(--fg2)">
+                Expires in
+                <span
+                  class="mono"
+                  style="color: var(--need-ink); font-weight: 600"
+                  >2 h 38 min</span
+                >
+              </p>
+              <button
+                type="button"
+                style="
+                  margin-top: auto;
+                  height: 52px;
+                  border-radius: 12px;
+                  border: 0;
+                  background: var(--accent);
+                  color: var(--accent-fg);
+                  font-size: 16px;
+                  font-weight: 600;
+                "
+              >
+                Send answer
+              </button>
+            </div>
+          </section>
+        </sc-if>
+
+        <!-- 3 Answered, read-only -->
+        <sc-if value="{{show.answered}}" hint-placeholder-val="{{true}}">
+          <section
+            aria-label="Answered question, read-only"
+            style="
+              width: 390px;
+              height: 844px;
+              flex: none;
+              background: var(--bg);
+              border: 1px solid var(--border);
+              border-radius: 20px;
+              overflow: hidden;
+              display: flex;
+              flex-direction: column;
+            "
+          >
+            <header
+              style="
+                display: flex;
+                align-items: center;
+                height: 52px;
+                padding: 0 16px;
+                border-bottom: 1px solid var(--border);
+                background: var(--surface);
+                font-size: 14px;
+              "
+            >
+              <span style="flex: 1; font-weight: 600">gx Cloud</span>
+            </header>
+            <div
+              style="
+                flex: 1;
+                padding: 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 10px 12px;
+                  border-radius: 10px;
+                  background: var(--ok-bg);
+                  color: var(--ok);
+                  font-size: 13.5px;
+                  font-weight: 600;
+                "
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12l5 5 9-10" /></svg
+                >Answered by you · Today 10:14
+              </div>
+              <div style="font-size: 13px; color: var(--fg3)">
+                Add CSV export to reports · <span class="mono">#4</span>
+              </div>
+              <h1
+                style="
+                  margin: 0;
+                  font-size: 21px;
+                  line-height: 1.3;
+                  font-weight: 600;
+                "
+              >
+                Where should export history be stored?
+              </h1>
+              <ul
+                style="
+                  list-style: none;
+                  margin: 0;
+                  padding: 0;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 8px;
+                "
+              >
+                <li
+                  style="
+                    display: flex;
+                    gap: 10px;
+                    padding: 12px 14px;
+                    border-radius: 12px;
+                    border: 2px solid var(--ok);
+                    background: var(--surface);
+                  "
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="var(--ok)"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex: none; margin-top: 2px"
+                  >
+                    <path d="M5 12l5 5 9-10" /></svg
+                  ><span
+                    ><span style="font-weight: 600"
+                      >Create a new report_exports table</span
+                    ><span
+                      style="
+                        display: block;
+                        font-size: 12.5px;
+                        color: var(--fg3);
+                      "
+                      >Your answer</span
+                    ></span
+                  >
+                </li>
+                <li
+                  style="
+                    padding: 12px 14px 12px 42px;
+                    border-radius: 12px;
+                    border: 1px solid var(--border);
+                    color: var(--fg3);
+                  "
+                >
+                  Reuse payments with a nullable amount_cents
+                </li>
+                <li
+                  style="
+                    padding: 12px 14px 12px 42px;
+                    border-radius: 12px;
+                    border: 1px solid var(--border);
+                    color: var(--fg3);
+                  "
+                >
+                  Don't store history; drop tasks 5 and 7
+                </li>
+              </ul>
+              <a
+                href="Main.dc.html"
+                style="
+                  margin-top: auto;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  height: 48px;
+                  border-radius: 12px;
+                  border: 1px solid var(--border2);
+                  color: var(--fg);
+                  text-decoration: none;
+                  font-weight: 500;
+                "
+                >Open the run</a
+              >
+            </div>
+          </section>
+        </sc-if>
+
+        <!-- 4 Expired -->
+        <sc-if value="{{show.expired}}" hint-placeholder-val="{{true}}">
+          <section
+            aria-label="Expired question, read-only"
+            style="
+              width: 390px;
+              height: 844px;
+              flex: none;
+              background: var(--bg);
+              border: 1px solid var(--border);
+              border-radius: 20px;
+              overflow: hidden;
+              display: flex;
+              flex-direction: column;
+            "
+          >
+            <header
+              style="
+                display: flex;
+                align-items: center;
+                height: 52px;
+                padding: 0 16px;
+                border-bottom: 1px solid var(--border);
+                background: var(--surface);
+                font-size: 14px;
+              "
+            >
+              <span style="flex: 1; font-weight: 600">gx Cloud</span>
+            </header>
+            <div
+              style="
+                flex: 1;
+                padding: 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  gap: 10px;
+                  padding: 12px;
+                  border-radius: 10px;
+                  background: var(--warn-bg);
+                "
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="var(--warn)"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                  style="flex: none; margin-top: 2px"
+                >
+                  <circle cx="12" cy="13" r="8" />
+                  <path d="M12 9v4l2 2M10 2h4" />
+                </svg>
+                <div style="font-size: 13.5px">
+                  <strong style="color: var(--warn)"
+                    >This question expired at 12:22</strong
+                  >
+                  <div style="color: var(--fg)">
+                    Tasks 4, 5 and 7 were dropped. The rest of the run
+                    continued.
+                  </div>
+                </div>
+              </div>
+              <div style="font-size: 13px; color: var(--fg3)">
+                Add CSV export to reports · <span class="mono">#4</span>
+              </div>
+              <h1
+                style="
+                  margin: 0;
+                  font-size: 21px;
+                  line-height: 1.3;
+                  font-weight: 600;
+                  color: var(--fg2);
+                "
+              >
+                Where should export history be stored?
+              </h1>
+              <ul
+                style="
+                  list-style: none;
+                  margin: 0;
+                  padding: 0;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 8px;
+                  color: var(--fg3);
+                "
+              >
+                <li
+                  style="
+                    padding: 12px 14px;
+                    border-radius: 12px;
+                    border: 1px dashed var(--border2);
+                  "
+                >
+                  Create a new report_exports table
+                </li>
+                <li
+                  style="
+                    padding: 12px 14px;
+                    border-radius: 12px;
+                    border: 1px dashed var(--border2);
+                  "
+                >
+                  Reuse payments with a nullable amount_cents
+                </li>
+                <li
+                  style="
+                    padding: 12px 14px;
+                    border-radius: 12px;
+                    border: 1px dashed var(--border2);
+                  "
+                >
+                  Don't store history; drop tasks 5 and 7
+                </li>
+              </ul>
+              <p style="margin: 0; font-size: 13.5px; color: var(--fg2)">
+                The run is
+                <strong style="color: var(--fg)">partly done</strong>.
+                Continuing it costs 1 run and asks this question again first.
+              </p>
+              <a
+                href="RunStates.dc.html"
+                style="
+                  margin-top: auto;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  height: 52px;
+                  border-radius: 12px;
+                  background: var(--accent);
+                  color: var(--accent-fg);
+                  text-decoration: none;
+                  font-weight: 600;
+                "
+                >Continue run</a
+              >
+            </div>
+          </section>
+        </sc-if>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"dark"},"only":{"editor":"enum","options":["all","sent","followup","answered","expired"],"default":"all"},"$preview":{"width":1800,"height":900}}'
+    >
+      class Component extends DCLogic {
+        renderVals() {
+          var o = this.props.only || 'all', show = {};
+          ['sent','followup','answered','expired'].forEach(function (k) { show[k] = o === 'all' || o === k; });
+          return { themeClass: this.props.theme === 'light' ? 't-light' : 't-dark', show: show, rootW: o === 'all' ? '1800px' : '392px', rootH: o === 'all' ? '900px' : '846px' };
+        }
+      }
+    </script>
+  </body>
+</html>

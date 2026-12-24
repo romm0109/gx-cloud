@@ -1,0 +1,122 @@
+.auth-scene {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  border-left: 1px solid var(--border);
+  background:
+    radial-gradient(ellipse 80% 60% at 30% 0, var(--key-light), transparent),
+    radial-gradient(
+      ellipse 60% 70% at 108% 40%,
+      var(--fill-light),
+      transparent
+    ),
+    #111317;
+  animation: scene-lights 1.4s cubic-bezier(0.45, 0, 0.2, 1) backwards;
+}
+/* Darker edges, over everything. */
+.auth-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 84% 82% at 50% 48%,
+    transparent 45%,
+    rgba(9, 10, 13, 0.8)
+  );
+}
+@keyframes scene-lights {
+  from {
+    opacity: 0;
+  }
+}
+/* The camera eases in once, then holds. */
+.as-shot {
+  position: absolute;
+  inset: 0;
+  animation: scene-push 2.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes scene-push {
+  from {
+    transform: scale(1.06);
+  }
+}
+.as-plane {
+  position: absolute;
+  inset: 0;
+}
+.as-plane > svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  overflow: visible;
+  /* From the spec, near the camera, to the pull request, far away. */
+  transform: translate(-50%, -50%) perspective(1500px) rotateX(38deg)
+    rotateY(-10deg) rotateZ(-38deg) scale(0.92);
+}
+.as-sharp {
+  mask-image: radial-gradient(
+    ellipse 58% 50% at 50% 50%,
+    #000 50%,
+    transparent
+  );
+}
+.as-soft {
+  filter: blur(4px);
+  opacity: 0.75;
+}
+
+.as-node rect {
+  fill: #22262f;
+  stroke: rgba(255, 255, 255, 0.2);
+}
+.as-node circle {
+  fill: var(--faint);
+}
+.as-title {
+  fill: var(--fg);
+  font: 500 17px var(--font-ui);
+}
+.as-note {
+  fill: var(--fg3);
+  font: 400 13px var(--font-code);
+}
+.as-edge {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 1.5;
+}
+.as-node[data-state='done'] circle {
+  fill: var(--ok);
+}
+.as-node[data-state='now'] circle {
+  fill: var(--accent);
+}
+.as-node[data-state='now'] rect {
+  stroke: var(--accent);
+}
+.as-node[data-state='next'] rect {
+  fill: #16181d;
+  stroke-dasharray: 5 5;
+}
+.as-node[data-state='next'] .as-title {
+  fill: var(--fg2);
+}
+.as-edge[data-state='next'] {
+  stroke-dasharray: 5 6;
+}
+
+.auth-wrap[data-still] :is(.auth-scene, .as-shot) {
+  animation: none;
+}
+
+@media (max-width: 839px) {
+  .auth-scene {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-scene,
+  .as-shot {
+    animation: none;
+  }
+}

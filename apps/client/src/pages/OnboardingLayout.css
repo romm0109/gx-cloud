@@ -1,0 +1,20 @@
+.ob-layout {
+  min-height: 100dvh;
+  color: var(--fg);
+  min-width: 0;
+}
+.ob-layout-main {
+  box-sizing: border-box;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 16px;
+  min-width: 0;
+}
+.ob-logout {
+  padding: 6px 14px;
+  font-size: 14px;
+}
+.ob-logout:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
