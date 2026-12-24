@@ -5,7 +5,6 @@ import {
   GITHUB_DEV_CLIENT_ID,
   GITHUB_DEV_CLIENT_SECRET,
   loadConfig,
-  splitList,
 } from './config.js';
 import { HttpAnthropicClient } from './providers/anthropic/index.js';
 import { startFakeAnthropic } from '@graph-execution-cloud/testing';
@@ -85,12 +84,9 @@ describe('config', () => {
       JWT_SECRET: 'x'.repeat(32),
       MASTER_KEYS: JSON.stringify({ 1: Buffer.alloc(32).toString('base64') }),
       OIDC_JWKS: generateOidcJwksJson(),
-      SANDBOX_PROVIDER: 'ecs',
-      ECS_CLUSTER: 'gx-sandboxes',
-      ECS_SANDBOX_TASK_DEFINITION: 'gx-sandbox',
-      ECS_SANDBOX_SUBNETS: 'subnet-a',
-      ECS_SANDBOX_SECURITY_GROUPS: 'sg-1',
-      AWS_REGION: 'us-east-1',
+      SANDBOX_PROVIDER: 'openshift',
+      OPENSHIFT_SANDBOX_IMAGE: 'registry/gx-runner:latest',
+      OPENSHIFT_SANDBOX_RUNTIME_CLASS: 'kata',
     };
     const message = (env: Record<string, string | undefined>): string => {
       try {
@@ -187,14 +183,14 @@ describe('config', () => {
     });
   });
 
-  it('trusts no proxy by default, and takes TRUST_PROXY=fly or aws-alb', () => {
+  it('trusts no proxy by default, and takes TRUST_PROXY=fly or openshift', () => {
     const trust = (v?: string) =>
       loadConfig({ NODE_ENV: 'test', TRUST_PROXY: v }).TRUST_PROXY;
     expect(trust()).toBeUndefined();
     expect(trust('')).toBeUndefined();
     expect(trust('false')).toBeUndefined();
     expect(trust('fly')).toBe('fly');
-    expect(trust('aws-alb')).toBe('aws-alb');
+    expect(trust('openshift')).toBe('openshift');
     // `true` would trust every X-Forwarded-For entry, which clients write.
     expect(() => trust('true')).toThrow(/TRUST_PROXY/);
   });
@@ -438,72 +434,43 @@ describe('config', () => {
     });
   });
 
-  describe('SANDBOX_PROVIDER=ecs', () => {
-    const ecsVars = {
-      ECS_CLUSTER: 'gx-sandboxes',
-      ECS_SANDBOX_TASK_DEFINITION: 'gx-sandbox',
-      ECS_SANDBOX_SUBNETS: 'subnet-a,subnet-b',
-      ECS_SANDBOX_SECURITY_GROUPS: 'sg-1',
-      AWS_REGION: 'eu-west-1',
-    };
+  describe('SANDBOX_PROVIDER=openshift', () => {
+    const production = () => ({
+      ...REAL,
+      NODE_ENV: 'production',
+      GOOGLE_MODE: 'off',
+      JWT_SECRET: 'x'.repeat(32),
+      MASTER_KEYS: JSON.stringify({ 1: Buffer.alloc(32).toString('base64') }),
+      OIDC_JWKS: generateOidcJwksJson(),
+      SANDBOX_PROVIDER: 'openshift',
+      OPENSHIFT_SANDBOX_IMAGE: 'registry/gx-runner:latest',
+    });
 
-    it.each(Object.keys(ecsVars))('names a missing %s', (key) => {
-      const env = { NODE_ENV: 'test', SANDBOX_PROVIDER: 'ecs', ...ecsVars };
-      delete (env as Record<string, string>)[key];
-      expect(() => loadConfig(env)).toThrow(
-        new ConfigError(`${key} is required when SANDBOX_PROVIDER=ecs.`),
+    it('requires the runner image', () => {
+      expect(() =>
+        loadConfig({ NODE_ENV: 'test', SANDBOX_PROVIDER: 'openshift' }),
+      ).toThrow(
+        new ConfigError(
+          'OPENSHIFT_SANDBOX_IMAGE is required when SANDBOX_PROVIDER=openshift.',
+        ),
       );
     });
 
-    it('names every missing one at once', () => {
-      let err: unknown;
-      try {
-        loadConfig({ NODE_ENV: 'test', SANDBOX_PROVIDER: 'ecs' });
-      } catch (e) {
-        err = e;
-      }
-      expect(err).toBeInstanceOf(ConfigError);
-      for (const key of Object.keys(ecsVars))
-        expect((err as ConfigError).message).toContain(key);
+    it('in production, refuses plain pods for their isolation only', () => {
+      expect(() => loadConfig(production())).toThrow(
+        /SANDBOX_PROVIDER=openshift is missing .* requires: isolation \(/,
+      );
     });
 
-    it('treats an empty list as missing', () => {
-      expect(() =>
-        loadConfig({
-          NODE_ENV: 'test',
-          SANDBOX_PROVIDER: 'ecs',
-          ...ecsVars,
-          ECS_SANDBOX_SUBNETS: ' , ',
-        }),
-      ).toThrow(/ECS_SANDBOX_SUBNETS/);
-    });
-
-    it('loads in production without ALLOW_UNSAFE_SANDBOXES', () => {
+    it('in production, takes plain pods with ALLOW_UNSAFE_SANDBOXES, and Kata pods without it', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const warned = () =>
+        warn.mock.calls.some((args) => String(args[0]).includes('unsafe sandboxes'));
       try {
-        const c = loadConfig({
-          ...REAL,
-          NODE_ENV: 'production',
-          GOOGLE_MODE: 'off',
-          JWT_SECRET: 'x'.repeat(32),
-          MASTER_KEYS: JSON.stringify({
-            1: Buffer.alloc(32).toString('base64'),
-          }),
-          OIDC_JWKS: generateOidcJwksJson(),
-          SANDBOX_PROVIDER: 'ecs',
-          ...ecsVars,
-        });
-        expect(c.SANDBOX_PROVIDER).toBe('ecs');
-        expect(c.ALLOW_UNSAFE_SANDBOXES).toBe(false);
-        expect(splitList(c.ECS_SANDBOX_SUBNETS)).toEqual([
-          'subnet-a',
-          'subnet-b',
-        ]);
-        expect(
-          warn.mock.calls.some((args) =>
-            String(args[0]).includes('unsafe sandboxes'),
-          ),
-        ).toBe(false);
+        loadConfig({ ...production(), OPENSHIFT_SANDBOX_RUNTIME_CLASS: 'kata' });
+        expect(warned()).toBe(false);
+        loadConfig({ ...production(), ALLOW_UNSAFE_SANDBOXES: 'true' });
+        expect(warned()).toBe(true);
       } finally {
         warn.mockRestore();
       }
@@ -560,7 +527,7 @@ describe('config', () => {
       );
     });
 
-    it('loads AWS S3 without an endpoint or keys (the task role)', () => {
+    it('loads AWS S3 without an endpoint or keys (the default credential chain)', () => {
       const c = loadConfig(aws);
       expect(c.S3_ENDPOINT).toBeUndefined();
       expect(c.S3_ACCESS_KEY_ID).toBeUndefined();
@@ -608,17 +575,14 @@ describe('config', () => {
       JWT_SECRET: 'x'.repeat(32),
       MASTER_KEYS: JSON.stringify({ 1: Buffer.alloc(32).toString('base64') }),
       OIDC_JWKS: generateOidcJwksJson(),
-      SANDBOX_PROVIDER: 'ecs',
-      ECS_CLUSTER: 'gx-sandboxes',
-      ECS_SANDBOX_TASK_DEFINITION: 'gx-sandbox',
-      ECS_SANDBOX_SUBNETS: 'subnet-a',
-      ECS_SANDBOX_SECURITY_GROUPS: 'sg-1',
-      AWS_REGION: 'eu-west-1',
-      EGRESS_PUBLIC_URL: 'http://gateway.production.gx.internal:8080',
-      EGRESS_PROXY_PUBLIC_URL: 'http://gateway.production.gx.internal:8081',
+      SANDBOX_PROVIDER: 'openshift',
+      OPENSHIFT_SANDBOX_IMAGE: 'registry/gx-runner:latest',
+      OPENSHIFT_SANDBOX_RUNTIME_CLASS: 'kata',
+      EGRESS_PUBLIC_URL: 'http://gx-gateway.gx.svc:8080',
+      EGRESS_PROXY_PUBLIC_URL: 'http://gx-gateway.gx.svc:8081',
     });
-    expect(c.EGRESS_PUBLIC_URL).toBe('http://gateway.production.gx.internal:8080');
-    expect(c.EGRESS_PROXY_PUBLIC_URL).toBe('http://gateway.production.gx.internal:8081');
+    expect(c.EGRESS_PUBLIC_URL).toBe('http://gx-gateway.gx.svc:8080');
+    expect(c.EGRESS_PROXY_PUBLIC_URL).toBe('http://gx-gateway.gx.svc:8081');
   });
 
   it('parses MIGRATE_ON_START as a real boolean', () => {

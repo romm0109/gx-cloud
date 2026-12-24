@@ -19,6 +19,6 @@ export const CRONTAB: string[] = [
   '23 * * * * oidc_payloads_cleanup',
   // Deletes the sign-in codes no runner took within 10 minutes (`sign_in_codes`, R4.1).
   '* * * * * sign_in_codes_cleanup',
-  // Logs user, run and sandbox counts for the CloudWatch dashboard (deploy/aws/modules/monitoring).
+  // Logs user, run and sandbox counts, one JSON line for whatever reads the logs.
   '*/5 * * * * report_usage_metrics',
 ];

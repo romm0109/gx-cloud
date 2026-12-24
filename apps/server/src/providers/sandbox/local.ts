@@ -75,7 +75,7 @@ export class LocalSandboxProvider implements SandboxProvider {
 
   /**
    * `opts.args` replaces the runner's node arguments (tests run a stand-in script). `opts.pause`
-   * `none` (config `LOCAL_SANDBOX_PAUSE`, dev and tests only) makes it unable to pause, as Fargate.
+   * `none` (config `LOCAL_SANDBOX_PAUSE`, dev and tests only) makes it unable to pause, as an OpenShift pod.
    */
   constructor(
     root: string,

@@ -63,8 +63,5 @@ apps/e2e/playwright-report/
 # Local dev settings and secrets, read by `pnpm dev` (apps/server/src/dev.ts)
 .env
 
-# Terraform (deploy/aws). .terraform.lock.hcl stays committed.
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfplan
+# The generated secrets of an OpenShift setup (pnpm openshift:secrets)
+deploy/openshift/secrets/

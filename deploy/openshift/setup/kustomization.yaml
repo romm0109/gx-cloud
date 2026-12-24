@@ -1,0 +1,7 @@
+# Applied once by a cluster admin: `oc apply -k deploy/openshift/setup`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - projects.yaml
+  - images.yaml
+  - sandboxes.yaml

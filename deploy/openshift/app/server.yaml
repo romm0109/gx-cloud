@@ -1,0 +1,82 @@
+# The server: API, worker and gateway in one pod. Never more than one: the login relay's tunnels
+# live in its memory, and its volume is attached to one node.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gx-gateway
+spec:
+  selector: { app: gx-server }
+  ports:
+    - { name: api, port: 3000, targetPort: 3000 }
+    - { name: gateway, port: 8080, targetPort: 8080 }
+    - { name: proxy, port: 8081, targetPort: 8081 }
+---
+# Checkpoints, demo videos, sandbox logs, and the email outbox in console mode.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gx-server-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 50Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gx-server
+  labels:
+    # The deploy script applies this only after the migrations succeeded.
+    gx-phase: serve
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: gx-server }
+  template:
+    metadata:
+      labels: { app: gx-server }
+    spec:
+      serviceAccountName: gx-server
+      # The server gives itself 55 s to stop (SHUTDOWN_DEADLINE_MS).
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: server
+          image: image-registry.openshift-image-registry.svc:5000/gx/gx-server:latest
+          envFrom:
+            - configMapRef: { name: gx-server }
+            - secretRef: { name: gx-server }
+          env:
+            # The pod runs as a random UID that doesn't own the image's home folder.
+            - { name: HOME, value: /tmp }
+          ports:
+            - { containerPort: 3000 }
+            - { containerPort: 8080 }
+            - { containerPort: 8081 }
+          startupProbe:
+            httpGet: { path: /health, port: 3000 }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health, port: 3000 }
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 3000 }
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { memory: 2Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /app/.data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: gx-server-data }

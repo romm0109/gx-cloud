@@ -14,7 +14,7 @@ This document records the database design and the decisions behind it. The PRD s
 
 | Topic | Decision |
 | --- | --- |
-| Database | **Postgres**. RDS Postgres on AWS in production (architecture §8); nothing here depends on the host. |
+| Database | **Postgres**. A pod on OpenShift when hosted (architecture §8); nothing here depends on the host. |
 | Schema and migrations | **Drizzle**, in a shared `packages/db` package used by the API and the workers. |
 | Primary keys | `uuid`, generated as **UUIDv7** (sorts by creation time). Prefixes such as `run_`, `q_` and `usr_` are added only in the API and URLs, never stored. |
 | Fixed lists of values (statuses, kinds) | `text` with a `CHECK` constraint, not Postgres enums, so adding a value is a one-line migration. |
@@ -375,9 +375,9 @@ One row per sandbox a run has had. Each has one job: the run's `main` sandbox, o
 | `slice_id` | `uuid` → `slices`, nullable, cascade | The slice a `slice` or `demo` sandbox works on; null for `main` |
 | `step_deadline_at` | `timestamptz`, nullable | When the sandbox's current step must be over (a demo sandbox: created + 40 min). The watchdog trips it after. |
 | `restarts` | `smallint`, default 0 | How many times this job's sandbox was replaced. After `MAX_RECOVERIES` (2) the job fails as ours. |
-| `provider` | `text`, default `'docker'` | `local`, `docker` or `ecs` |
-| `provider_sandbox_id` | `text`, nullable, unique | The provider's ID (the container's ID for `docker`, the task ARN for `ecs`), saved right after creating it. Empty while creating. |
-| `log_ref` | `text`, nullable | Where the sandbox's runner log is kept: a file path (`docker`) or the CloudWatch stream `sandbox/runner/<task id>` (`ecs`) |
+| `provider` | `text`, default `'docker'` | `local`, `docker` or `openshift` |
+| `provider_sandbox_id` | `text`, nullable, unique | The provider's ID (the container's ID for `docker`, `pod/<namespace>/<name>` for `openshift`), saved right after creating it. Empty while creating. |
+| `log_ref` | `text`, nullable | Where the sandbox's runner log is kept: a file path on the server (`docker`, `openshift`) |
 | `runner_version` | `text`, nullable | The runner's version from its `hello`. Null when the runner didn't send one. |
 | `run_token_hash` | `bytea`, unique | SHA-256 of the runner's run token (`gxr_…`): the runner API, the gateway's git route and the login relay's tunnel |
 | `agent_token_hash` | `bytea`, nullable, unique | SHA-256 of the agents' token (`gxa_…`): only the gateway's model routes and `CONNECT` proxy take it. Null for sandboxes created before migration `0047`. |
@@ -867,7 +867,7 @@ The full ERD, with every field, is in [`erd.md`](erd.md). There are 28 tables in
 
 ### Still open
 
-- Nothing. The Postgres host is decided: RDS on AWS (see [`architecture.md`](architecture.md), section 8).
+- Nothing. The Postgres host is decided: a pod on OpenShift (see [`architecture.md`](architecture.md), section 8).
 
 ### Run redesign additions
 

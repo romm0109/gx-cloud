@@ -107,8 +107,8 @@ flowchart LR
 There are three things to deploy:
 
 1. **The dashboard:** static files on Cloudflare's CDN.
-2. **The server:** our monolith, one container image (section 3), one ECS Fargate task on AWS behind a load balancer (section 8, [`deployment.md`](deployment.md)).
-3. **The runner image:** the Docker image each sandbox starts from (`apps/runner/docker/runner.Dockerfile`, built with `pnpm sandbox:image`). It's separate because it runs inside the sandbox, not in our server. In production each sandbox is its own Fargate task.
+2. **The server:** our monolith, one container image (section 3), one pod on OpenShift behind its router (section 8, [`deployment.md`](deployment.md)).
+3. **The runner image:** the Docker image each sandbox starts from (`apps/runner/docker/runner.Dockerfile`, built with `pnpm sandbox:image`). It's separate because it runs inside the sandbox, not in our server. On OpenShift each sandbox is its own pod.
 
 ---
 
@@ -235,13 +235,13 @@ All of it sits behind one `SandboxProvider` interface (`apps/server/src/provider
 
 - **`local`**: the runner as a plain process on your machine. Development and most tests.
 - **`docker`**: one container per sandbox from the runner image, through the Docker CLI. Development (real runs) and the e2e suite.
-- **`ecs`**: production. One ECS task on Fargate per sandbox, started with RunTask. Each task is its own micro-VM, in a private subnet with no internet route: its security group lets it reach only the server's gateway (`gateway.<env>.gx.internal`, ports 8080 and 8081), the VPC endpoints that pull its image and ship its logs, and the S3 bucket. It has no task role, so code in a sandbox has no AWS credentials.
+- **`openshift`**: hosted. One pod per sandbox, in a project of its own. Network policies let it reach only the server (ports 3000, 8080 and 8081) and the cluster's DNS. It runs non-root with no capabilities, and its service account has no role and no mounted token. A plain pod shares its node's kernel; with `OPENSHIFT_SANDBOX_RUNTIME_CLASS=kata` each pod is its own VM.
 
-**The provider contract.** Each provider declares its `capabilities`: `isolation` (`vm`, `container` or `none`), `enforcesEgress` (the platform blocks other traffic, not only the runner's proxy settings), `enforcesLifetime` (the sandbox ends by itself after its lifetime) and `pause` (`freeze` or `none`). With `NODE_ENV=production` the server refuses to start unless the provider has `isolation` `vm`, `enforcesEgress` and `enforcesLifetime`; `ALLOW_UNSAFE_SANDBOXES=true` overrides that, with a warning at every start. Only `ecs` passes. The table per provider is in [`deployment.md`](deployment.md).
+**The provider contract.** Each provider declares its `capabilities`: `isolation` (`vm`, `container` or `none`), `enforcesEgress` (the platform blocks other traffic, not only the runner's proxy settings), `enforcesLifetime` (the sandbox ends by itself after its lifetime) and `pause` (`freeze` or `none`). With `NODE_ENV=production` the server refuses to start unless the provider has `isolation` `vm`, `enforcesEgress` and `enforcesLifetime`; `ALLOW_UNSAFE_SANDBOXES=true` overrides that, with a warning at every start. Only `openshift` with a Kata runtime class passes; its plain pods lack `isolation` `vm`. The table per provider is in [`deployment.md`](deployment.md).
 
-**No pause on Fargate.** `ecs` has `pause` `none`. The main sandbox of every run that waits on the user, Claude subscription or API key, keeps running: the answer reaches that same sandbox (and a subscription run's login lives there). Compute doesn't count while it waits. Only slice and demo sandboxes, while the login relay is down, are *cold-paused*: a slice saves a checkpoint, is destroyed (`destroy_reason` `cold_pause`), and its next generation restores the checkpoint when the relay is back. A cold pause isn't a recovery.
+**No pause on OpenShift.** `openshift` has `pause` `none`. The main sandbox of every run that waits on the user, Claude subscription or API key, keeps running: the answer reaches that same sandbox (and a subscription run's login lives there). Compute doesn't count while it waits. Only slice and demo sandboxes, while the login relay is down, are *cold-paused*: a slice saves a checkpoint, is destroyed (`destroy_reason` `cold_pause`), and its next generation restores the checkpoint when the relay is back. A cold pause isn't a recovery.
 
-**The 48 h lifetime has two locks.** The watchdog's `lifetime` part destroys any sandbox older than 48 h (`destroy_reason` `lifetime`) and recovers its job from the latest checkpoint. Inside the sandbox the runner runs under `timeout`, so the sandbox ends by itself even if the server is down (`docker` and `ecs`).
+**The 48 h lifetime has two locks.** The watchdog's `lifetime` part destroys any sandbox older than 48 h (`destroy_reason` `lifetime`) and recovers its job from the latest checkpoint. Inside the sandbox the runner runs under `timeout`, so the sandbox ends by itself even if the server is down (`docker` and `openshift`).
 
 **The sandbox cap.** At most `MAX_SANDBOXES` sandboxes exist at once. Every sandbox is asked for through a queue (`sandbox_requests`): recoveries first, then started runs, then new runs, which wait as `queued` ([`implementation-guide.md`](implementation-guide.md) section 8.1, [`runs.md`](runs.md)).
 
@@ -330,7 +330,7 @@ The plain-language version, with every status, deadline and rule, is [`runs.md`]
 2. The run moves to `waiting_for_you`. A worker pauses the sandboxes, and compute stops counting (`compute_counting_since` is cleared).
 3. An answer makes a worker resume them, and compute counts again.
 
-On a provider that can't pause (Fargate) the main sandbox keeps running instead; compute still stops (section 4.8).
+On a provider that can't pause (OpenShift) the main sandbox keeps running instead; compute still stops (section 4.8).
 
 ### 5.7 Publishing
 
@@ -505,7 +505,7 @@ Which task starts next, how many agents run at once, and pausing only the blocke
 1. **No process owns a run.** A run is rows in Postgres, and any worker can take its next step.
 2. **A state change and the work it starts are saved together,** in one transaction.
 3. **Every step is safe to repeat.**
-4. **The sandbox only connects out,** to our API and the gateway, and the platform's network rules enforce that. On `ecs` these are the private subnet with no internet route and the security groups (section 4.8).
+4. **The sandbox only connects out,** to our API and the gateway, and the platform's network rules enforce that. On `openshift` these are the network policies of the sandboxes' project (section 4.8).
 5. **The Anthropic key and the GitHub token are decrypted only outside the sandbox.**
 6. **The sandbox platform sits behind one interface.**
 7. **Modules talk through interfaces and the job queue,** so the monolith can be split.
@@ -514,33 +514,39 @@ Which task starts next, how many agents run at once, and pausing only the blocke
 
 ## 8. Decided
 
-Server, sandboxes, database and storage run on AWS, built by Terraform in `deploy/aws`. The dashboard stays on Cloudflare Workers, email on Resend. Rough fixed cost: the ALB, the server task, RDS and the VPC endpoints, roughly $90 a month (cost notes in `deploy/aws/README.md`); sandboxes cost about $0.10 an hour (main and demo, 2 vCPU / 4 GB) or $0.23 an hour (slice, 4 vCPU / 16 GB), only while they run.
+Server, dashboard, sandboxes, database and storage run on one OpenShift cluster, from the manifests in `deploy/openshift` (its README has every step). Email is on Resend.
 
 ```mermaid
 flowchart LR
-  U[Browser / coding agent] -- "HTTPS api.domain" --> ALB
-  subgraph VPC
-    ALB[ALB] -- ":3000" --> SRV[Server task, ROLE=all]
-    SB["Sandbox tasks<br/>private subnets, no internet route"]
-    RDS[(RDS Postgres)]
+  U[Browser / coding agent] -- "HTTPS, one host" --> R[OpenShift router]
+  subgraph gx [project gx]
+    D[Dashboard]
+    SRV[Server, ROLE=all]
+    PG[(Postgres)]
+    V[(Server volume)]
   end
-  SB -- "gateway.env.gx.internal :8080 / :8081" --> SRV
-  SB -- "presigned URLs" --> S3[(S3)]
-  SRV --> RDS
-  SRV --> S3
-  SRV -- "RunTask / StopTask" --> ECS[ECS API]
+  subgraph sb [project gx-sandboxes]
+    SB[Sandbox pods]
+  end
+  R --> D
+  R -- "/api, /mcp, ..." --> SRV
+  SB -- "gx-gateway.gx.svc :3000 / :8080 / :8081" --> SRV
+  SRV --> PG
+  SRV --> V
+  SRV -- "create / delete pods" --> SB
 ```
 
 | Decision | Why |
 | --- | --- |
-| **Sandboxes: one ECS Fargate task each** | Each sandbox is its own micro-VM, with no servers of ours to run. Private subnets with no internet route and security groups enforce the outbound rules (rule 7.4), and the runner's `timeout` plus the watchdog enforce the 48 h lifetime. Fargate can't pause, so a waiting run keeps its main sandbox running and only slice and demo sandboxes are cold-paused (section 4.8). |
-| **The server on ECS Fargate, one task behind an ALB** | It keeps processes running (background loops, long-lived Postgres connections, SSE) and opens the gateway's raw TCP proxy port inside the VPC. One task, deployed stop-first, because the login relay's tunnels live in one process. |
-| **Postgres: RDS `db.t4g.micro`, single-AZ, direct connection** | The smallest sensible Postgres, in the same VPC. `LISTEN/NOTIFY` and Graphile Worker need direct, long-lived connections (section 4.5). |
-| **Object storage: S3** | In the same region; the server uses its task role, and sandboxes reach the bucket through a free gateway endpoint. |
-| **Secrets in Secrets Manager, logs in CloudWatch** | No secret in Terraform state, git or GitHub. Server logs are kept 14 days, sandbox logs 30. |
-| **A global sandbox cap with a queue** | `MAX_SANDBOXES` bounds the bill and the Fargate quota. A run that doesn't fit waits as `queued`, with no clock and no charge; recoveries and started runs go first (`sandbox_requests`). |
-| **Dashboard on Cloudflare Workers** | Static files on its CDN. |
-| **Deploys: GitHub Actions with OIDC** | CI on every pull request; four manual deploys (infra, server, runner, dashboard) from `main`, behind a reviewer. No AWS key in GitHub. |
+| **Sandboxes: one pod each, in their own project** | The project's network policies enforce the outbound rules (rule 7.4) for every pod in it, and the server's permission to manage pods covers nothing else. The runner's `timeout`, the pod's deadline and the watchdog enforce the 48 h lifetime. A pod can't pause, so a waiting run keeps its main sandbox running and only slice and demo sandboxes are cold-paused (section 4.8). |
+| **Plain pods by default, Kata as an option** | Plain pods run on any cluster but share the node's kernel, so production asks for `ALLOW_UNSAFE_SANDBOXES=true`. With the OpenShift sandboxed containers operator each pod is a VM and the check passes. |
+| **One server pod, deployed stop-first** | The login relay's tunnels live in one process, and its volume is attached to one node. |
+| **Postgres in the cluster, direct connection** | No outside service is needed. `LISTEN/NOTIFY` and Graphile Worker need direct, long-lived connections (section 4.5). |
+| **Files on the server's volume** | `OBJECT_STORE=fs`: sandboxes reach only the server, so files go through it. S3-compatible storage stays an option. |
+| **Images built in the cluster** | Binary builds and the internal registry: no other registry, and no Docker on the deployer's machine. |
+| **A global sandbox cap with a queue** | `MAX_SANDBOXES` bounds what the sandboxes take from the cluster. A run that doesn't fit waits as `queued`, with no clock and no charge; recoveries and started runs go first (`sandbox_requests`). |
+| **Dashboard on the server's host** | One address, no cross-origin requests. It can also run on Cloudflare Workers (`pnpm deploy:dashboard`). |
+| **Deploys: a script, by hand** | CI runs on every pull request; `pnpm deploy:openshift` deploys from a machine logged in with `oc`. |
 | **Live updates: server-sent events (SSE)** | Updates flow one way, from the server to the page. Answers and actions are ordinary requests. |
 | **The arbiter and the setup agent run inside the sandbox** | They need to read the code, and their time counts as compute (PRD 7.11). |
 | **Job queue: Graphile Worker** | Adding a job is one SQL call inside our own transaction. Jobs start within milliseconds through `LISTEN/NOTIFY`. It has a `job_key` to stop duplicate jobs, retries with backoff, delayed jobs, and recurring jobs that run once across all instances. |
@@ -548,4 +554,4 @@ flowchart LR
 
 ## 9. Still to decide
 
-Nothing at the moment. The Postgres host (RDS) and the admission queue (the `queued` status and `sandbox_requests`) are decided in section 8.
+Nothing at the moment. The Postgres host (a pod on OpenShift) and the admission queue (the `queued` status and `sandbox_requests`) are decided in section 8.

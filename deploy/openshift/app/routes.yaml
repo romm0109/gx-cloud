@@ -1,0 +1,127 @@
+# One host (from APP_URL, kustomization.yaml): these paths go to the server, the rest to the
+# dashboard. They are the paths the Vite dev server proxies (apps/client/vite.config.ts), without
+# `/runner`, which only sandboxes call, inside the cluster. TLS uses the router's certificate.
+#
+# `replace`: the router overwrites X-Forwarded-For, so the per-IP rate limits (TRUST_PROXY) can't be
+# fooled. The long timeout is for the dashboard's live updates.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gx-dashboard
+spec:
+  host: gx.apps.example.com
+  to: { kind: Service, name: gx-dashboard }
+  port: { targetPort: http }
+  tls: { termination: edge, insecureEdgeTerminationPolicy: Redirect }
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gx-api
+  annotations:
+    haproxy.router.openshift.io/timeout: 1h
+    haproxy.router.openshift.io/set-forwarded-headers: replace
+spec:
+  host: gx.apps.example.com
+  path: /api
+  to: { kind: Service, name: gx-gateway }
+  port: { targetPort: api }
+  tls: { termination: edge, insecureEdgeTerminationPolicy: Redirect }
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gx-mcp
+  annotations:
+    haproxy.router.openshift.io/timeout: 1h
+    haproxy.router.openshift.io/set-forwarded-headers: replace
+spec:
+  host: gx.apps.example.com
+  path: /mcp
+  to: { kind: Service, name: gx-gateway }
+  port: { targetPort: api }
+  tls: { termination: edge, insecureEdgeTerminationPolicy: Redirect }
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gx-oidc
+  annotations:
+    haproxy.router.openshift.io/timeout: 1h
+    haproxy.router.openshift.io/set-forwarded-headers: replace
+spec:
+  host: gx.apps.example.com
+  path: /oidc
+  to: { kind: Service, name: gx-gateway }
+  port: { targetPort: api }
+  tls: { termination: edge, insecureEdgeTerminationPolicy: Redirect }
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gx-well-known
+  annotations:
+    haproxy.router.openshift.io/timeout: 1h
+    haproxy.router.openshift.io/set-forwarded-headers: replace
+spec:
+  host: gx.apps.example.com
+  path: /.well-known
+  to: { kind: Service, name: gx-gateway }
+  port: { targetPort: api }
+  tls: { termination: edge, insecureEdgeTerminationPolicy: Redirect }
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gx-storage
+  annotations:
+    haproxy.router.openshift.io/timeout: 1h
+    haproxy.router.openshift.io/set-forwarded-headers: replace
+spec:
+  host: gx.apps.example.com
+  path: /storage
+  to: { kind: Service, name: gx-gateway }
+  port: { targetPort: api }
+  tls: { termination: edge, insecureEdgeTerminationPolicy: Redirect }
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gx-media
+  annotations:
+    haproxy.router.openshift.io/timeout: 1h
+    haproxy.router.openshift.io/set-forwarded-headers: replace
+spec:
+  host: gx.apps.example.com
+  path: /media
+  to: { kind: Service, name: gx-gateway }
+  port: { targetPort: api }
+  tls: { termination: edge, insecureEdgeTerminationPolicy: Redirect }
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gx-skills
+  annotations:
+    haproxy.router.openshift.io/timeout: 1h
+    haproxy.router.openshift.io/set-forwarded-headers: replace
+spec:
+  host: gx.apps.example.com
+  path: /skills
+  to: { kind: Service, name: gx-gateway }
+  port: { targetPort: api }
+  tls: { termination: edge, insecureEdgeTerminationPolicy: Redirect }
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gx-health
+  annotations:
+    haproxy.router.openshift.io/timeout: 1h
+    haproxy.router.openshift.io/set-forwarded-headers: replace
+spec:
+  host: gx.apps.example.com
+  path: /health
+  to: { kind: Service, name: gx-gateway }
+  port: { targetPort: api }
+  tls: { termination: edge, insecureEdgeTerminationPolicy: Redirect }

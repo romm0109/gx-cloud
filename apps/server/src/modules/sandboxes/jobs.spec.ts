@@ -105,50 +105,50 @@ describe('create_sandbox', () => {
     ]);
   });
 
-  it('on AWS: reaches the plain-HTTP internal gateway directly and allows its host', async () => {
+  it('on OpenShift: reaches the plain-HTTP internal gateway directly and allows its host', async () => {
     const { run } = await seedRun(deps);
     const config = {
       ...deps.config,
-      SANDBOX_PROVIDER: 'ecs' as const,
+      SANDBOX_PROVIDER: 'openshift' as const,
       PUBLIC_API_URL: 'https://api.gx.example',
-      EGRESS_PUBLIC_URL: 'http://gateway.production.gx.internal:8080',
-      EGRESS_PROXY_PUBLIC_URL: 'http://gateway.production.gx.internal:8081',
+      EGRESS_PUBLIC_URL: 'http://gx-gateway.gx.svc:8080',
+      EGRESS_PROXY_PUBLIC_URL: 'http://gx-gateway.gx.svc:8081',
     };
     const spec = sandboxSpec(config, run, 1, 'gxr_tok', [
       'gx-test.s3.eu-west-1.amazonaws.com',
       's3.eu-west-1.amazonaws.com',
     ]);
     expect(spec.env.GX_GIT_URL).toBe(
-      'http://gateway.production.gx.internal:8080/git',
+      'http://gx-gateway.gx.svc:8080/git',
     );
     expect(spec.env.HTTPS_PROXY).toBe(
-      'http://gx:gxr_tok@gateway.production.gx.internal:8081',
+      'http://gx:gxr_tok@gx-gateway.gx.svc:8081',
     );
-    expect(spec.env.NO_PROXY).toBe('gateway.production.gx.internal');
-    expect(spec.env.no_proxy).toBe('gateway.production.gx.internal');
+    expect(spec.env.NO_PROXY).toBe('gx-gateway.gx.svc');
+    expect(spec.env.no_proxy).toBe('gx-gateway.gx.svc');
     expect(spec.allowOut.sort()).toEqual([
       'api.gx.example',
-      'gateway.production.gx.internal',
+      'gx-gateway.gx.svc',
       'gx-test.s3.eu-west-1.amazonaws.com',
       's3.eu-west-1.amazonaws.com',
     ]);
   });
 
-  it('on AWS: gives the sandbox the private SANDBOX_API_URL, reached directly', async () => {
+  it('on OpenShift: gives the sandbox the private SANDBOX_API_URL, reached directly', async () => {
     // Sandboxes have no route to the internet, so the public API URL is out of reach.
     const { run } = await seedRun(deps);
     const config = {
       ...deps.config,
-      SANDBOX_PROVIDER: 'ecs' as const,
+      SANDBOX_PROVIDER: 'openshift' as const,
       PUBLIC_API_URL: 'https://api.gx.example',
-      SANDBOX_API_URL: 'http://gateway.production.gx.internal:3000/',
-      EGRESS_PUBLIC_URL: 'http://gateway.production.gx.internal:8080',
-      EGRESS_PROXY_PUBLIC_URL: 'http://gateway.production.gx.internal:8081',
+      SANDBOX_API_URL: 'http://gx-gateway.gx.svc:3000/',
+      EGRESS_PUBLIC_URL: 'http://gx-gateway.gx.svc:8080',
+      EGRESS_PROXY_PUBLIC_URL: 'http://gx-gateway.gx.svc:8081',
     };
     const spec = sandboxSpec(config, run, 1, 'gxr_tok');
-    expect(spec.env.GX_API_URL).toBe('http://gateway.production.gx.internal:3000');
-    expect(spec.env.NO_PROXY).toBe('gateway.production.gx.internal');
-    expect(spec.allowOut).toEqual(['gateway.production.gx.internal']);
+    expect(spec.env.GX_API_URL).toBe('http://gx-gateway.gx.svc:3000');
+    expect(spec.env.NO_PROXY).toBe('gx-gateway.gx.svc');
+    expect(spec.allowOut).toEqual(['gx-gateway.gx.svc']);
     expect(spec.allowOut).not.toContain('api.gx.example');
   });
 

@@ -202,8 +202,19 @@ describe('apps/server/Dockerfile', () => {
   });
 });
 
+describe('apps/client/Dockerfile', () => {
+  it('copies paths that exist and runs without root', () => {
+    const docker = read('apps/client/Dockerfile');
+    const copies = [...docker.matchAll(/^COPY (?!--from)(.+)$/gm)].flatMap((m) =>
+      m[1]!.trim().split(/\s+/).slice(0, -1),
+    );
+    for (const src of copies) expect(existsSync(resolve(root, src)), src).toBe(true);
+    expect(docker).toMatch(/^FROM nginxinc\/nginx-unprivileged:/m);
+  });
+});
+
 describe('.dockerignore', () => {
-  it('keeps node_modules, dist, .data, .env* and the client out', () => {
+  it('keeps node_modules, dist, .data and .env* out', () => {
     const lines = read('.dockerignore')
       .split('\n')
       .map((l) => l.trim());
@@ -216,7 +227,6 @@ describe('.dockerignore', () => {
       '.nx',
       '*.log',
       '.env*',
-      'apps/client',
     ]) {
       expect(lines).toContain(p);
     }
@@ -259,19 +269,11 @@ describe('docs/deployment.md', () => {
     );
   });
 
-  it('describes the AWS setup and its deploys', () => {
-    expect(doc).toContain('aws-alb');
-    expect(doc).toContain('deploy/aws');
-    for (const workflow of [
-      'deploy-infra.yml',
-      'deploy-server.yml',
-      'deploy-runner.yml',
-      'deploy-dashboard.yml',
-    ]) {
-      expect(doc, workflow).toContain(workflow);
-      expect(existsSync(resolve(root, '.github/workflows', workflow)), workflow).toBe(true);
-    }
-    expect(doc).toContain('pnpm deploy:server');
+  it('describes the OpenShift setup and its deploys', () => {
+    expect(doc).toContain('deploy/openshift/README.md');
+    expect(doc).toContain('pnpm deploy:openshift');
+    expect(doc).toContain('deploy-dashboard.yml');
+    expect(existsSync(resolve(root, '.github/workflows/deploy-dashboard.yml'))).toBe(true);
   });
 
   it('keeps the Fly.io setup under a legacy heading', () => {

@@ -26,7 +26,7 @@ import { queueGrant, requestSandbox } from './admission.js';
  * The dead sandbox check compares `sandboxes.last_seen_at` only for sandboxes in `running`:
  * a paused sandbox is frozen and doesn't report, and isn't dead.
  *
- * A provider that can't pause (`capabilities.pause === 'none'`, Fargate, R4) is never asked to
+ * A provider that can't pause (`capabilities.pause === 'none'`, OpenShift, R4) is never asked to
  * `pause` or `resume`. A run waiting on the user keeps its main sandbox running, whatever its
  * access mode (subscription or API key): the answer reaches that same sandbox, and compute stops
  * all the same. Only slice and demo sandboxes paused while the login relay is down are

@@ -1,4 +1,4 @@
-# The runner image the Docker sandboxes boot from (SANDBOX_PROVIDER=docker; architecture 4.8, 4.9).
+# The runner image sandboxes boot from (SANDBOX_PROVIDER=docker and openshift; architecture 4.8, 4.9).
 # Build it with `pnpm sandbox:image` (apps/runner/docker/build-image.sh). No secrets, keys or tokens
 # here: the sandbox gets its run token and URLs as environment variables when it's created.
 
@@ -27,7 +27,8 @@ ARG FFMPEG_VERSION_TRIXIE=7:7.1.5-0+deb13u1
 ARG TESSERACT_VERSION_TRIXIE=5.5.0-1+b1
 ARG TESSERACT_ENG_VERSION_TRIXIE=1:4.1.0-2
 
-# Debian; the unprivileged user `user` is created below.
+# Debian; the unprivileged user `user` is created below, with the UID that OpenShift pods run as
+# (SANDBOX_UID in apps/server/src/providers/sandbox/openshift.ts).
 FROM debian:bookworm
 
 ARG GRAPH_EXECUTION_VERSION
@@ -130,7 +131,7 @@ RUN apt-get update \
 # The image's corepack (the runner runs on this Node): pnpm and yarn shims in /usr/bin.
 RUN corepack enable
 
-RUN id -u user >/dev/null 2>&1 || useradd --create-home --shell /bin/bash user \
+RUN id -u user >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /bin/bash user \
  && mkdir -p "$MISE_DATA_DIR" "$COREPACK_HOME" "$RUSTUP_HOME" "$CARGO_HOME" /opt/gx/runtimes \
  && chown user:user "$MISE_DATA_DIR" "$COREPACK_HOME" "$RUSTUP_HOME" "$CARGO_HOME" /opt/gx/runtimes
 
@@ -205,7 +206,7 @@ RUN cd /opt/gx/runner/node_modules/node-pty \
  && ln -sf /opt/gx/runner/dist/main.js /opt/gx/runner/main.js
 
 # The unprivileged user the runner and the agents run as, and the run's work folder.
-RUN id -u user >/dev/null 2>&1 || useradd --create-home --shell /bin/bash user \
+RUN id -u user >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /bin/bash user \
  && mkdir -p /home/user/work \
  && chown -R user:user /home/user
 

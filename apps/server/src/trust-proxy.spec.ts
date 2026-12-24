@@ -218,49 +218,49 @@ describe('TRUST_PROXY=fly', () => {
   });
 });
 
-describe('TRUST_PROXY=aws-alb', () => {
+describe('TRUST_PROXY=openshift', () => {
   let deps: TestDeps;
   let app: FastifyInstance;
   beforeAll(
-    async () => ({ deps, app } = await setUp({ TRUST_PROXY: 'aws-alb' })),
+    async () => ({ deps, app } = await setUp({ TRUST_PROXY: 'openshift' })),
   );
   afterAll(async () => {
     await app?.close();
     await deps?.close();
   });
 
-  // Every request reaches the task from the load balancer, which appends the client's address.
-  const ALB = '10.0.1.5';
-  const viaAlb = (url: string, xff?: string | string[]) =>
+  // Every request reaches the pod from the router, which writes the client's address.
+  const ROUTER = '10.0.1.5';
+  const viaRouter = (url: string, xff?: string | string[]) =>
     app.inject({
       url,
       headers: xff === undefined ? {} : { 'x-forwarded-for': xff },
-      remoteAddress: ALB,
+      remoteAddress: ROUTER,
     });
 
   it('keys on the right-most X-Forwarded-For entry', async () => {
-    expect((await viaAlb('/test/ip', '1.2.3.4, 9.9.9.9')).json()).toEqual({
+    expect((await viaRouter('/test/ip', '1.2.3.4, 9.9.9.9')).json()).toEqual({
       ip: '9.9.9.9',
     });
-    expect((await viaAlb('/test/ip', ' 9.9.9.8 , ')).json()).toEqual({
+    expect((await viaRouter('/test/ip', ' 9.9.9.8 , ')).json()).toEqual({
       ip: '9.9.9.8',
     });
   });
 
   it('rate-limits 1.2.3.4, 9.9.9.9 as 9.9.9.9, whatever the left-most entry', async () => {
-    expect((await viaAlb('/test/limited', '1.2.3.4, 9.9.9.9')).statusCode).toBe(200);
-    expect((await viaAlb('/test/limited', `${spoofed()}, 9.9.9.9`)).statusCode).toBe(200);
+    expect((await viaRouter('/test/limited', '1.2.3.4, 9.9.9.9')).statusCode).toBe(200);
+    expect((await viaRouter('/test/limited', `${spoofed()}, 9.9.9.9`)).statusCode).toBe(200);
     // Changing only the left-most entry doesn't escape the limit.
-    const res = await viaAlb('/test/limited', `${spoofed()}, 9.9.9.9`);
+    const res = await viaRouter('/test/limited', `${spoofed()}, 9.9.9.9`);
     expect(res.statusCode).toBe(429);
     expect(res.json().error.code).toBe('rate_limited');
     // A different right-most entry is another client.
-    expect((await viaAlb('/test/limited', '1.2.3.4, 9.9.9.10')).statusCode).toBe(200);
+    expect((await viaRouter('/test/limited', '1.2.3.4, 9.9.9.10')).statusCode).toBe(200);
   });
 
   it('falls back to the socket address without X-Forwarded-For', async () => {
-    expect((await viaAlb('/test/ip')).json()).toEqual({ ip: ALB });
-    expect((await viaAlb('/test/ip', '')).json()).toEqual({ ip: ALB });
+    expect((await viaRouter('/test/ip')).json()).toEqual({ ip: ROUTER });
+    expect((await viaRouter('/test/ip', '')).json()).toEqual({ ip: ROUTER });
   });
 
   it('limits OAuth client registration on the real client', async () => {
@@ -270,7 +270,7 @@ describe('TRUST_PROXY=aws-alb', () => {
         url: '/oidc/reg',
         headers: { 'content-type': 'application/json', 'x-forwarded-for': xff },
         payload: JSON.stringify(client),
-        remoteAddress: ALB,
+        remoteAddress: ROUTER,
       });
     for (let i = 0; i < 30; i++) {
       const res = await reg(`${spoofed()}, 192.0.2.41`);

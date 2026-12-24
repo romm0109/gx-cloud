@@ -1,7 +1,7 @@
 name: Deploy dashboard
 
 # Manual only: Actions -> "Deploy dashboard" -> Run workflow, on main. Waits for the
-# `production` environment's reviewer. Cloudflare only, no AWS access.
+# `production` environment's reviewer. Cloudflare only.
 on:
   workflow_dispatch:
 
@@ -37,7 +37,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm deploy:dashboard production
+      - run: pnpm deploy:dashboard
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

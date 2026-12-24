@@ -21,7 +21,7 @@ export interface S3ObjectStoreOptions {
   bucket: string;
   /** R2 uses `auto`; AWS S3 needs the bucket's region. */
   region: string;
-  /** Both or neither. Unset: the SDK's default credential chain (on ECS, the task role). */
+  /** Both or neither. Unset: the SDK's default credential chain. */
   accessKeyId?: string;
   secretAccessKey?: string;
   /** Tests pass a client; otherwise one is built from the options. */

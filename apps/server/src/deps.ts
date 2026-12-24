@@ -1,7 +1,7 @@
 import { createDb, type Db } from '@graph-execution-cloud/db';
 import type { FastifyBaseLogger } from 'fastify';
 import type pg from 'pg';
-import { splitList, type Config } from './config.js';
+import type { Config } from './config.js';
 import { systemClock, type Clock } from './lib/clock.js';
 import { createCrypto, setProcessCrypto } from './lib/crypto.js';
 import { createListener, type PgListener } from './lib/listener.js';
@@ -33,7 +33,8 @@ import {
   DockerSandboxProvider,
   toHostAlias,
 } from './providers/sandbox/docker.js';
-import { EcsSandboxProvider } from './providers/sandbox/ecs.js';
+import { inClusterApi } from './providers/sandbox/kube-api.js';
+import { OpenShiftSandboxProvider } from './providers/sandbox/openshift.js';
 import {
   LocalSandboxProvider,
   type SandboxProvider,
@@ -91,14 +92,15 @@ function createSandboxProvider(config: Config): SandboxProvider {
     return new LocalSandboxProvider(config.SANDBOX_ROOT, {
       pause: config.LOCAL_SANDBOX_PAUSE,
     });
-  if (config.SANDBOX_PROVIDER === 'ecs')
-    // `loadConfig` already refused ecs mode without these.
-    return new EcsSandboxProvider({
-      cluster: config.ECS_CLUSTER!,
-      taskDefinition: config.ECS_SANDBOX_TASK_DEFINITION!,
-      subnets: splitList(config.ECS_SANDBOX_SUBNETS),
-      securityGroups: splitList(config.ECS_SANDBOX_SECURITY_GROUPS),
-      region: config.AWS_REGION!,
+  if (config.SANDBOX_PROVIDER === 'openshift')
+    return new OpenShiftSandboxProvider({
+      namespace: config.OPENSHIFT_SANDBOX_NAMESPACE,
+      // `loadConfig` already refused openshift mode without it.
+      image: config.OPENSHIFT_SANDBOX_IMAGE!,
+      serviceAccount: config.OPENSHIFT_SANDBOX_SERVICE_ACCOUNT,
+      runtimeClass: config.OPENSHIFT_SANDBOX_RUNTIME_CLASS,
+      logDir: config.SANDBOX_ROOT,
+      api: inClusterApi(),
     });
   return new DockerSandboxProvider({
     image: config.DOCKER_IMAGE,
@@ -120,12 +122,13 @@ function createStore(config: Config, clock: Clock): ObjectStore {
   }
   return new FsObjectStore({
     dir: config.STORAGE_DIR,
-    // The runner's presigned URLs: a docker sandbox reaches this machine by its alias.
+    // The runner's presigned URLs: a docker sandbox reaches this machine by its alias, and an
+    // OpenShift one only by the server's service (`SANDBOX_API_URL`).
     publicUrl:
       config.SANDBOX_PROVIDER === 'docker'
         ? toHostAlias(config.PUBLIC_API_URL, config.DOCKER_HOST_ALIAS)
-        : config.PUBLIC_API_URL,
-    // The browser's (the demo player): the alias doesn't resolve outside docker.
+        : (config.SANDBOX_API_URL ?? config.PUBLIC_API_URL),
+    // The browser's (the demo player): neither of those resolves there.
     browserUrl: config.PUBLIC_API_URL,
     signingKey: config.JWT_SECRET,
     now: () => clock.now(),

@@ -1,0 +1,96 @@
+# The images are built in the cluster and kept in its internal registry, so no other registry is
+# needed. `pnpm deploy:openshift` sends each build its files, builds `:build`, and moves `:latest`
+# to it once the deploy may use it.
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: gx-server
+  namespace: gx
+---
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: gx-dashboard
+  namespace: gx
+---
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: gx-runner
+  namespace: gx
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: gx-server
+  namespace: gx
+spec:
+  source:
+    type: Binary
+    binary: {}
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: apps/server/Dockerfile
+  output:
+    to:
+      kind: ImageStreamTag
+      name: gx-server:build
+  successfulBuildsHistoryLimit: 2
+  failedBuildsHistoryLimit: 2
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: gx-dashboard
+  namespace: gx
+spec:
+  source:
+    type: Binary
+    binary: {}
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: apps/client/Dockerfile
+  output:
+    to:
+      kind: ImageStreamTag
+      name: gx-dashboard:build
+  successfulBuildsHistoryLimit: 2
+  failedBuildsHistoryLimit: 2
+---
+# The sandbox image: about 10 GB unpacked, so its build needs a node with about 40 GB free.
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: gx-runner
+  namespace: gx
+spec:
+  source:
+    type: Binary
+    binary: {}
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: runner.Dockerfile
+  output:
+    to:
+      kind: ImageStreamTag
+      name: gx-runner:build
+  successfulBuildsHistoryLimit: 2
+  failedBuildsHistoryLimit: 2
+---
+# Sandbox pods pull the runner image from the `gx` project.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gx-sandboxes-pull
+  namespace: gx
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:image-puller
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: system:serviceaccounts:gx-sandboxes

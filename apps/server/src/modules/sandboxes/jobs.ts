@@ -123,8 +123,8 @@ export function sandboxSpec(
   // The CONNECT proxy carries only HTTPS. Claude Code sends every request through HTTPS_PROXY, even
   // to an `http://` gateway, and gets `405 This port only
   // accepts CONNECT`. So a plain-HTTP gateway is reached directly: dev (localhost or Docker's host
-  // alias) and AWS's internal name (`gateway.<env>.gx.internal`). Fly's gateway is HTTPS.
-  // The same goes for a plain-HTTP API URL (AWS's private `SANDBOX_API_URL`).
+  // alias) and OpenShift's service name (`gx-gateway.gx.svc`). Fly's gateway is HTTPS.
+  // The same goes for a plain-HTTP API URL (OpenShift's `SANDBOX_API_URL`).
   const direct = [
     ...new Set(
       [new URL(g.gitBaseUrl), new URL(apiUrl)]

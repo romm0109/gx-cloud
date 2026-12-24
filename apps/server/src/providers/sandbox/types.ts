@@ -48,13 +48,37 @@ export const SANDBOX_CAPABILITIES = {
     enforcesLifetime: true,
     pause: 'freeze',
   },
-  ecs: {
-    isolation: 'vm',
+  /** A plain pod; `sandboxCapabilities` knows about Kata runtime classes. */
+  openshift: {
+    isolation: 'container',
     enforcesEgress: true,
     enforcesLifetime: true,
     pause: 'none',
   },
 } as const satisfies Record<string, SandboxCapabilities>;
+
+/**
+ * The `openshift` provider's capabilities. With a Kata runtime class (OpenShift sandboxed
+ * containers: `kata`, `kata-remote`) each pod runs in its own VM.
+ */
+export function openshiftCapabilities(
+  runtimeClass: string | undefined,
+): SandboxCapabilities {
+  return {
+    ...SANDBOX_CAPABILITIES.openshift,
+    isolation: /^kata(-|$)/.test(runtimeClass ?? '') ? 'vm' : 'container',
+  };
+}
+
+/** The capabilities of the provider the config picks. */
+export function sandboxCapabilities(config: {
+  SANDBOX_PROVIDER: keyof typeof SANDBOX_CAPABILITIES;
+  OPENSHIFT_SANDBOX_RUNTIME_CLASS?: string;
+}): SandboxCapabilities {
+  return config.SANDBOX_PROVIDER === 'openshift'
+    ? openshiftCapabilities(config.OPENSHIFT_SANDBOX_RUNTIME_CLASS)
+    : SANDBOX_CAPABILITIES[config.SANDBOX_PROVIDER];
+}
 
 /** The capabilities production requires (R1), as missing field names; empty when safe. */
 export function missingProductionCapabilities(
@@ -79,7 +103,7 @@ export type SandboxState = 'running' | 'paused' | 'stopped' | 'missing';
 
 export interface SandboxProvider {
   readonly capabilities: SandboxCapabilities;
-  /** `logRef`: where the sandbox's runner log is kept (a file path, a CloudWatch stream), if anywhere. */
+  /** `logRef`: where the sandbox's runner log is kept (a file path), if anywhere. */
   create(spec: SandboxSpec): Promise<{ providerId: string; logRef?: string }>;
   findByTags(
     runId: string,

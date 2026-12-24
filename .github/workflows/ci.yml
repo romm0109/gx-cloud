@@ -49,14 +49,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  terraform:
+  # The OpenShift manifests build (kubectl comes with the runner image).
+  manifests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-        with:
-          # The oldest version deploy/aws supports (required_version >= 1.11: write-only arguments), so CI catches newer syntax.
-          terraform_version: 1.11.4
-          terraform_wrapper: false
-      # fmt -check, then init -backend=false and validate for deploy/aws and deploy/aws/bootstrap.
       - run: bash deploy/scripts/check-infra.sh

@@ -1,0 +1,32 @@
+# The database migrations, run by each server deploy with the new image before the server changes.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gx-migrate
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels: { app: gx-migrate }
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: migrate
+          image: image-registry.openshift-image-registry.svc:5000/gx/gx-server:latest
+          command: [node, dist/migrate.js]
+          envFrom:
+            - configMapRef: { name: gx-server }
+            - secretRef: { name: gx-server }
+          env:
+            - { name: HOME, value: /tmp }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }

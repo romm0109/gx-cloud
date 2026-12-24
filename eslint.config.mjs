@@ -19,7 +19,6 @@ export default defineConfig(
     '**/.vitest/',
     '**/test-results/',
     '**/playwright-report/',
-    '**/.terraform/',
     // The owner's end-to-end suite.
     'apps/e2e/',
     'packages/db/migrations/',

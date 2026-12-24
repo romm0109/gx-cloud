@@ -1,0 +1,29 @@
+# The app, applied by `pnpm deploy:openshift`. Your settings are in config.env.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: gx
+resources:
+  - postgres.yaml
+  - migrate.yaml
+  - server.yaml
+  - dashboard.yaml
+  - routes.yaml
+  - network-policies.yaml
+# The name ends with a hash of the settings, so a changed setting restarts the server.
+configMapGenerator:
+  - name: gx-server
+    envs: [server.env, config.env]
+# The dashboard and the API share APP_URL's host.
+replacements:
+  - source: { kind: ConfigMap, name: gx-server, fieldPath: data.APP_URL }
+    targets:
+      - select: { kind: ConfigMap, name: gx-server }
+        fieldPaths: [data.PUBLIC_API_URL]
+  - source:
+      kind: ConfigMap
+      name: gx-server
+      fieldPath: data.APP_URL
+      options: { delimiter: /, index: 2 }
+    targets:
+      - select: { kind: Route }
+        fieldPaths: [spec.host]
