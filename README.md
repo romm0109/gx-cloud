@@ -4,30 +4,110 @@
 > answer. The engine it is built on, [graph-execution](https://github.com/romm0109/graph-execution),
 > is a separate project.
 
-gx Cloud runs `graph-execution` for you in the cloud. Your coding agent gives it a PRD and your
-GitHub repos over MCP (`start_run`). It plans the work, builds it in isolated sandboxes with Claude
-Code or Codex, and opens the pull requests. The dashboard follows each run, answers its questions
-and holds your settings.
+**Send a spec from your coding agent, get pull requests back.**
 
-The repo is a pnpm + Nx monorepo: `apps/server` (API, worker and egress gateway in one process),
-`apps/runner` (runs inside each sandbox), `apps/client` (the dashboard), and shared code in
-`packages/`.
+You write a PRD (a short product spec) and tell Claude Code or Codex to build it with gx Cloud.
+gx Cloud then:
 
-## Quick start
+1. **Plans** the work and splits it into a graph of tasks.
+2. **Builds** the tasks with AI agents, in parallel where it can, in isolated sandboxes.
+3. **Checks** the result with reviewer, tester and fixer agents.
+4. **Opens pull requests** on your GitHub repos, with a recorded demo when it can make one.
+
+You follow all of it on a web dashboard.
+
+### What's different: the arbiter
+
+When an agent finds that the spec doesn't fit the code, it stops and explains why instead of
+guessing. Only the work that depends on that problem waits. A separate agent, the **arbiter**, then
+decides what it is allowed to decide, or asks you a short question. The pull request records each
+decision and who made it.
+
+### How it fits together
+
+```mermaid
+flowchart LR
+  A["Your coding agent"] -- "PRD over MCP" --> S["Server"]
+  B["Dashboard"] <--> S
+  S --> DB[("Postgres")]
+  S -- "starts" --> X["Sandboxes: runner + AI agents"]
+  X -- "progress, finished code" --> S
+  S -- "pull requests" --> G["GitHub"]
+```
+
+| Folder | What it is |
+| --- | --- |
+| `apps/server` | API, background worker and egress gateway, in one process |
+| `apps/runner` | the program that runs inside each sandbox |
+| `apps/client` | the dashboard (React) |
+| `packages/` | shared code: database schema, API contracts, test helpers |
+| `deploy/` | Terraform for AWS, and deploy scripts |
+
+## Run it on your machine
+
+You need **Node.js 22 or newer**, **pnpm** and **git**. This mode uses fakes for GitHub and the AI
+providers, so you need no accounts or keys, and it costs nothing.
 
 ```bash
+git clone https://github.com/romm0109/gx-cloud.git
+cd gx-cloud
 pnpm install
 pnpm dev
 ```
 
-Dashboard on http://localhost:4200, API on http://localhost:3000. No Docker, real GitHub or
-Anthropic account is needed: `pnpm dev` uses an embedded Postgres and fakes. [`TESTING.md`](TESTING.md)
-has everything else: signing up, fake GitHub, real runs, and how to try each run behaviour.
+1. Open http://localhost:4200/signup and create an account. Any email works, with a password of at
+   least 12 characters.
+2. No email is really sent. Get your verification link with this command, and open it:
+
+   ```bash
+   tail -n 1 .data/outbox.jsonl | node -e 'process.stdin.on("data", d => console.log(JSON.parse(d).text.match(/http\S+?(?=\.?\s|\.?$)/)[0]))'
+   ```
+
+3. Log in and connect GitHub. It signs you in to a fake GitHub with two sample repos, `acme/api` and
+   `acme/web`. Select them.
+4. In **Settings › AI access**, save the fake key `sk-ant-valid-dev-0000000000000000`.
+5. Create an API key, then use **Connect your agent** in Settings to connect Claude Code or Codex.
+   Install the `/gx-prd` skill from the same place.
+6. Ask your agent to write a PRD with `/gx-prd`, then to build it in `acme/api` with gx Cloud.
+   `/gx-prd` matters: a PRD without the required sections (Goals, User stories, Test plan and so on)
+   is refused.
+7. Follow the run on the dashboard. The agents are fakes here, so the run finishes in seconds and
+   its pull request holds sample changes, not your feature.
+
+To start over, stop `pnpm dev` and delete the `.data` folder.
 
 **On a Mac:** if you see `posix_spawnp failed`, `node-pty`'s helper was installed without its
 executable bit. Fix it with
 `chmod +x node_modules/.pnpm/node-pty@*/node_modules/node-pty/prebuilds/darwin-*/spawn-helper`.
 CI runs on Linux; six `runner` tests are known to fail on macOS.
+
+## Run it for real
+
+This uses real AI agents on your real repos, and **uses your AI plan or API credit**. You also need
+Docker.
+
+1. Create an OAuth App on GitHub (Settings › Developer settings › OAuth Apps) with the callback URL
+   `http://localhost:4200/api/v1/github/callback`.
+2. Put your settings in a `.env` file in the project folder. Git ignores it.
+
+   ```bash
+   SANDBOX_PROVIDER=docker
+   ENGINE=real
+   GITHUB_MODE=real
+   GITHUB_CLIENT_ID=your-client-id
+   GITHUB_CLIENT_SECRET=your-client-secret
+   PUBLIC_API_URL=http://localhost:4200
+   ```
+
+3. Build the sandbox image once, then start:
+
+   ```bash
+   pnpm sandbox:image
+   pnpm dev
+   ```
+
+Docker sandboxes don't restrict the agents' internet access; only the AWS setup does. Use repos you
+trust. [`TESTING.md`](TESTING.md) covers real runs and every test scenario in detail.
 
 ## Sandbox providers
 
@@ -45,7 +125,8 @@ run at once; other runs wait in a queue. `pnpm dev` runs with `MAX_SANDBOXES=0` 
 
 ## Docs
 
-- [`docs/deployment.md`](docs/deployment.md): how production is hosted (AWS, `deploy/aws`) and deployed.
+- [`TESTING.md`](TESTING.md): running it locally, in detail.
+- [`docs/deployment.md`](docs/deployment.md): hosting it on AWS (`deploy/aws`).
 - [`docs/architecture.md`](docs/architecture.md): the parts of the system and how a run moves through them.
 - [`docs/runs.md`](docs/runs.md): run statuses, deadlines, sandboxes, the queue.
 - [`AGENTS.md`](AGENTS.md): how to check your work in this repo (targeted tests, typecheck).
