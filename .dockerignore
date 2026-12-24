@@ -1,4 +1,4 @@
-# The server image (apps/server/Dockerfile) is built from the repo root.
+# The server and dashboard images (apps/*/Dockerfile) are built from the repo root.
 node_modules
 **/node_modules
 **/dist
@@ -13,6 +13,3 @@ node_modules
 *.log
 .env*
 **/.env*
-# The dashboard is deployed to Cloudflare; only its manifest is needed (pnpm's frozen lockfile).
-apps/client
-!apps/client/package.json

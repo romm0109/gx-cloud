@@ -37,7 +37,7 @@ import {
 import { hashToken, newRunToken } from './service.js';
 
 /**
- * A provider that can't pause (`capabilities.pause === 'none'`, Fargate, R4): a waiting run keeps
+ * A provider that can't pause (`capabilities.pause === 'none'`, OpenShift, R4): a waiting run keeps
  * its main sandbox running, subscription or API key, and the answer reaches that same sandbox;
  * slice and demo sandboxes paused while the login relay is down are cold-paused (destroyed after
  * their pause checkpoint, started again as the next generation).

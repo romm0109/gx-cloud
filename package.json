@@ -12,8 +12,8 @@
     "graph": "nx graph",
     "dev": "pnpm --parallel --filter @graph-execution-cloud/server --filter @graph-execution-cloud/client run dev",
     "sandbox:image": "bash apps/runner/docker/build-image.sh",
-    "deploy:server": "bash deploy/scripts/deploy-server.sh",
-    "deploy:runner": "bash deploy/scripts/deploy-runner.sh",
+    "openshift:secrets": "node deploy/scripts/openshift-secrets.mjs",
+    "deploy:openshift": "bash deploy/scripts/deploy-openshift.sh",
     "deploy:dashboard": "bash deploy/scripts/deploy-dashboard.sh",
     "infra:check": "bash deploy/scripts/check-infra.sh"
   },

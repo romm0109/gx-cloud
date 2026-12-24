@@ -152,7 +152,7 @@ export function warnUnsafeSandboxes(deps: Pick<Deps, 'config' | 'sandboxes' | 'l
   );
 }
 
-/** Under ECS's 60 s `stopTimeout`: past it the process exits on its own with code 1. */
+/** Under the pod's 60 s `terminationGracePeriodSeconds`: past it the process exits on its own with code 1. */
 export const SHUTDOWN_DEADLINE_MS = 55_000;
 
 /**

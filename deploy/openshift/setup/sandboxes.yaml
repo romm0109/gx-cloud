@@ -1,0 +1,104 @@
+# What sandbox pods may do, and what the server may do with them. The pods themselves are created
+# by the server (apps/server/src/providers/sandbox/openshift.ts).
+
+# The pods' identity: no role is bound to it, and no token is mounted.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gx-sandbox
+  namespace: gx-sandboxes
+automountServiceAccountToken: false
+---
+# The runner image's files belong to UID 1000, so its pods can't run as the random UID OpenShift
+# gives by default. `nonroot-v2` lets them pick a UID, and still refuses root and privileges.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gx-sandbox-nonroot
+  namespace: gx-sandboxes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:openshift:scc:nonroot-v2
+subjects:
+  - kind: ServiceAccount
+    name: gx-sandbox
+    namespace: gx-sandboxes
+---
+# The server starts, reads and deletes pods in this project only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: gx-sandbox-manager
+  namespace: gx-sandboxes
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [create, get, list, delete]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gx-server-manages-sandboxes
+  namespace: gx-sandboxes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: gx-sandbox-manager
+subjects:
+  - kind: ServiceAccount
+    name: gx-server
+    namespace: gx
+---
+# Nothing gets in, and nothing gets out except what the next policy allows.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all
+  namespace: gx-sandboxes
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Sandboxes reach the server's API (3000), its gateway (8080) and its proxy (8081), and the
+# cluster's DNS. Everything else on the internet goes through the gateway or not at all.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-server-and-dns
+  namespace: gx-sandboxes
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gx
+          podSelector:
+            matchLabels:
+              app: gx-server
+      ports:
+        - { protocol: TCP, port: 3000 }
+        - { protocol: TCP, port: 8080 }
+        - { protocol: TCP, port: 8081 }
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: openshift-dns
+      ports:
+        - { protocol: UDP, port: 5353 }
+        - { protocol: TCP, port: 5353 }
+---
+# A second lock on MAX_SANDBOXES (20), with room for pods that are still shutting down.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: gx-sandboxes
+  namespace: gx-sandboxes
+spec:
+  hard:
+    pods: "25"

@@ -1,14 +1,14 @@
-import { SANDBOX_CAPABILITIES } from './providers/sandbox/index.js';
+import { openshiftCapabilities, SANDBOX_CAPABILITIES } from './providers/sandbox/index.js';
 import { runStops, warnUnsafeSandboxes } from './main.js';
 
 describe('warnUnsafeSandboxes', () => {
-  const deps = (over: { NODE_ENV: string; ALLOW_UNSAFE_SANDBOXES: boolean }, provider: 'docker' | 'ecs') => {
+  const deps = (over: { NODE_ENV: string; ALLOW_UNSAFE_SANDBOXES: boolean }, provider: 'docker' | 'kata') => {
     const warn = vi.fn();
     return {
       warn,
       deps: {
         config: { ...over, SANDBOX_PROVIDER: provider },
-        sandboxes: { capabilities: SANDBOX_CAPABILITIES[provider] },
+        sandboxes: { capabilities: provider === 'kata' ? openshiftCapabilities('kata') : SANDBOX_CAPABILITIES[provider] },
         logger: { warn },
       } as unknown as Parameters<typeof warnUnsafeSandboxes>[0],
     };
@@ -25,7 +25,7 @@ describe('warnUnsafeSandboxes', () => {
   });
 
   it('logs nothing for a safe provider or outside production', () => {
-    const safe = deps({ NODE_ENV: 'production', ALLOW_UNSAFE_SANDBOXES: true }, 'ecs');
+    const safe = deps({ NODE_ENV: 'production', ALLOW_UNSAFE_SANDBOXES: true }, 'kata');
     warnUnsafeSandboxes(safe.deps);
     const dev = deps({ NODE_ENV: 'development', ALLOW_UNSAFE_SANDBOXES: true }, 'docker');
     warnUnsafeSandboxes(dev.deps);

@@ -15,7 +15,6 @@
     "name": "server"
   },
   "dependencies": {
-    "@aws-sdk/client-ecs": "^3.1172.0",
     "@aws-sdk/client-s3": "^3.1172.0",
     "@aws-sdk/lib-storage": "^3.1172.0",
     "@aws-sdk/s3-request-presigner": "^3.1172.0",
@@ -51,6 +50,7 @@
     "aws-sdk-client-mock": "^4.1.0",
     "smol-toml": "^1.9.1",
     "tsx": "^4.23.15",
-    "typescript": "npm:@typescript/typescript6@~6.0.2"
+    "typescript": "npm:@typescript/typescript6@~6.0.2",
+    "yaml": "^2.9.0"
   }
 }

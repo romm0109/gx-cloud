@@ -30,7 +30,7 @@ describe('readSandboxMemory', () => {
     });
   });
 
-  it('reads cgroup v1, and takes the task limit when the cgroup has none', async () => {
+  it('reads cgroup v1, where about 2^63 means no limit', async () => {
     writeFiles(t.dir, {
       'memory/memory.usage_in_bytes': `${800 * MiB}`,
       'memory/memory.max_usage_in_bytes': `${4000 * MiB}`,
@@ -38,8 +38,8 @@ describe('readSandboxMemory', () => {
       'memory/memory.oom_control': 'oom_kill_disable 0\nunder_oom 0\noom_kill 1\n',
     });
     expect(
-      await readSandboxMemory({ cgroupRoot: t.dir, taskLimitMiB: async () => 4096 }),
-    ).toEqual({ currentMiB: 800, peakMiB: 4000, limitMiB: 4096, oomKills: 1 });
+      await readSandboxMemory({ cgroupRoot: t.dir }),
+    ).toEqual({ currentMiB: 800, peakMiB: 4000, limitMiB: null, oomKills: 1 });
   });
 
   it('says null where the kernel says nothing: no peak, `max` limit, no events', async () => {

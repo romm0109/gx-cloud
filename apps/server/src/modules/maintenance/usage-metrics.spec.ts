@@ -89,7 +89,7 @@ describe('readUsageMetrics', () => {
 });
 
 describe('report_usage_metrics', () => {
-  it('logs the counts as one JSON line with metric "gx_usage", which the CloudWatch metric filters match', async () => {
+  it('logs the counts as one JSON line with metric "gx_usage"', async () => {
     const info = vi.spyOn(deps.logger, 'info');
     try {
       await reportUsageMetricsJob({}, deps, { attempts: 1, maxAttempts: 1 });

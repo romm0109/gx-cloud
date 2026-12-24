@@ -4,7 +4,7 @@ import * as webpush from 'web-push';
 import { z } from 'zod';
 import {
   missingProductionCapabilities,
-  SANDBOX_CAPABILITIES,
+  sandboxCapabilities,
 } from './providers/sandbox/types.js';
 
 const url = () => z.string().url();
@@ -51,15 +51,15 @@ const EnvSchema = z.object({
   /**
    * Where the client's address comes from; per-IP rate limits key on it. Unset (dev, tests): the
    * socket's address, and `X-Forwarded-For` is ignored. `fly`: the `Fly-Client-IP` header, which
-   * Fly's proxy sets on every request. `aws-alb`: the right-most `X-Forwarded-For` entry, the one an
-   * AWS Application Load Balancer appends. Only set it when every request reaches the server
+   * Fly's proxy sets on every request. `openshift`: the right-most `X-Forwarded-For` entry, the
+   * one OpenShift's router writes. Only set it when every request reaches the server
    * through that proxy, or clients can pick their own address.
    */
   TRUST_PROXY: z
-    .enum(['', 'false', 'fly', 'aws-alb'])
+    .enum(['', 'false', 'fly', 'openshift'])
     .default('')
     .transform((v) =>
-      v === 'fly' || v === 'aws-alb' ? (v as 'fly' | 'aws-alb') : undefined,
+      v === 'fly' || v === 'openshift' ? (v as 'fly' | 'openshift') : undefined,
     ),
   /**
    * `false`: the per-IP rate limits are off. Only the e2e suite's server sets it (every test signs
@@ -68,8 +68,8 @@ const EnvSchema = z.object({
   RATE_LIMITS: bool('true'),
   PUBLIC_API_URL: url().default('http://localhost:3000'),
   /**
-   * The API as the sandbox sees it (`GX_API_URL`). On AWS the sandboxes have no route to the
-   * internet, so it's the server's private name, `http://gateway.<env>.gx.internal:3000`.
+   * The API as the sandbox sees it (`GX_API_URL`). On OpenShift the sandboxes reach only
+   * the server, so it's the server's service, `http://gx-gateway.gx.svc:3000`.
    * Unset: `PUBLIC_API_URL`.
    */
   SANDBOX_API_URL: optional().pipe(url().optional()),
@@ -112,10 +112,10 @@ const EnvSchema = z.object({
   ANTHROPIC_API_URL: url().default('https://api.anthropic.com'),
   /** The OpenAI API the gateway forwards Codex runs' calls to. */
   OPENAI_API_URL: url().default('https://api.openai.com/v1'),
-  SANDBOX_PROVIDER: z.enum(['local', 'docker', 'ecs']).default('local'),
+  SANDBOX_PROVIDER: z.enum(['local', 'docker', 'openshift']).default('local'),
   SANDBOX_ROOT: z.string().default('.data/sandboxes'),
   /**
-   * Dev and tests: `none` makes the local provider unable to pause, as Fargate (R4), so the
+   * Dev and tests: `none` makes the local provider unable to pause, as OpenShift pods (R4), so the
    * no-pause flow (main sandbox kept running, slice and demo sandboxes cold-paused) runs locally.
    * Refused in production.
    */
@@ -178,27 +178,28 @@ const EnvSchema = z.object({
   DOCKER_HOST_ALIAS: z.string().default('host.docker.internal'),
   /** The Docker daemon the docker CLI talks to; required in production (the self-hosted Docker host). */
   DOCKER_HOST: optional(),
-  /** The ECS cluster that runs sandboxes with `SANDBOX_PROVIDER=ecs`. */
-  ECS_CLUSTER: optional(),
-  /** The sandbox task definition (family or ARN); its runner container is named `runner`. */
-  ECS_SANDBOX_TASK_DEFINITION: optional(),
-  /** The private subnets sandbox tasks run in, comma-separated. */
-  ECS_SANDBOX_SUBNETS: optional(),
-  /** The security groups of sandbox tasks, comma-separated. */
-  ECS_SANDBOX_SECURITY_GROUPS: optional(),
-  /** The AWS region of the ECS cluster. */
-  AWS_REGION: optional(),
+  /** The runner image of sandbox pods, required with `SANDBOX_PROVIDER=openshift`. */
+  OPENSHIFT_SANDBOX_IMAGE: optional(),
+  /** The project sandbox pods run in. Its network policies are what limits their traffic. */
+  OPENSHIFT_SANDBOX_NAMESPACE: z.string().min(1).default('gx-sandboxes'),
+  /** The sandbox pods' service account, which has no permissions. */
+  OPENSHIFT_SANDBOX_SERVICE_ACCOUNT: z.string().min(1).default('gx-sandbox'),
+  /**
+   * The pods' runtime class. `kata` (the OpenShift sandboxed containers operator) runs each sandbox
+   * in its own VM, which production requires unless `ALLOW_UNSAFE_SANDBOXES=true`. Unset: plain pods.
+   */
+  OPENSHIFT_SANDBOX_RUNTIME_CLASS: optional(),
   OBJECT_STORE: z.enum(['fs', 's3']).default('fs'),
   STORAGE_DIR: z.string().default('.data/storage'),
   /**
    * An S3-compatible endpoint, e.g. Cloudflare R2's. Unset: AWS S3 in `S3_REGION`, with the
-   * default credential chain (the task role) unless the keys are set.
+   * default credential chain unless the keys are set.
    */
   S3_ENDPOINT: optional().pipe(url().optional()),
   /** R2 uses `auto`; AWS S3 (no `S3_ENDPOINT`) needs the bucket's region. */
   S3_REGION: z.string().default('auto'),
   S3_BUCKET: optional(),
-  /** Static keys, both or neither. Unset: the default AWS credential chain (the task role). */
+  /** Static keys, both or neither. Unset: the default AWS credential chain. */
   S3_ACCESS_KEY_ID: optional(),
   S3_SECRET_ACCESS_KEY: optional(),
   EGRESS_PUBLIC_URL: url().default('http://localhost:8080'),
@@ -338,14 +339,6 @@ export function corsOrigins(
   return [...new Set(list.map((o) => new URL(o).origin))];
 }
 
-/** A comma-separated list's non-empty items (`ECS_SANDBOX_SUBNETS`, `ECS_SANDBOX_SECURITY_GROUPS`). */
-export function splitList(value: string | undefined): string[] {
-  return (value ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
 /** The redirect URI Google sends the browser back to: `${PUBLIC_API_URL}/api/v1/auth/google/callback`. */
 export const googleRedirectUri = (c: { PUBLIC_API_URL: string }): string =>
   `${c.PUBLIC_API_URL.replace(/\/$/, '')}/api/v1/auth/google/callback`;
@@ -394,9 +387,7 @@ export function productionProblems(e: Env): string[] {
   if (e.SANDBOX_PROVIDER === 'docker' && !e.DOCKER_HOST)
     add('DOCKER_HOST is required when SANDBOX_PROVIDER=docker (the self-hosted Docker host).');
 
-  const missing = missingProductionCapabilities(
-    SANDBOX_CAPABILITIES[e.SANDBOX_PROVIDER],
-  );
+  const missing = missingProductionCapabilities(sandboxCapabilities(e));
   if (missing.length > 0 && !e.ALLOW_UNSAFE_SANDBOXES)
     add(
       `${unsafeSandboxesMessage(e.SANDBOX_PROVIDER, missing)} Set ALLOW_UNSAFE_SANDBOXES=true to run with unsafe sandboxes anyway.`,
@@ -492,21 +483,10 @@ export function loadConfig(
     throw new ConfigError('RESEND_API_KEY is required when EMAIL_MODE=resend.');
   }
 
-  if (e.SANDBOX_PROVIDER === 'ecs') {
-    const missing = (
-      [
-        'ECS_CLUSTER',
-        'ECS_SANDBOX_TASK_DEFINITION',
-        'ECS_SANDBOX_SUBNETS',
-        'ECS_SANDBOX_SECURITY_GROUPS',
-        'AWS_REGION',
-      ] as const
-    ).filter((k) => !e[k] || splitList(e[k]).length === 0);
-    if (missing.length > 0) {
-      throw new ConfigError(
-        `${missing.join(', ')} ${missing.length > 1 ? 'are' : 'is'} required when SANDBOX_PROVIDER=ecs.`,
-      );
-    }
+  if (e.SANDBOX_PROVIDER === 'openshift' && !e.OPENSHIFT_SANDBOX_IMAGE) {
+    throw new ConfigError(
+      'OPENSHIFT_SANDBOX_IMAGE is required when SANDBOX_PROVIDER=openshift.',
+    );
   }
 
   if (production && e.EMAIL_MODE === 'console') {
@@ -518,9 +498,7 @@ export function loadConfig(
 
   if (production) {
     // productionProblems refused these unless ALLOW_UNSAFE_SANDBOXES=true.
-    const missing = missingProductionCapabilities(
-      SANDBOX_CAPABILITIES[e.SANDBOX_PROVIDER],
-    );
+    const missing = missingProductionCapabilities(sandboxCapabilities(e));
     if (missing.length > 0)
       warn(
         `ALLOW_UNSAFE_SANDBOXES=true: running with unsafe sandboxes. ${unsafeSandboxesMessage(e.SANDBOX_PROVIDER, missing)}`,
@@ -532,7 +510,7 @@ export function loadConfig(
       throw new ConfigError('S3_BUCKET is required when OBJECT_STORE=s3.');
     if (!e.S3_ACCESS_KEY_ID !== !e.S3_SECRET_ACCESS_KEY) {
       throw new ConfigError(
-        'S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY go together: set both, or neither to use the default AWS credentials (the task role).',
+        'S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY go together: set both, or neither to use the default AWS credentials.',
       );
     }
     if (!e.S3_ENDPOINT && e.S3_REGION === 'auto') {

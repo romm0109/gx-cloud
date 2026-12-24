@@ -1,0 +1,61 @@
+# Postgres 16, one pod with a volume. The server needs a direct connection (LISTEN/NOTIFY), so never
+# put a transaction pooler in front of it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gx-postgres
+spec:
+  selector: { app: gx-postgres }
+  ports:
+    - { name: postgres, port: 5432, targetPort: 5432 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: gx-postgres
+spec:
+  serviceName: gx-postgres
+  replicas: 1
+  selector:
+    matchLabels: { app: gx-postgres }
+  template:
+    metadata:
+      labels: { app: gx-postgres }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgres
+          image: quay.io/sclorg/postgresql-16-c9s:latest
+          # POSTGRESQL_USER, POSTGRESQL_PASSWORD, POSTGRESQL_DATABASE.
+          envFrom:
+            - secretRef: { name: gx-postgres }
+          ports:
+            - { containerPort: 5432 }
+          readinessProbe:
+            exec: { command: [/usr/libexec/check-container] }
+            initialDelaySeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            exec: { command: [/usr/libexec/check-container, --live] }
+            initialDelaySeconds: 120
+            timeoutSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 512Mi }
+            limits: { memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/pgsql/data }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 20Gi

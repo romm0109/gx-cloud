@@ -34,7 +34,7 @@ export async function main(): Promise<void> {
     generation: env.GX_GENERATION,
   });
   // The sandbox is being stopped: its lifetime ran out (`timeout --signal=TERM`, PRD R3), or the
-  // server destroys it (ECS StopTask, docker stop). Save what we can, then exit. A sandbox the
+  // server destroys it (a deleted pod, docker stop). Save what we can, then exit. A sandbox the
   // server already marked destroyed gets 410 for the upload, so its save stops at once.
   let current: RunnerContext | undefined;
   const onSigterm = sigtermHandler({

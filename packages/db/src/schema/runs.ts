@@ -207,7 +207,7 @@ export const sandboxes = pgTable(
     providerSandboxId: text('provider_sandbox_id').unique(
       'sandboxes_provider_sandbox_id_unique',
     ),
-    /** Where the sandbox's runner log is kept: a file path (docker) or a CloudWatch stream (ecs). */
+    /** Where the sandbox's runner log is kept: a file path on the server (docker, openshift). */
     logRef: text('log_ref'),
     /** The runner's package version, from `hello`; null for runners that don't send it. */
     runnerVersion: text('runner_version'),

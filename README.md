@@ -41,7 +41,7 @@ flowchart LR
 | `apps/runner` | the program that runs inside each sandbox |
 | `apps/client` | the dashboard (React) |
 | `packages/` | shared code: database schema, API contracts, test helpers |
-| `deploy/` | Terraform for AWS, and deploy scripts |
+| `deploy/` | OpenShift manifests, and deploy scripts |
 
 ## Run it on your machine
 
@@ -106,7 +106,7 @@ Docker.
    pnpm dev
    ```
 
-Docker sandboxes don't restrict the agents' internet access; only the AWS setup does. Use repos you
+Docker sandboxes don't restrict the agents' internet access; only the OpenShift setup does. Use repos you
 trust. [`TESTING.md`](TESTING.md) covers real runs and every test scenario in detail.
 
 ## Sandbox providers
@@ -117,16 +117,30 @@ Each run's work happens in sandboxes. `SANDBOX_PROVIDER` picks where they run:
 | --- | --- | --- |
 | `local` (default) | the runner as a plain process on your machine | `pnpm dev` with the fake engine, most tests |
 | `docker` | one container per sandbox from the runner image | real runs in development, the e2e suite |
-| `ecs` | one AWS ECS Fargate task per sandbox: its own micro-VM, private subnet, no internet route | production |
+| `openshift` | one pod per sandbox, whose only way out is the server | hosting it |
 
 Production refuses a provider that doesn't isolate sandboxes in a VM and enforce their outbound
-network and lifetime, unless `ALLOW_UNSAFE_SANDBOXES=true`. At most `MAX_SANDBOXES` sandboxes (20)
+network and lifetime, unless `ALLOW_UNSAFE_SANDBOXES=true`. On OpenShift that needs Kata
+containers; plain pods need the override. At most `MAX_SANDBOXES` sandboxes (20)
 run at once; other runs wait in a queue. `pnpm dev` runs with `MAX_SANDBOXES=0` (no cap).
+
+## Host it on OpenShift
+
+The server, the dashboard, Postgres and the sandboxes run on one cluster, and the images are built
+there. After the one-time setup, a deploy is one command:
+
+```bash
+pnpm deploy:openshift
+```
+
+[`deploy/openshift/README.md`](deploy/openshift/README.md) is the step-by-step guide: what the
+cluster needs, the GitHub app, settings and secrets, updates, backups, and what isolates a sandbox.
 
 ## Docs
 
 - [`TESTING.md`](TESTING.md): running it locally, in detail.
-- [`docs/deployment.md`](docs/deployment.md): hosting it on AWS (`deploy/aws`).
+- [`deploy/openshift/README.md`](deploy/openshift/README.md): hosting it on OpenShift, step by step.
+- [`docs/deployment.md`](docs/deployment.md): every setting, and how the server behaves in production.
 - [`docs/architecture.md`](docs/architecture.md): the parts of the system and how a run moves through them.
 - [`docs/runs.md`](docs/runs.md): run statuses, deadlines, sandboxes, the queue.
 - [`AGENTS.md`](AGENTS.md): how to check your work in this repo (targeted tests, typecheck).
@@ -139,7 +153,8 @@ run at once; other runs wait in a queue. `pnpm dev` runs with `MAX_SANDBOXES=0` 
   keys only.
 - Replace the terms, privacy policy and contact address (`apps/client/src/pages/legal/`,
   `CONTACT_EMAIL` in `packages/shared/src/index.ts`) with your own.
-- `deploy/aws/envs/production.tfvars` holds placeholders. AWS resources cost money even when idle.
+- `deploy/openshift/app/config.env` holds placeholders. Sign-up is open until you set
+  `SIGNUP_APPROVAL_EMAIL`.
 
 `docs/prd/` and `docs/grill/` are the original specs and decision logs, kept as history. They can
 differ from the code, and they mention tickets and files that aren't public.

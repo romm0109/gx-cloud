@@ -1,0 +1,20 @@
+# `gx` holds the server, the dashboard and Postgres; `gx-sandboxes` holds only sandbox pods, so its
+# rules (sandboxes.yaml) apply to all of them and to nothing else.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gx
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gx-sandboxes
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+# The server's identity. The only permission it has is in sandboxes.yaml.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gx-server
+  namespace: gx

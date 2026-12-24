@@ -28,7 +28,7 @@ The server runs the database migrations at every start. `pnpm dev` always runs i
 
 - `local` (the default): the runner as a plain process on your machine. Enough for the fake engine.
 - `docker`: a container per sandbox from the runner image, for real runs (below). The e2e suite uses it too.
-- `ecs`: one AWS Fargate task per sandbox. Production only ([`docs/deployment.md`](docs/deployment.md)).
+- `openshift`: one pod per sandbox. Only inside an OpenShift cluster ([`deploy/openshift/README.md`](deploy/openshift/README.md)).
 
 ### The sandbox cap and the queue
 
@@ -160,7 +160,7 @@ PUBLIC_API_URL=http://localhost:4200 pnpm dev
 
 - Containers are named `gx-<run uuid>-g<generation>`; follow one with `docker logs -f <name>`. When a sandbox is destroyed, its log is kept as `.data/sandboxes/<name>.log`.
 - `localhost` URLs in the sandbox's environment are rewritten to `host.docker.internal` (`DOCKER_HOST_ALIAS`), which Docker Desktop forwards to the host's `127.0.0.1`. That's why Vite listens on `127.0.0.1` and allows that host name.
-- The runner runs under `timeout`, so a docker sandbox ends by itself after the 48-hour lifetime. Like the local sandbox, it doesn't enforce the egress allowlist: only `ecs` does (private subnets and security groups).
+- The runner runs under `timeout`, so a docker sandbox ends by itself after the 48-hour lifetime. Like the local sandbox, it doesn't enforce the egress allowlist: only `openshift` does (network policies).
 - With the Claude subscription, open the sign-in link on the run page, then paste the code Claude shows into the **Sign-in code** box under it. With a Codex (ChatGPT) subscription, open the link, sign in and enter the code the run page shows there: the run continues by itself.
 
 **Sign in once (local development).** Instead of signing in for every run, run `claude setup-token` once on your machine and put the token in `<repo>/.env` as `CLAUDE_CODE_OAUTH_TOKEN=…`. Every Claude subscription run then skips the sign-in: the server gives the token to the run's main sandbox (`GX_CLAUDE_OAUTH_TOKEN`), which writes it where Claude Code keeps its login, and the slice and demo sandboxes reach Claude through the login relay as usual. The server refuses to start in production with it set.
@@ -328,9 +328,9 @@ curl -X POST localhost:3000/_gx/watchdog
 - You should see: the live sandbox's row (the slice's: an API-key run's main sandbox ended after planning) is `destroyed` with `destroy_reason = 'lifetime'`, the server log has one `sandbox destroyed` line with `"reason":"lifetime"` and one `ops_alert` with `"check":"lifetime"`, the next generation restores the checkpoint (task 1 stays merged) and the run ends Done.
 - A run waiting on the user doesn't count hours, so it needs no plan change: with `{"clarify": true, "tasks": 1}`, wait for the question, move the clock and run the watchdog, then answer. The main sandbox is replaced the same way (`recovery_count` 1) and the run ends Done.
 
-### Waiting without pause (Fargate)
+### Waiting without pause (OpenShift)
 
-Fargate can't pause a sandbox. `LOCAL_SANDBOX_PAUSE=none` makes the local provider behave the same way. Start `pnpm dev` with it, then an API-key run with `<!-- gx-fake: {"clarify": true, "tasks": 1} -->`.
+OpenShift can't pause a sandbox. `LOCAL_SANDBOX_PAUSE=none` makes the local provider behave the same way. Start `pnpm dev` with it, then an API-key run with `<!-- gx-fake: {"clarify": true, "tasks": 1} -->`.
 
 - You should see: once the question is open, the main sandbox keeps running: its row stays `running` (not `paused`, not `destroyed`), the log has `main sandbox kept running while the run waits`, with no Recovering, no `ops_alert` and no recovery counted. After the answer the same sandbox goes on (no second generation) and the run ends Done.
 - A Claude subscription run behaves the same way. Only slice and demo sandboxes are cold-paused (`destroy_reason = 'cold_pause'`), and only while a subscription run's login relay is down.

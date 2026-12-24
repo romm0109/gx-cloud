@@ -12,7 +12,7 @@ export interface SandboxMemory {
   currentMiB: number;
   /** The most the cgroup used since it started; null where the kernel doesn't say (v2 before 5.19). */
   peakMiB: number | null;
-  /** null when the cgroup has no limit of its own and the task metadata doesn't say either. */
+  /** null when the cgroup has no limit of its own. */
   limitMiB: number | null;
   /** Processes the kernel killed for want of memory (`oom_kill`); null where it doesn't say. */
   oomKills: number | null;
@@ -46,8 +46,6 @@ function oomKillsOf(text: string | null): number | null {
 export interface ReadMemoryOptions {
   /** Where the cgroup filesystem is mounted. */
   cgroupRoot?: string;
-  /** The task's memory in MiB from the ECS task metadata, when the cgroup has no limit. */
-  taskLimitMiB?: () => Promise<number | null>;
 }
 
 /** Reads cgroup v2 (`memory.current`), else v1 (`memory/memory.usage_in_bytes`); null when neither is there. */
@@ -75,21 +73,7 @@ export async function readSandboxMemory(
       oomKills: oomKillsOf(await readText(join(v1, 'memory.oom_control'))),
     };
   }
-  if (mem.limitMiB === null && opts.taskLimitMiB)
-    mem.limitMiB = await opts.taskLimitMiB().catch(() => null);
   return mem;
-}
-
-/** The task's memory (MiB) from the ECS task metadata endpoint (`Limits.Memory`); null outside ECS. */
-export async function ecsTaskLimitMiB(
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<number | null> {
-  const base = env.ECS_CONTAINER_METADATA_URI_V4;
-  if (!base) return null;
-  const res = await fetch(`${base}/task`, { signal: AbortSignal.timeout(2000) });
-  if (!res.ok) return null;
-  const body = (await res.json()) as { Limits?: { Memory?: number } };
-  return typeof body.Limits?.Memory === 'number' ? body.Limits.Memory : null;
 }
 
 /** Share of the limit above which a sample is a warning. */
@@ -112,22 +96,18 @@ export interface MemoryLogOptions {
  * Returns the stop function; the timer never keeps the process alive.
  */
 export function startMemoryLog(opts: MemoryLogOptions = {}): () => void {
-  const read =
-    opts.read ?? (() => readSandboxMemory({ taskLimitMiB: () => ecsTaskLimitMiB() }));
+  const read = opts.read ?? (() => readSandboxMemory());
   const now = opts.now ?? Date.now;
   const reportEveryMs = opts.reportEveryMs ?? REPORT_EVERY_MS;
   let lastReport = -Infinity;
   let highestSample = 0;
   let oomKills: number | null = null;
   let high = false;
-  let limitMiB: number | null | undefined;
 
   const sample = async () => {
     const mem = await read().catch(() => null);
     if (!mem) return;
-    // The metadata limit doesn't change: ask once.
-    if (mem.limitMiB !== null) limitMiB = mem.limitMiB;
-    const limit = limitMiB ?? null;
+    const limit = mem.limitMiB;
     highestSample = Math.max(highestSample, mem.currentMiB);
     const peakMiB = Math.max(mem.peakMiB ?? 0, highestSample);
     const newKills =

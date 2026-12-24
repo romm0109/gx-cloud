@@ -27,7 +27,7 @@ Decided in `docs/grill/runs.md`, specified in `docs/prd/run-redesign.md`. This p
 | `signing_in` | Waiting for sign-in | A subscription run waits for you to sign in. |
 | `setting_up` | Setting up | Install, build, lint, test and the baseline. |
 | `planning` | Planning | The planner makes tasks, test cases and slices. |
-| `waiting_for_you` | Waiting for you | A question or the plan approval is open and nothing can go on without it. The answer takes the run back to the step that asked (`planning` or `running`). The sandboxes are paused (on Fargate the main sandbox keeps running, see below) and compute doesn't count. |
+| `waiting_for_you` | Waiting for you | A question or the plan approval is open and nothing can go on without it. The answer takes the run back to the step that asked (`planning` or `running`). The sandboxes are paused (on OpenShift the main sandbox keeps running, see below) and compute doesn't count. |
 | `running` | Running | Slices are building (and their demos and PRs are made as they pass). |
 | `recovering` | Recovering | The main sandbox was lost; a new one restores the last checkpoint. |
 | `opening_prs` | Opening PRs | Nothing is left to build; the last publishes are being done. |
@@ -128,7 +128,7 @@ Each destroyed sandbox records why in `sandboxes.destroy_reason` (`DESTROY_REASO
 
 ### Waiting without pause (cold pause)
 
-Fargate can't pause a sandbox (`capabilities.pause` `none`, `apps/server/src/modules/sandboxes/pause-jobs.ts`). There:
+OpenShift can't pause a sandbox (`capabilities.pause` `none`, `apps/server/src/modules/sandboxes/pause-jobs.ts`). There:
 
 - The main sandbox of every run, Claude subscription or API key, keeps running while the run waits on you: not paused, not destroyed. Compute still doesn't count, and your answer reaches that same sandbox.
 - Only slice and demo sandboxes, paused while the login relay is down, are cold-paused: a slice saves its pause checkpoint, then the row is marked `destroyed` with `destroy_reason` `cold_pause` and the sandbox is destroyed.
@@ -161,13 +161,13 @@ A Claude subscription run builds in slice and demo sandboxes like an API-key run
 1. After sign-in, the main sandbox opens a WebSocket tunnel to the egress gateway: `GET /relay/v1/tunnel`, with its run token (`apps/runner/src/relay/tunnel.ts`). It reconnects with backoff (1, 2, 4 … 30 s) when it drops. Only the main sandbox of a Claude subscription run may open it; any other sandbox gets `403 relay_not_allowed`. A new tunnel replaces the old one.
 2. Slice and demo sandboxes have `ANTHROPIC_BASE_URL=<gateway>/anthropic` and their own agent token as a placeholder `ANTHROPIC_AUTH_TOKEN`. They hold no login. The tunnel itself takes only the main sandbox's run token: an agent token gets `403 run_token_required`.
 3. The gateway sends each `/anthropic/*` call down the run's tunnel as one framed request, without the auth headers, cookies or hop-by-hop headers (`apps/server/src/egress/relay.ts`).
-4. The main sandbox reads the login from Claude Code's own credentials file, adds it, calls Anthropic and streams the answer back. That is why the main sandbox of a subscription run is never cold-paused: it keeps running while the run waits, even on Fargate.
+4. The main sandbox reads the login from Claude Code's own credentials file, adds it, calls Anthropic and streams the answer back. That is why the main sandbox of a subscription run is never cold-paused: it keeps running while the run waits, even on OpenShift.
 
 The login never leaves the main sandbox: it isn't in events, logs, checkpoints, the gateway or the database. The gateway logs only the run id, sandbox id, method, path and status of a relayed call, never its headers or body.
 
 With no tunnel open, the gateway answers `503 relay_unavailable`. The agents treat it as an `ours` error and retry the call.
 
-The watchdog sends one test call through the tunnel per minute, while the run is `running`, `waiting_for_you` or `opening_prs` and has a live slice or demo sandbox. A failure is counted in `runs.relay_failures`; an answer resets it. Two failures in a row mean the main sandbox is lost (`relay_down`): the slice sandboxes are paused (cold-paused on Fargate), a new main sandbox is created, and the run goes `recovering → signing_in` with the notification "Sign in again to continue your run". The slices resume once the new tunnel is open. The usual 30-minute sign-in deadline applies.
+The watchdog sends one test call through the tunnel per minute, while the run is `running`, `waiting_for_you` or `opening_prs` and has a live slice or demo sandbox. A failure is counted in `runs.relay_failures`; an answer resets it. Two failures in a row mean the main sandbox is lost (`relay_down`): the slice sandboxes are paused (cold-paused on OpenShift), a new main sandbox is created, and the run goes `recovering → signing_in` with the notification "Sign in again to continue your run". The slices resume once the new tunnel is open. The usual 30-minute sign-in deadline applies.
 
 ## Reviewers
 

@@ -1,5 +1,5 @@
-# The gx Cloud server (the monolith: roles api, worker and egress). Production runs it on AWS ECS
-# Fargate (deploy/aws, docs/deployment.md); the legacy Fly.io setup (deploy/fly) builds it too.
+# The gx Cloud server (the monolith: roles api, worker and egress). It runs on
+# OpenShift (deploy/openshift, docs/deployment.md); the legacy Fly.io setup (deploy/fly) builds it too.
 # Build from the repo root:  docker build -f apps/server/Dockerfile .
 
 # ---- build: install the workspace, build the server and its packages, deploy to /out ----
@@ -57,16 +57,10 @@ RUN apt-get update \
 RUN groupadd --system --gid 10001 gx \
  && useradd --system --uid 10001 --gid gx --create-home --home-dir /home/gx gx
 
-# The Amazon RDS CA bundle (every region), so TLS to RDS verifies the server certificate
-# (DATABASE_URL `sslmode=verify-full`, deploy/aws/README.md). Node trusts it on top of its own CAs;
-# connections to other databases are unaffected.
-ADD https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /etc/ssl/certs/rds-global-bundle.pem
-RUN chmod 644 /etc/ssl/certs/rds-global-bundle.pem
-ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/rds-global-bundle.pem
-
 WORKDIR /app
 COPY --from=build /out /app
 # Local scratch space (console email outbox, fs store): the only place the server writes.
+# On OpenShift it is a volume, and the pod runs as a random UID instead of gx.
 RUN mkdir -p /app/.data && chown gx:gx /app/.data
 
 ENV NODE_ENV=production

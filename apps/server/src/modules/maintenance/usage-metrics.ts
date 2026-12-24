@@ -10,12 +10,10 @@ import type { JobHandler } from '../../worker/jobs.js';
 
 /**
  * `report_usage_metrics` (every 5 minutes): counts users, runs and sandboxes in the database and
- * logs them as one JSON line. On AWS the line goes to CloudWatch Logs, where the metric filters
- * of `deploy/aws/modules/monitoring` turn each field into a `gx/<env>` metric for the dashboard.
- * `USAGE_METRIC_FIELDS` lists the fields; `test/deploy-aws.spec.ts` checks each has a filter.
+ * logs them as one JSON line, for whatever reads the server's logs.
  */
 
-/** The `metric` field of the log line: the metric filters match on it. */
+/** The `metric` field of the log line: log queries match on it. */
 export const USAGE_METRIC_EVENT = 'gx_usage';
 
 export interface UsageMetrics {
@@ -37,7 +35,7 @@ export interface UsageMetrics {
   runningSandboxes: number;
 }
 
-/** Every field of `UsageMetrics`: each has a metric filter in `deploy/aws/modules/monitoring`. */
+/** Every field of `UsageMetrics`. */
 export const USAGE_METRIC_FIELDS = [
   'totalUsers',
   'verifiedUsers',

@@ -116,7 +116,7 @@ Every task's validation commands are `pnpm typecheck` and the tests of the proje
 - `egress`: `startEgress(deps)` from `egress/start.ts`;
 - `all`: all three in one process.
 
-On `SIGTERM` (or `SIGINT`) the server shuts down fast, well within ECS's 60 s `stopTimeout`: it first ends every open SSE stream (`lib/sse.ts`) and runner long poll, so `app.close()` doesn't wait on them, then stops the roles in reverse order and logs each one, then closes the database. Clients reconnect to the next process: the dashboard reopens its stream, the runner retries its poll.
+On `SIGTERM` (or `SIGINT`) the server shuts down fast, well within its pod's 60 s `terminationGracePeriodSeconds`: it first ends every open SSE stream (`lib/sse.ts`) and runner long poll, so `app.close()` doesn't wait on them, then stops the roles in reverse order and logs each one, then closes the database. Clients reconnect to the next process: the dashboard reopens its stream, the runner retries its poll.
 
 ### 5.2 Deps
 
@@ -164,24 +164,24 @@ export interface Deps {
 | `GITHUB_API_URL` | `https://api.github.com` | REST API (the fake overrides it) |
 | `GITHUB_WEB_URL` | `https://github.com` | OAuth pages and git over HTTPS (the fake overrides it) |
 | `ANTHROPIC_API_URL` | `https://api.anthropic.com` | Key checks and the gateway's upstream |
-| `SANDBOX_PROVIDER` | `local` | `local`, `docker` or `ecs` (section 9.2) |
+| `SANDBOX_PROVIDER` | `local` | `local`, `docker` or `openshift` (section 9.2) |
 | `SANDBOX_CPU`, `SANDBOX_MEMORY_MB`, `SANDBOX_DISK_GB` | `2048`, `4096`, `20` | Main and demo sandboxes' fixed size, and every sandbox's disk (`SandboxSpec.resources`) |
 | `SLICE_SANDBOX_CPU`, `SLICE_SANDBOX_MEMORY_MB` | `4096`, `16384` | Slice sandboxes' CPU and memory |
 | `ALLOW_UNSAFE_SANDBOXES` | `false` | Production starts with a provider that lacks a required capability, with a warning (section 9.2) |
-| `LOCAL_SANDBOX_PAUSE` | `freeze` | `none` makes the local provider unable to pause, as Fargate (dev and tests only; refused in production) |
+| `LOCAL_SANDBOX_PAUSE` | `freeze` | `none` makes the local provider unable to pause, as OpenShift pods (dev and tests only; refused in production) |
 | `MAX_SANDBOXES` | `20` (`0` under `pnpm dev`) | The global sandbox cap; `0` is no cap (section 8.1) |
 | `SANDBOX_NEW_RUN_HEADROOM` | `2` | A new run is admitted only while more slots than this are free |
 | `SANDBOX_ROOT` | `.data/sandboxes` | Local provider's working folders |
 | `DOCKER_IMAGE` | `gx-runner:dev` | Docker provider's runner image, built with `pnpm sandbox:image` |
 | `DOCKER_HOST_ALIAS` | `host.docker.internal` | How a docker sandbox reaches the host; `localhost` URLs in its env are rewritten to it |
 | `DOCKER_HOST` | | A remote Docker daemon (the legacy Fly setup); required with `NODE_ENV=production` and `SANDBOX_PROVIDER=docker` |
-| `ECS_CLUSTER`, `ECS_SANDBOX_TASK_DEFINITION`, `ECS_SANDBOX_SUBNETS`, `ECS_SANDBOX_SECURITY_GROUPS`, `AWS_REGION` | | The `ecs` provider: cluster, sandbox task definition family, private subnets and security groups (comma-separated), region. All required with `SANDBOX_PROVIDER=ecs`; set by Terraform |
-| `TRUST_PROXY` | unset | Where the client address for rate limits comes from: unset (the TCP peer), `aws-alb` (the right-most `X-Forwarded-For` entry) or `fly` (`Fly-Client-IP`, legacy) |
+| `OPENSHIFT_SANDBOX_IMAGE`, `OPENSHIFT_SANDBOX_NAMESPACE`, `OPENSHIFT_SANDBOX_SERVICE_ACCOUNT`, `OPENSHIFT_SANDBOX_RUNTIME_CLASS` | namespace `gx-sandboxes`, service account `gx-sandbox` | The `openshift` provider: the runner image (required), where the pods run, as whom, and their runtime class (`kata`: a VM per pod) |
+| `TRUST_PROXY` | unset | Where the client address for rate limits comes from: unset (the TCP peer), `openshift` (the right-most `X-Forwarded-For` entry) or `fly` (`Fly-Client-IP`, legacy) |
 | `OBJECT_STORE` | `fs` | `fs` or `s3` |
 | `STORAGE_DIR` | `.data/storage` | `fs` store |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `S3_REGION` `auto` | `s3` store. On AWS only `S3_BUCKET` and `S3_REGION`: the regional endpoint and the task role's credentials. With Cloudflare R2 (legacy): the endpoint, `auto` and an R2 token's keys |
-| `EGRESS_PUBLIC_URL` | `http://localhost:8080` | Base URL of the gateway's HTTP side, as sandboxes reach it (on AWS `http://gateway.<env>.gx.internal:8080`) |
-| `EGRESS_PROXY_PUBLIC_URL` | `http://localhost:8081` | The `CONNECT` proxy as sandboxes reach it (on AWS `http://gateway.<env>.gx.internal:8081`) |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `S3_REGION` `auto` | `s3` store. AWS S3: `S3_BUCKET` and `S3_REGION`, with keys or the default credential chain. Cloudflare R2 and others: also the endpoint and keys |
+| `EGRESS_PUBLIC_URL` | `http://localhost:8080` | Base URL of the gateway's HTTP side, as sandboxes reach it (on OpenShift `http://gx-gateway.gx.svc:8080`) |
+| `EGRESS_PROXY_PUBLIC_URL` | `http://localhost:8081` | The `CONNECT` proxy as sandboxes reach it (on OpenShift `http://gx-gateway.gx.svc:8081`) |
 | `EGRESS_PORT` | `8080` | Gateway HTTP: `/anthropic/*` and `/git/*` |
 | `EGRESS_PROXY_PORT` | `8081` | Gateway HTTPS `CONNECT` proxy |
 | `EGRESS_ALLOW_PRIVATE` | `false` | Lets the gateway's `CONNECT` proxy reach private addresses (tests only) |
@@ -286,7 +286,7 @@ All are in `docs/data_models.md`:
 | --- | --- |
 | `sandboxes.last_event_seq` (`bigint`, default 0) | The runner numbers its event batches per generation. A batch with `seq <= last_event_seq` was already applied and is acknowledged without being applied again. |
 | Table `runner_commands`: `id uuid`, `run_id → runs cascade`, `type text`, `payload jsonb`, `created_at`, `acked_at nullable`. Index on `(run_id) where acked_at is null`. | Commands from the server to the runner: answers, approval results, stop, cancel, prepare to pause. The runner long-polls the unacknowledged ones. The sign-in code is the one command that is never stored (section 10). |
-| `sandboxes.log_ref` (`text`, nullable) | Where the sandbox's runner log is kept: a file path (`docker`) or a CloudWatch stream `sandbox/runner/<task id>` (`ecs`). From the provider's `create`. |
+| `sandboxes.log_ref` (`text`, nullable) | Where the sandbox's runner log is kept: a file path on the server (`docker`, `openshift`). From the provider's `create`. |
 | `sandboxes.runner_version` (`text`, nullable) | The runner's version from its `hello`. Running sandboxes keep their image after a runner deploy, so this shows which ones still run an old runner. Null for a runner that doesn't send it. |
 | Table `sandbox_requests`: `id`, `run_id → runs cascade`, `job`, `slice_id → slices cascade`, `generation`, `priority` (0, 1, 2), `payload jsonb`, `job_key`, `requested_at`, `granted_at`, `cancelled_at`, `alerted_at`. Index on `(priority, requested_at)` where pending. | The global sandbox cap's queue (section 8.1). |
 
@@ -362,7 +362,7 @@ export interface Jobs {
 
 ### 8.2 Cold pause
 
-`modules/sandboxes/pause-jobs.ts`. On a provider with `capabilities.pause === 'none'` (Fargate), `pause_sandbox` and `resume_sandbox` never call `pause` or `resume`:
+`modules/sandboxes/pause-jobs.ts`. On a provider with `capabilities.pause === 'none'` (`openshift`), `pause_sandbox` and `resume_sandbox` never call `pause` or `resume`:
 
 - The main sandbox of every run (subscription or API key) stays running while the run waits on the user: `pause_sandbox` only logs it. Compute stopped with the wait all the same, and `resume_sandbox` only starts counting again once the answer is in; the answer reaches the same sandbox.
 - Slice and demo sandboxes paused while the login relay is down (a slice after its pause checkpoint) are cold-paused: under the run's locks the row is marked `destroyed` / `cold_pause`, then the sandbox is destroyed at the provider outside them.
@@ -428,13 +428,13 @@ export interface SandboxProvider {
 - `capabilities` is the provider contract. `SANDBOX_CAPABILITIES` holds each provider's values by name, so `loadConfig` can check them before building a provider: with `NODE_ENV=production`, `missingProductionCapabilities` must be empty (`isolation` `vm`, `enforcesEgress`, `enforcesLifetime`) unless `ALLOW_UNSAFE_SANDBOXES=true`, which starts with a warning. The values per provider are in `docs/deployment.md`.
 - `pause` and `resume` throw `PauseNotSupported` on a provider whose `pause` is `none`. The jobs check `capabilities.pause` first and cold-pause instead (section 8.2).
 - `logRef` is where the runner's log is kept; it is stored in `sandboxes.log_ref`.
-- `lifetimeCommand(spec)` (`runner-env.ts`) wraps the runner in `timeout --signal=TERM --kill-after=60 <maxLifetimeSeconds>`: the second lock of the 48 h lifetime, next to the watchdog's `lifetime` part. `docker` and `ecs` use it.
+- `lifetimeCommand(spec)` (`runner-env.ts`) wraps the runner in `timeout --signal=TERM --kill-after=60 <maxLifetimeSeconds>`: the second lock of the 48 h lifetime, next to the watchdog's `lifetime` part. `docker` and `openshift` use it.
 
 Providers:
 
-- `LocalSandboxProvider` (`local`): creates `SANDBOX_ROOT/<runId>-g<generation>/` with `meta.json`, and spawns `node --import tsx apps/runner/src/main.ts` with the spec's env plus `GX_WORKDIR`. Pause and resume are `SIGSTOP` and `SIGCONT`. `LOCAL_SANDBOX_PAUSE=none` makes it unable to pause, as Fargate, to try cold pause locally. It enforces neither `allowOut` nor the lifetime; the runner still gets `HTTPS_PROXY`.
+- `LocalSandboxProvider` (`local`): creates `SANDBOX_ROOT/<runId>-g<generation>/` with `meta.json`, and spawns `node --import tsx apps/runner/src/main.ts` with the spec's env plus `GX_WORKDIR`. Pause and resume are `SIGSTOP` and `SIGCONT`. `LOCAL_SANDBOX_PAUSE=none` makes it unable to pause, as an OpenShift pod, to try cold pause locally. It enforces neither `allowOut` nor the lifetime; the runner still gets `HTTPS_PROXY`.
 - `DockerSandboxProvider` (`docker`): each sandbox is a container from `DOCKER_IMAGE` (built from `apps/runner/docker/runner.Dockerfile`), on the local daemon or `DOCKER_HOST`. Pause and resume are `docker pause` and `docker unpause`. The runner runs under `lifetimeCommand`, so it enforces the lifetime, but not `allowOut`. Used in development for real runs and by the e2e suite. Its `logRef` is the file its log is kept in after destroy.
-- `EcsSandboxProvider` (`ecs`, `ecs.ts`): production. `create` calls RunTask on `ECS_CLUSTER` with the `ECS_SANDBOX_TASK_DEFINITION` family (its newest revision), launch type Fargate, the private `ECS_SANDBOX_SUBNETS` and `ECS_SANDBOX_SECURITY_GROUPS`, no public IP. It overrides the task's CPU, memory, ephemeral storage (only above 20 GiB), and the `runner` container's environment and command (`sh -c "exec <lifetimeCommand>"`). ECS caps the overrides at 8 KiB of JSON (`OVERRIDES_MAX_BYTES`); a larger spec fails before the call. The task is tagged `gx_run_id`, `gx_generation`, `gx_job` and `gx_slice`, and `startedBy` is `gx-<runId>[-<job>-<slot>]-g<gen>` (cut and hashed past 128 characters), which `findByTags` lists by. States: `PROVISIONING`, `PENDING`, `ACTIVATING` and `RUNNING` are `running`, any other is `stopped`, an unknown or foreign ARN is `missing`. `destroy` is StopTask. `providerId` is the task ARN; `logRef` the CloudWatch stream `sandbox/runner/<task id>`. Fargate can't pause: `pause` is `none`.
+- `OpenShiftSandboxProvider` (`openshift`, `openshift.ts`): hosted. `create` posts one pod to `OPENSHIFT_SANDBOX_NAMESPACE` through the cluster's API (`kube-api.ts`, as the server's service account): the spec's size as requests and limits, the runner under `sh -c "exec <lifetimeCommand>"`, UID 1000, no capabilities, no token, never restarted, and `activeDeadlineSeconds` a little past the lifetime. Its labels are `gx_run_id`, `gx_generation`, `gx_job` and `gx_slice`; its name is `gx-<runId>[-<job>-<slot>]-g<gen>` (cut and hashed past 63 characters), which `findByTags` reads. Phases `Succeeded` and `Failed` are `stopped`, any other is `running`, an unknown pod or a foreign id is `missing`. `destroy` saves the pod's log to `SANDBOX_ROOT/<pod>.log`, then deletes it. `providerId` is `pod/<namespace>/<name>`. `allowOut` is enforced by the project's network policies (`deploy/openshift/setup`), not by the provider. `isolation` is `vm` only with a Kata runtime class. A pod can't pause: `pause` is `none`.
 - `MemorySandboxProvider` (tests).
 
 ### 9.3 `ObjectStore` (`providers/store`)
@@ -450,7 +450,7 @@ export interface ObjectStore {
 }
 ```
 
-Keys: `runs/<runId>/checkpoint.tar.gz`, `runs/<runId>/bundles/<runRepoId>.bundle`, `runs/<runId>/transcripts/<taskId>.jsonl`, and the demo's `runs/<runId>/demo/video-<index>.mp4`, `runs/<runId>/demo/demo.gif` and `runs/<runId>/demo/manifest.json`. `FsObjectStore` signs URLs with HMAC (using `JWT_SECRET`) and serves them at `/storage/<key>?exp=…&sig=…`. `S3ObjectStore` works with S3 (on AWS: the regional endpoint and the default credential chain, i.e. the task role) and with R2 (endpoint and keys).
+Keys: `runs/<runId>/checkpoint.tar.gz`, `runs/<runId>/bundles/<runRepoId>.bundle`, `runs/<runId>/transcripts/<taskId>.jsonl`, and the demo's `runs/<runId>/demo/video-<index>.mp4`, `runs/<runId>/demo/demo.gif` and `runs/<runId>/demo/manifest.json`. `FsObjectStore` signs URLs with HMAC (using `JWT_SECRET`) and serves them at `/storage/<key>?exp=…&sig=…`. `S3ObjectStore` works with AWS S3 (the regional endpoint) and with S3-compatible stores such as R2 (endpoint and keys).
 
 ### 9.4 Others
 
