@@ -1,3 +1,4 @@
+import { gitHostText } from '@graph-execution-cloud/contracts';
 // Shared notification rendering for the bell dropdown and the notifications page (brief §6.6).
 import { useMemo } from 'react';
 import { Link } from 'react-router';
@@ -24,11 +25,15 @@ export const KIND: Record<
     needsYou: true,
   },
   reminder: { label: 'Reminder', icon: 'clock', tone: 'need', needsYou: true },
-  compute_80: { label: "80% of today's hours used", icon: 'gauge', tone: 'warn' },
+  compute_80: {
+    label: "80% of today's hours used",
+    icon: 'gauge',
+    tone: 'warn',
+  },
   pr_ready: { label: 'PR ready', icon: 'pr', tone: 'ok' },
   demo_skipped: { label: 'No demo', icon: 'check', tone: 'warn' },
   github_needed: {
-    label: 'Reconnect GitHub',
+    label: gitHostText('Reconnect GitHub'),
     icon: 'lock',
     tone: 'need',
     needsYou: true,

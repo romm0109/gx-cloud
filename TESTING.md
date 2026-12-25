@@ -83,21 +83,6 @@ The fake has three dev-only routes that cause GitHub trouble: `/_gx/revoke-token
 
 The OAuth App's callback URL is `${PUBLIC_API_URL}/api/v1/github/callback`. In dev that's the dashboard's `/api`, which Vite proxies to the server. With `GITHUB_MODE=real`, register exactly that URL as the OAuth App's **Authorization callback URL** on GitHub. You must be logged in to gx Cloud when GitHub redirects back; a failed connection comes back as `?github_error=denied|already_linked|expired|github_unavailable` on Settings › GitHub.
 
-### The free trial and working hours
-
-Every account starts with no hours. Connecting GitHub grants a one-time trial of `TRIAL_HOURS` (default 10), once per GitHub account id.
-
-1. Sign up. With `SIGNUP_APPROVAL_EMAIL` set, the account waits for approval first (the approval link is in `.data/outbox.jsonl`); without it, go straight to the next step.
-2. Connect GitHub (fake, signs in as `octo-dev`). The dashboard comes back with `?github_trial=granted` and shows "You have 10 free working hours." once; the URL is cleaned.
-3. Disconnect GitHub in Settings, sign up a second account and connect GitHub again. It is the same GitHub id (1001), so the trial is not granted again: you see "This GitHub account already used its free trial. Need more hours? Email graphexecution@gmail.com." (`?github_trial=already_claimed`). Another gx account can't hold the same GitHub connection at once, so disconnect it on the first account before step 3, or the connection fails with `already_linked`.
-
-The balance is in `GET /api/v1/usage/balance` (`grantedMs`, `usedMs`, `leftMs`), which the Usage page and `whoami` show. To add or remove hours by hand: `pnpm --filter @graph-execution-cloud/server grant-hours -- --email <email> --hours 5 --reason "..."` (a negative number removes hours).
-
-**Out of hours.** Start the server with a small trial, for example `TRIAL_HOURS=0.01 pnpm dev` (36 seconds), and start a run that takes longer (`<!-- gx-fake: {"tasks": 3, "slowTask": {"seq": 2, "ms": 300000}} -->`; move the clock with `/_gx/clock/advance`, see [The clock](#the-clock)).
-
-- You should see: the run ends Cancelled with "You ran out of working hours, so the run saved its work and stopped…", a `no_balance` notification, and a `low_balance` one before it. Its work is kept.
-- It can't be resumed while the balance is 0 (**Resume run** answers that you are out of hours). Once the account has hours again, **Resume run** works for 30 days after the stop. Move the clock 30 days and 1 minute and the run is no longer resumable.
-
 ### Anthropic keys
 
 The fake Anthropic API accepts any key that starts with **`sk-ant-valid`**, for example `sk-ant-valid-dev-0000000000000000` (Settings checks the format first: `sk-ant-` and at least 16 more characters, so `sk-ant-valid-dev` alone is refused). Every other key is rejected as invalid.
@@ -195,13 +180,7 @@ rm -rf .data
 
 ## Operator tools
 
-Two scripts for the owner, no admin UI. Both read the same config as the server (`DATABASE_URL`, `SANDBOX_HOUR_USD`).
-
-**grant-hours.** `pnpm --filter @graph-execution-cloud/server grant-hours -- --email a@b.c --hours 5 --reason "asked by email"`.
-
-- Add: prints `Added 5 h to a@b.c. Balance: 5 h left.`, then one line per `out_of_hours` run that can still be resumed (`run_… {title} · resumable until {ISO}`). If the balance is above 0 and there is such a run, the user gets an `hours_added` notification for the newest one, linking to it.
-- Remove: a negative number (`--hours -2`) prints `Removed 2 h from a@b.c. …` and sends nothing.
-- Unknown email: prints `No user with the email x@y.z.` and exits with code 1.
+One script for the owner, no admin UI. It reads the same config as the server (`DATABASE_URL`, `SANDBOX_HOUR_USD`).
 
 **cost-report.** `pnpm --filter @graph-execution-cloud/server cost-report -- --days 7` prints one row per UTC day (runs, counted hours, sandbox hours, ratio, cost at `SANDBOX_HOUR_USD`) and a `total` row. `-- --run run_…` lists that run's sandboxes (job, slice, created, destroyed or `live`, hours) with its counted and sandbox totals.
 
@@ -312,13 +291,7 @@ It answers `200 {"ok":true}` (`404` for an unknown run). It destroys every sandb
 
 ### A sandbox past its 48 h lifetime
 
-A clock moved by two days counts as two days of work for a run that is working: a run on a small hour balance can run out of hours in the same round and stop (Cancelled, "Out of working hours"). Put the account on the `internal` plan first:
-
-```bash
-curl -X POST localhost:3000/_gx/plan -H 'content-type: application/json' -d '{"email": "<your email>", "plan": "internal"}'
-```
-
-Then start an API-key run with `<!-- gx-fake: {"tasks": 2, "slowTask": {"seq": 2, "ms": 300000}} -->`, and after task 1 is merged move the clock 48 h and 1 minute and run the watchdog:
+Start an API-key run with `<!-- gx-fake: {"tasks": 2, "slowTask": {"seq": 2, "ms": 300000}} -->`, and after task 1 is merged move the clock 48 h and 1 minute and run the watchdog:
 
 ```bash
 curl -X POST localhost:3000/_gx/clock/advance -H 'content-type: application/json' -d '{"ms": 172860000}'
@@ -326,7 +299,7 @@ curl -X POST localhost:3000/_gx/watchdog
 ```
 
 - You should see: the live sandbox's row (the slice's: an API-key run's main sandbox ended after planning) is `destroyed` with `destroy_reason = 'lifetime'`, the server log has one `sandbox destroyed` line with `"reason":"lifetime"` and one `ops_alert` with `"check":"lifetime"`, the next generation restores the checkpoint (task 1 stays merged) and the run ends Done.
-- A run waiting on the user doesn't count hours, so it needs no plan change: with `{"clarify": true, "tasks": 1}`, wait for the question, move the clock and run the watchdog, then answer. The main sandbox is replaced the same way (`recovery_count` 1) and the run ends Done.
+- A run waiting on the user can do the same: with `{"clarify": true, "tasks": 1}`, wait for the question, move the clock and run the watchdog, then answer. The main sandbox is replaced the same way (`recovery_count` 1) and the run ends Done.
 
 ### Waiting without pause (OpenShift)
 

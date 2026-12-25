@@ -380,7 +380,7 @@ describe('storage ranges', () => {
 });
 
 describe('database', () => {
-  it('allows several active runs per user (the plan limits them, PRD 7.1)', async () => {
+  it('allows several active runs per user', async () => {
     const [user] = await deps.db
       .insert(users)
       .values({ email: 'One@Example.com', passwordHash: 'x' })

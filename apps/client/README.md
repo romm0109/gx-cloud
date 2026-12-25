@@ -35,7 +35,7 @@ The full list is `src/router.tsx`.
 | `/runs/:runId/tasks/:seq` | Full-screen task view on a phone |
 | `/runs/:runId/questions/:questionId` | Question form (`?state=sent\|followup\|answered\|expired` previews the sample questions) |
 | `/notifications` (+ bell dropdown in the app bar) | Notifications |
-| `/usage` | Hour balance and usage |
+| `/usage` | Active runs and working time by day |
 | `/settings`, `/settings/repos/:owner/:repo` | Settings, repo detail |
 | `/dev/emails` | Email template previews (local development only) |
 

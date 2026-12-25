@@ -8,9 +8,8 @@ Nx remembers the result of every typecheck and test run and replays it when noth
 
 ## Which page the owner means
 
-- "The onboarding page", "the first page" or "the home page" is the public landing page at `/` (`apps/client/src/pages/landing/`, router entry `HomePage`). Its intro scene, with the terminal that glitches and cracks open, is `landing/scenes/Opener.tsx` and `Scenes.css`.
-- It is not the post-login setup checklist at `/onboarding` (`apps/client/src/pages/Onboarding.tsx`). Change that page only when the owner names `/onboarding`, the setup steps or the checklist.
-- If a request could mean either, ask before you edit.
+- `/` has no page of its own: it sends a visitor to `/login`, and a logged-in user to `/onboarding` or `/runs`.
+- "The onboarding page" is the setup checklist at `/onboarding` (`apps/client/src/pages/Onboarding.tsx`).
 
 ## Tests
 

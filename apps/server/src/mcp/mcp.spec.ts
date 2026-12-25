@@ -14,8 +14,6 @@ import {
   type TestDeps,
 } from '../../test/helpers.js';
 import { seedRun } from '../../test/runs.js';
-import { seedGrant, seedHours } from '../../test/usage.js';
-import { addGrant } from '../modules/usage/balance.js';
 import { getRunStatusForAgent } from '../modules/runs/service.js';
 import { buildApp } from '../app.js';
 import { AppError } from '../lib/errors.js';
@@ -39,7 +37,6 @@ afterAll(async () => {
 beforeEach(() => deps.clock.set(TEST_START_TIME));
 
 const DAY = 24 * 3600 * 1000;
-const HOUR = 3600 * 1000;
 const lastUsed = async (keyId: string) => {
   const [row] = await deps.db
     .select()
@@ -49,21 +46,6 @@ const lastUsed = async (keyId: string) => {
 };
 
 describe('POST /mcp', () => {
-  it('whoami says the trial hours and that they are a free trial', async () => {
-    const { cookie, userId } = await signUpAndLogIn(app, deps, { grantHours: 0 });
-    const { key } = await createApiKey(app, cookie);
-    await deps.db.transaction((tx) =>
-      addGrant(tx, userId, { kind: 'trial', ms: 10 * HOUR }, deps.clock.now()),
-    );
-    const res = await mcpCall(app, key, 'whoami', {});
-    expect(res.result.structuredContent).toMatchObject({
-      plan: 'free',
-      planSummary: '10 h of working time left · 3 runs at once (free trial)',
-      hours: { leftMs: 10 * HOUR, grantedMs: 10 * HOUR, usedMs: 0 },
-    });
-    expect(res.result.structuredContent).not.toHaveProperty('hoursToday');
-  });
-
   it('refuses a NUL character anywhere in the arguments as a tool error', async () => {
     const { cookie } = await signUpAndLogIn(app, deps);
     const { key } = await createApiKey(app, cookie);
@@ -78,40 +60,6 @@ describe('POST /mcp', () => {
     });
   });
 
-  it('whoami with no GitHub and no hours says to connect GitHub', async () => {
-    const { cookie } = await signUpAndLogIn(app, deps, { grantHours: 0 });
-    const { key } = await createApiKey(app, cookie);
-    const res = await mcpCall(app, key, 'whoami', {});
-    expect(res.result.structuredContent).toMatchObject({
-      planSummary: 'Connect GitHub to get 10 free working hours · 3 runs at once',
-      hours: { leftMs: 0, grantedMs: 0, usedMs: 0 },
-    });
-  });
-
-  it('whoami with admin-only grants has no free-trial note', async () => {
-    const { cookie, userId } = await signUpAndLogIn(app, deps, { grantHours: 0 });
-    const { key } = await createApiKey(app, cookie);
-    await deps.db.transaction((tx) =>
-      addGrant(tx, userId, { kind: 'admin', ms: 5 * HOUR, reason: 'Pilot' }, deps.clock.now()),
-    );
-    const res = await mcpCall(app, key, 'whoami', {});
-    expect(res.result.structuredContent).toMatchObject({
-      planSummary: '5 h of working time left · 3 runs at once',
-      hours: { leftMs: 5 * HOUR },
-    });
-  });
-
-  it('whoami never shows the Internal plan\'s hours in its summary', async () => {
-    const { cookie, userId } = await signUpAndLogIn(app, deps);
-    const { key } = await createApiKey(app, cookie);
-    await deps.db.update(users).set({ plan: 'internal' }).where(eq(users.id, userId));
-    const res = await mcpCall(app, key, 'whoami', {});
-    expect(res.result.structuredContent).toMatchObject({
-      planSummary: 'Internal · 5 runs at once',
-      hours: null,
-    });
-  });
-
   it('whoami returns the account and updates last_used_at at most once a minute', async () => {
     const { cookie, userId, email } = await signUpAndLogIn(app, deps);
     const { key, apiKey } = await createApiKey(app, cookie);
@@ -123,16 +71,6 @@ describe('POST /mcp', () => {
       userId: toApiId('usr', userId),
       email,
       emailVerified: true,
-      plan: 'free',
-      planLabel: 'Free',
-      planSummary: '1000 h of working time left · 3 runs at once',
-      limits: {
-        activeRuns: 3,
-        reposPerRun: 7,
-        agentsAtOnce: 3,
-        answerWindowMinutes: 180,
-      },
-      hours: { leftMs: 1000 * HOUR, grantedMs: 1000 * HOUR, usedMs: 0 },
       defaultProvider: 'claude',
       providers: { claude: { hasKey: false }, codex: { hasKey: false } },
     });
@@ -202,7 +140,7 @@ describe('POST /mcp', () => {
       (t: { name: string }) => t.name === 'whoami',
     );
     expect(whoami.description).toBe(
-      'Check that gx Cloud is connected and see which account this API key belongs to, its plan and the plan’s limits.',
+      'Check that gx Cloud is connected and see which account this API key belongs to.',
     );
     expect(whoami.inputSchema.type).toBe('object');
     const status = res.result.tools.find(
@@ -228,69 +166,16 @@ describe('POST /mcp', () => {
     expect(start.inputSchema.properties).toHaveProperty('prSize');
   });
 
-  it('lists start_run with acceptLowHours and tells the agent to ask the user on low_hours', async () => {
-    const { cookie } = await signUpAndLogIn(app, deps);
-    const { key } = await createApiKey(app, cookie);
-    const res = await mcpListTools(app, key);
-    const start = res.result.tools.find(
-      (t: { name: string }) => t.name === 'start_run',
-    );
-    expect(start.inputSchema.properties.acceptLowHours).toMatchObject({
-      type: 'boolean',
-    });
-    expect(start.description).toContain(
-      'With under 1 hour of working time left it fails with `low_hours`',
-    );
-    expect(start.description).toContain('`acceptLowHours: true`');
-  });
-
-  it('lists resume_run with acceptLowHours and the start limits it can fail with', async () => {
+  it('lists resume_run with only a run id, and no limits to fail with', async () => {
     const { cookie } = await signUpAndLogIn(app, deps);
     const { key } = await createApiKey(app, cookie);
     const res = await mcpListTools(app, key);
     const resume = res.result.tools.find(
       (t: { name: string }) => t.name === 'resume_run',
     );
-    expect(resume.inputSchema.properties.acceptLowHours).toMatchObject({
-      type: 'boolean',
-    });
     expect(resume.inputSchema.required).toEqual(['runId']);
-    expect(resume.description).toContain('`active_run_limit`');
-    expect(resume.description).toContain('`no_hours`');
-    expect(resume.description).toContain(
-      'call resume_run again with `acceptLowHours: true`',
-    );
-  });
-
-  it('whoami reports the hour balance, not a daily budget', async () => {
-    const { cookie, userId } = await signUpAndLogIn(app, deps);
-    const { key } = await createApiKey(app, cookie);
-    const { run } = await seedRun(deps);
-    await deps.db.update(runs).set({ userId }).where(eq(runs.id, run.id));
-    await seedGrant(deps, userId, 10 * HOUR);
-    await seedHours(deps, { userId, id: run.id }, 3 * HOUR);
-    const res = await mcpCall(app, key, 'whoami', {});
-    expect(res.result.structuredContent.hours).toEqual({
-      leftMs: 7 * HOUR,
-      grantedMs: 10 * HOUR,
-      usedMs: 3 * HOUR,
-    });
-  });
-
-  it('get_run_status gives the compute limit as the balance left plus what the run used', async () => {
-    const seeded = await seedRun(deps);
-    await seedGrant(deps, seeded.user.id, 10 * HOUR);
-    await deps.db
-      .update(runs)
-      .set({ computeUsedMs: 2 * HOUR })
-      .where(eq(runs.id, seeded.run.id));
-    await seedHours(deps, { userId: seeded.user.id, id: seeded.run.id }, 2 * HOUR);
-    const status = await getRunStatusForAgent(
-      deps,
-      seeded.user.id,
-      toApiId('run', seeded.run.id),
-    );
-    expect(status.compute).toMatchObject({ usedMs: 2 * HOUR, limitMs: 10 * HOUR });
+    expect(Object.keys(resume.inputSchema.properties)).toEqual(['runId']);
+    expect(resume.description).not.toMatch(/active_run_limit|hours/);
   });
 
   it("get_run_status answers with the run's own slicePrs and prSize", async () => {

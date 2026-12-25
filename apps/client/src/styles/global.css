@@ -746,8 +746,7 @@ p {
 .shell .page > :nth-child(n + 4) {
   animation-delay: 150ms;
 }
-.shell .page-title,
-.shell .daily-hours-left {
+.shell .page-title {
   animation: focus-pull 640ms var(--ease-out) backwards;
 }
 /* A run's title travels here from the list instead, already sharp. */
@@ -915,9 +914,7 @@ p {
   .shell-light,
   .shell .page > *,
   .shell .page-title,
-  .shell .daily-hours-left,
   .run-main .ge-canvas-svg,
-  .hours-fill,
   .track > .is-now,
   .phases .phase-bar::after {
     animation: none !important;

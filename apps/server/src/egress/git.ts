@@ -5,7 +5,9 @@ import type {
 } from 'node:http';
 import { runRepos, withTx } from '@graph-execution-cloud/db';
 import { eq } from 'drizzle-orm';
+import { gitWebUrl } from '../config.js';
 import { AppError } from '../lib/errors.js';
+import { gitBasicAuth, holdGitToken } from '../lib/git-token.js';
 import { handleGitHubRevoked } from '../modules/github/revocation.js';
 import { repoAccessLostText } from '../modules/prs/github-hold.js';
 import { markRepoAccessLost } from '../modules/prs/repo-access-lost.js';
@@ -13,7 +15,9 @@ import { getGitHubToken } from '../modules/github/service.js';
 import { EgressError, requireRun, type EgressDeps } from './auth.js';
 import { forward } from './forward.js';
 
-const GIT_PATH = /^\/git\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)\.git(\/.*)?$/;
+// GitLab projects can be in nested groups: `<group>/<subgroup>/<repo>`.
+const GIT_PATH =
+  /^\/git\/((?:[A-Za-z0-9_.-]+\/)+[A-Za-z0-9_.-]+?)\.git(\/.*)?$/;
 const PASS_HEADERS = [
   'content-type',
   'content-encoding',
@@ -35,8 +39,7 @@ export async function handleGit(
   const m = GIT_PATH.exec(url.pathname);
   if (!m)
     throw new EgressError(404, 'not_found', 'Use /git/<owner>/<repo>.git.');
-  const [, owner, name, rest = ''] = m as unknown as [
-    string,
+  const [, name, rest = ''] = m as unknown as [
     string,
     string,
     string | undefined,
@@ -45,7 +48,7 @@ export async function handleGit(
   // Only the runner clones through the gateway: the agents' token isn't taken here.
   const { run } = await requireRun(deps, req, { runTokenOnly: true });
 
-  const fullName = `${owner}/${name}`.toLowerCase();
+  const fullName = name.toLowerCase();
   const rows = await deps.db
     .select({ fullName: runRepos.fullName })
     .from(runRepos)
@@ -55,7 +58,7 @@ export async function handleGit(
     throw new EgressError(
       403,
       'repo_not_in_run',
-      `${owner}/${name} isn’t one of this run’s repos.`,
+      `${name} isn’t one of this run’s repos.`,
     );
 
   const service = url.searchParams.get('service') ?? '';
@@ -79,10 +82,10 @@ export async function handleGit(
     throw err;
   }
 
-  const base = deps.config.GITHUB_WEB_URL.replace(/\/+$/, '');
+  const base = gitWebUrl(deps.config);
   const target = new URL(`${base}/${repo.fullName}.git${rest}${url.search}`);
   const headers: OutgoingHttpHeaders = {
-    authorization: `Basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`,
+    authorization: `Basic ${gitBasicAuth(token)}`,
   };
   for (const h of PASS_HEADERS) {
     const v = req.headers[h];
@@ -92,6 +95,7 @@ export async function handleGit(
   // GitHub rejecting the token (PRD 7.2): the connection is revoked (the run holds); the
   // sandbox gets a 403, never GitHub's 401 (which would make git ask for a password). The repo
   // gone (404) or forbidden (403): we lost access to it (R4.5).
+  const release = holdGitToken(token);
   const status = await forward(
     req,
     res,
@@ -99,7 +103,7 @@ export async function handleGit(
     headers,
     undefined,
     (s) => s === 401 || s === 403 || s === 404,
-  );
+  ).finally(release);
   deps.logger.info(
     {
       runId: run.id,
@@ -130,6 +134,10 @@ export async function handleGit(
     await withTx(deps.db, (tx) =>
       markRepoAccessLost(tx, run.id, repo.fullName, deps.clock.now()),
     );
-    throw new EgressError(403, 'repo_access_lost', repoAccessLostText(repo.fullName));
+    throw new EgressError(
+      403,
+      'repo_access_lost',
+      repoAccessLostText(repo.fullName),
+    );
   }
 }

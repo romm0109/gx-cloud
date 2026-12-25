@@ -34,7 +34,6 @@ const run = (status: Run['status']): Run => ({
   end: {
     reason: 'user_cancelled',
     detail: 'You cancelled this run.',
-    refunded: false,
     notDone: [],
     dropped: [],
   },
@@ -84,67 +83,20 @@ describe('Resume run on a cancelled run', () => {
     expect(screen.queryByRole('button', { name: 'Resume run' })).toBeNull();
   });
 
-  /** The resume route: refused with `refusal` until a body with `acceptLowHours: true`. */
+  /** The resume route, refused with `refusal`. */
   const refusingRoute = (refusal: {
     status: number;
     code: string;
     message: string;
   }) => {
-    const bodies: (string | undefined)[] = [];
     mockFetch({
-      [`POST /api/v1/runs/${RUN_ID}/resume`]: (init) => {
-        const body = typeof init.body === 'string' ? init.body : undefined;
-        bodies.push(body);
-        return body && JSON.parse(body).acceptLowHours === true
-          ? { status: 200, body: { run: {} } }
-          : {
-              status: refusal.status,
-              body: { error: { code: refusal.code, message: refusal.message } },
-            };
-      },
+      [`POST /api/v1/runs/${RUN_ID}/resume`]: () => ({
+        status: refusal.status,
+        body: { error: { code: refusal.code, message: refusal.message } },
+      }),
     });
-    return bodies;
   };
   const until = () => new Date(Date.now() + 6 * DAY).toISOString();
-
-  it('low_hours shows its message with Resume anyway, which resumes with acceptLowHours: true', async () => {
-    const message =
-      'You have 2 h of working time left today. This run may not finish before it runs out and would end Partly done.';
-    const bodies = refusingRoute({ status: 409, code: 'low_hours', message });
-    renderWithProviders(<RunStateCard run={cancelled(until())} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Resume run' }));
-    expect(await screen.findByText(message)).toBeTruthy();
-    expect(bodies).toEqual([undefined]);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Resume anyway' }));
-    await vi.waitFor(() => expect(bodies).toHaveLength(2));
-    expect(JSON.parse(bodies[1]!)).toEqual({ acceptLowHours: true });
-    await vi.waitFor(() => expect(screen.queryByText(message)).toBeNull());
-  });
-
-  it.each([
-    [
-      409,
-      'active_run_limit',
-      "You have 3 active runs, the Free plan's limit. Cancel one or wait for one to end before starting another.",
-    ],
-    [
-      429,
-      'no_hours',
-      "You have no working hours left. Email us to get more.",
-    ],
-  ])(
-    '%s %s shows its message as the error, with no Resume anyway',
-    async (status, code, message) => {
-      refusingRoute({ status, code, message });
-      renderWithProviders(<RunStateCard run={cancelled(until())} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Resume run' }));
-      expect(await screen.findByText(message)).toBeTruthy();
-      expect(
-        screen.queryByRole('button', { name: 'Resume anyway' }),
-      ).toBeNull();
-    },
-  );
 
   it.each([
     [403, 'github_not_connected', 'Connect GitHub first.', 'Connect GitHub', '/settings#github'],
@@ -159,77 +111,6 @@ describe('Resume run on a cancelled run', () => {
     expect(screen.getByRole('link', { name: link }).getAttribute('href')).toBe(to);
     // The run can still be resumed after that.
     expect(screen.getByRole('button', { name: 'Resume run' })).toBeTruthy();
-  });
-});
-
-describe('an out_of_hours run', () => {
-  const DAY = 24 * 3600_000;
-  const ooh = (): Run => ({
-    ...run('cancelled'),
-    resumableUntil: new Date(Date.now() + 20 * DAY).toISOString(),
-    end: {
-      reason: 'out_of_hours',
-      detail: 'You ran out of working hours, so the run saved its work and stopped.',
-      refunded: false,
-      notDone: [],
-      dropped: [],
-    },
-  });
-  const balance = (leftMs: number) => ({
-    status: 200,
-    body: { leftMs, trial: 'active', onTrial: false, activeRuns: [] },
-  });
-
-  it('with no balance shows the card, the mailto and a disabled Resume with a hint', async () => {
-    mockFetch({ 'GET /api/v1/usage/balance': () => balance(0) });
-    renderWithProviders(<RunStateCard run={ooh()} />);
-    expect(screen.getByRole('heading', { name: 'Out of working hours' })).toBeTruthy();
-    expect(screen.getByText(/the run saved its work and stopped/)).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: 'Need more hours?' }).getAttribute('href'),
-    ).toMatch(/^mailto:/);
-    expect(await screen.findByText('Get more hours to resume')).toBeTruthy();
-    expect(
-      (screen.getByRole('button', { name: 'Resume' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-  });
-
-  it('with hours left enables Resume, which resumes', async () => {
-    let resumed = 0;
-    mockFetch({
-      'GET /api/v1/usage/balance': () => balance(3_600_000),
-      [`POST /api/v1/runs/${RUN_ID}/resume`]: () => {
-        resumed++;
-        return { status: 200, body: { run: {} } };
-      },
-    });
-    renderWithProviders(<RunStateCard run={ooh()} />);
-    const button = screen.getByRole('button', { name: 'Resume' }) as HTMLButtonElement;
-    await vi.waitFor(() => expect(button.disabled).toBe(false));
-    expect(screen.queryByText('Get more hours to resume')).toBeNull();
-    fireEvent.click(button);
-    await vi.waitFor(() => expect(resumed).toBe(1));
-  });
-
-  it.each([
-    ['active', 'Need more hours?'],
-    ['none', 'Connect GitHub'],
-  ])('a no_hours refusal with trial %s shows %s', async (trial, link) => {
-    mockFetch({
-      'GET /api/v1/usage/balance': () => balance(3_600_000),
-      [`POST /api/v1/runs/${RUN_ID}/resume`]: () => ({
-        status: 429,
-        body: { error: { code: 'no_hours', message: 'You have no hours left.', details: { trial } } },
-      }),
-    });
-    renderWithProviders(<RunStateCard run={ooh()} />);
-    const button = screen.getByRole('button', { name: 'Resume' }) as HTMLButtonElement;
-    await vi.waitFor(() => expect(button.disabled).toBe(false));
-    fireEvent.click(button);
-    expect(await screen.findByText('You have no hours left.')).toBeTruthy();
-    const alert = screen.getByRole('alert');
-    expect(alert.textContent).toContain(link);
-    if (trial === 'none') expect(alert.textContent).not.toContain('Need more hours?');
   });
 });
 
@@ -257,7 +138,6 @@ describe('compute on the state cards', () => {
           end: {
             reason: 'compute_limit',
             detail: null,
-            refunded: false,
             notDone: [2],
             dropped: [],
           },
@@ -357,7 +237,6 @@ describe('an ai_unavailable end', () => {
     end: {
       reason: 'ai_unavailable',
       detail: DETAIL,
-      refunded: false,
       notDone: [],
       dropped: [],
     },

@@ -107,7 +107,7 @@ describe('question expiry', () => {
       escalationId: esc.id,
       questionId: q.id,
       decidedBy: 'arbiter',
-      reasoning: 'No answer in 3 hours.',
+      reasoning: 'No answer in 24 hours.',
     });
   });
 

@@ -136,6 +136,10 @@ pnpm deploy:openshift
 [`deploy/openshift/README.md`](deploy/openshift/README.md) is the step-by-step guide: what the
 cluster needs, the GitHub app, settings and secrets, updates, backups, and what isolates a sandbox.
 
+It also works with a **GitLab of your own** instead of GitHub, with an **AI model of your own** that speaks
+Anthropic's Messages API, and in a network without internet: see "GitLab, your own AI model, and a
+network without internet" in that guide.
+
 ## Docs
 
 - [`TESTING.md`](TESTING.md): running it locally, in detail.

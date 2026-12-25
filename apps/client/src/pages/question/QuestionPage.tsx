@@ -14,7 +14,6 @@ import {
   useQuestion,
 } from '../../api/questions';
 import { toClientRun, useRun } from '../../api/runs';
-import { useHoursBalance } from '../../api/usage';
 import { Icon } from '../../components/Icon';
 import { EmptyState, EvidenceBlock, Rich } from '../../components/ui';
 import { getRun } from '../../data/mock';
@@ -136,8 +135,6 @@ function LoadedQuestion({
   const followUpId = data?.question.followUpId ?? undefined;
   const followUpQuery = useQuestion(followUpId);
   const answer = useAnswerQuestion();
-  const hours = useHoursBalance();
-  const noHours = hours.data ? hours.data.leftMs <= 0 : false;
   const runQuery = useRun(data?.run.id);
   const fullRun = useMemo(
     () => (runQuery.data ? toClientRun(runQuery.data.run) : undefined),
@@ -213,7 +210,6 @@ function LoadedQuestion({
       openIds={openIds ?? data.openQuestionIds}
       followUp={followUp}
       autoFollowUp
-      noHours={noHours}
       submit={submit}
       onExpired={onExpired}
       onAnswered={(q) => {
@@ -233,7 +229,6 @@ function QuestionView({
   openIds,
   followUp,
   autoFollowUp = false,
-  noHours = false,
   submit,
   onAnswered,
   onExpired,
@@ -246,8 +241,6 @@ function QuestionView({
   followUp?: { question: Question; about?: string };
   /** Show the follow-up as soon as it appears after the answer was sent (real questions). */
   autoFollowUp?: boolean;
-  /** The account has no working hours left: answering ends the run. */
-  noHours?: boolean;
   submit: Submit;
   onAnswered?: (q: Question) => void;
   /** Called when the countdown reaches zero, and every few seconds after, until the API says `expired`. */
@@ -384,7 +377,6 @@ function QuestionView({
         q={followUp.question}
         about={followUp.about ?? chosen?.label ?? ''}
         run={run}
-        noHours={noHours}
         submit={submit}
         onSent={(a) => {
           setChosen(a);
@@ -413,7 +405,6 @@ function QuestionView({
         q={q}
         run={run}
         left={left}
-        noHours={noHours}
         submit={submit}
         onSent={onSent}
       />
@@ -429,7 +420,6 @@ function QuestionView({
           ? { index, total: openIds.length }
           : undefined
       }
-      noHours={noHours}
       submit={submit}
       onSent={onSent}
     />
@@ -455,28 +445,6 @@ function useSend(q: Question, submit: Submit, onSent: (a: Answer) => void) {
     }
   };
   return { error, busy, send };
-}
-
-export const NO_HOURS_TEXT =
-  'No working hours left. Answering will end this run as Partly done; finished work is still published.';
-
-/** Above an answerable form when the account's working hours are used up. */
-function NoHoursNotice() {
-  return (
-    <div
-      role="status"
-      className="q-note q-note-warn"
-      style={{ margin: '16px 16px 0' }}
-    >
-      <Icon
-        name="alert"
-        size={18}
-        strokeWidth={2.2}
-        style={{ color: 'var(--warn)', marginTop: 2, flexShrink: 0 }}
-      />
-      <div>{NO_HOURS_TEXT}</div>
-    </div>
-  );
 }
 
 function SendError({ message }: { message: string | null }) {
@@ -566,7 +534,6 @@ function AskForm({
   run,
   left,
   progress,
-  noHours,
   submit,
   onSent,
 }: {
@@ -574,7 +541,6 @@ function AskForm({
   run: RunInfo;
   left: number;
   progress?: { index: number; total: number };
-  noHours: boolean;
   submit: Submit;
   onSent: (a: Answer) => void;
 }) {
@@ -596,7 +562,6 @@ function AskForm({
           ))}
         </div>
       )}
-      {noHours && <NoHoursNotice />}
       <form
         id="q-form"
         className="q-body split-fold"
@@ -676,14 +641,12 @@ function ApprovalForm({
   q,
   run,
   left,
-  noHours,
   submit,
   onSent,
 }: {
   q: Question;
   run: RunInfo;
   left: number;
-  noHours: boolean;
   submit: Submit;
   onSent: (a: Answer) => void;
 }) {
@@ -699,7 +662,6 @@ function ApprovalForm({
   return (
     <div className="q-wrap">
       <Bar runId={run.id} />
-      {noHours && <NoHoursNotice />}
       <form
         className="q-body"
         aria-labelledby="q-heading"
@@ -772,14 +734,12 @@ function FollowUpForm({
   q,
   about,
   run,
-  noHours = false,
   submit,
   onSent,
 }: {
   q: Question;
   about: string;
   run: RunInfo;
-  noHours?: boolean;
   submit: Submit;
   onSent: (a: Answer) => void;
 }) {
@@ -790,7 +750,6 @@ function FollowUpForm({
   return (
     <div className="q-wrap">
       <Bar runId={run.id} right="Follow-up" />
-      {noHours && <NoHoursNotice />}
       <form
         id="q-form"
         className="q-body fade-in"
@@ -939,7 +898,7 @@ function droppedTasks(q: Question): number[] {
 
 function Expired({ q, run }: { q: Question; run: RunInfo }) {
   // An escalation (or its follow-up) drops its tasks and the run goes on; any other question
-  // expires before work started, so the run was cancelled and refunded.
+  // expires before work started, so the run was cancelled.
   const escalation =
     q.kind === 'escalation' || (q.kind === 'follow_up' && q.taskId > 0);
   const dropped = escalation ? droppedTasks(q) : [];
@@ -967,8 +926,7 @@ function Expired({ q, run }: { q: Question; run: RunInfo }) {
               </div>
             ) : (
               <div>
-                The run was cancelled before any work started. It didn&rsquo;t
-                use any of your working hours.
+                The run was cancelled before any work started.
               </div>
             )}
           </div>

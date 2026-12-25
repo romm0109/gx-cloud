@@ -1,6 +1,15 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { isGitHubTrialCode, TrialNote, type GitHubTrialCode } from '../githubTrial';
+import { ownModel } from '../../api/server-info';
 import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  gitHostName,
+  gitHostText,
   ANTHROPIC_KEY_RE,
   DEFAULT_MODELS,
   OPENAI_KEY_RE,
@@ -598,11 +607,7 @@ export function AgentSection() {
   };
 
   return (
-    <section
-      id="agent"
-      aria-labelledby="h-agent"
-      className="s-card s-card-pad"
-    >
+    <section id="agent" aria-labelledby="h-agent" className="s-card s-card-pad">
       <div className="s-head" style={{ padding: 0, border: 0 }}>
         <div className="grow">
           <h2 id="h-agent" className="s-h2">
@@ -652,7 +657,6 @@ export function GitHubSection() {
   const disconnectGitHub = useDisconnectGitHub();
   const [confirming, setConfirming] = useState(false);
   const [callbackError, setCallbackError] = useState('');
-  const [trial, setTrial] = useState<GitHubTrialCode | null>(null);
   const [picking, setPicking] = useState(false);
   const chooseRef = useRef<HTMLButtonElement>(null);
   const closePicker = useCallback(() => {
@@ -665,18 +669,11 @@ export function GitHubSection() {
   // The OAuth callback lands here with ?github_error=…: show it once, then clean the URL.
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    const trialCode = params.get('github_trial');
     const code = params.get('github_error');
-    if (isGitHubTrialCode(trialCode)) setTrial(trialCode);
-    if (code === null) {
-      if (trialCode !== null) {
-        void navigate({ search: '', hash: location.hash }, { replace: true });
-      }
-      return;
-    }
+    if (code === null) return;
     setCallbackError(
       GITHUB_ERROR_CODES.includes(code as GitHubErrorCode)
-        ? GITHUB_ERROR_MESSAGES[code as GitHubErrorCode]
+        ? gitHostText(GITHUB_ERROR_MESSAGES[code as GitHubErrorCode])
         : GITHUB_ERROR_MESSAGES.github_unavailable,
     );
     void navigate({ search: '', hash: location.hash }, { replace: true });
@@ -690,7 +687,7 @@ export function GitHubSection() {
       <div className="s-head">
         <div className="grow">
           <h2 id="h-gh" className="s-h2">
-            GitHub
+            {gitHostName()}
           </h2>
           {gh?.connected ? (
             <p className="s-sub">
@@ -698,14 +695,14 @@ export function GitHubSection() {
             </p>
           ) : (
             <p className="s-sub">
-              Sign in with GitHub to choose which repos gx Cloud may use. We
-              push only to each run's own branch.
+              Sign in with {gitHostName()} to choose which repos gx Cloud may
+              use. We push only to each run's own branch.
             </p>
           )}
         </div>
         {gh && !gh.connected && (
           <a className="btn btn-primary" href={connectUrl}>
-            Connect GitHub
+            Connect {gitHostName()}
           </a>
         )}
         {gh?.connected && gh.status === 'active' && (
@@ -747,11 +744,11 @@ export function GitHubSection() {
           <div
             className="alert alert-warn"
             role="group"
-            aria-label="Disconnect GitHub"
+            aria-label={gitHostText('Disconnect GitHub')}
           >
             <span className="grow">
               Runs can't use your repos until you reconnect. We also revoke our
-              access on GitHub.
+              access on {gitHostName()}.
             </span>
             <button
               type="button"
@@ -763,7 +760,7 @@ export function GitHubSection() {
                 })
               }
             >
-              Disconnect GitHub
+              Disconnect {gitHostName()}
             </button>
             <button
               type="button"
@@ -774,20 +771,12 @@ export function GitHubSection() {
             </button>
           </div>
         )}
-        {trial && (
-          <p
-            className={trial === 'granted' ? 'alert' : 'alert alert-warn'}
-            role="status"
-          >
-            <TrialNote code={trial} />
-          </p>
-        )}
         {disconnectGitHub.error && (
           <InlineError>{disconnectGitHub.error.message}</InlineError>
         )}
         {gh?.connected && gh.status === 'revoked' && (
           <InlineError action={<a href={connectUrl}>Reconnect</a>}>
-            GitHub access was revoked.
+            {gitHostName()} access was revoked.
           </InlineError>
         )}
         {gh?.connected &&
@@ -795,7 +784,7 @@ export function GitHubSection() {
           gh.missingScopes.length > 0 && (
             <p className="alert alert-warn">
               <span className="grow">
-                gx Cloud needs more access on GitHub (
+                gx Cloud needs more access on {gitHostName()} (
                 {gh.missingScopes.join(', ')}). Reconnect to grant it.
               </span>
               <a href={connectUrl}>Reconnect</a>
@@ -803,8 +792,8 @@ export function GitHubSection() {
           )}
         <p className="fg3" style={{ fontSize: 12.5, margin: 0 }}>
           Missing an organization's repos? If the organization restricts
-          third-party apps, an organization owner must approve gx Cloud on
-          GitHub.
+          third-party apps, an organization owner must approve gx Cloud on{' '}
+          {gitHostName()}.
         </p>
       </div>
       {gh?.connected && <RepoList />}
@@ -817,9 +806,13 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function repoStatusNote(r: RepoDto): string | null {
   if (r.status === 'no_access')
-    return "Your GitHub account can't reach this repo anymore. Runs can't use it.";
+    return gitHostText(
+      "Your GitHub account can't reach this repo anymore. Runs can't use it.",
+    );
   if (r.status === 'not_found')
-    return "GitHub can't find this repo anymore. It may have been deleted or renamed.";
+    return gitHostText(
+      "GitHub can't find this repo anymore. It may have been deleted or renamed.",
+    );
   return null;
 }
 
@@ -855,7 +848,6 @@ function RepoList() {
   return (
     <ul className="list" aria-label="Your repos">
       {items.map((r) => {
-        const [owner, name] = r.fullName.split('/');
         const note = repoStatusNote(r);
         return (
           <li
@@ -880,7 +872,7 @@ function RepoList() {
                 {plural(r.allowedHosts.length, 'host')}
               </span>
               <Link
-                to={`/settings/repos/${owner}/${name}`}
+                to={`/settings/repos/${r.fullName}`}
                 style={{ fontSize: 13 }}
                 aria-label={`Configure ${r.fullName}`}
               >
@@ -950,6 +942,19 @@ const KEY_CARDS: Record<Provider, KeyCardText> = {
       'No key? Codex runs ask you to sign in with your ChatGPT account for each run.',
   },
 };
+
+/** The Claude card where the server has one model of its own (`AI_MODEL`): any key, no subscription. */
+const ownModelCard = (model: string): KeyCardText => ({
+  ...KEY_CARDS.claude,
+  keyLabel: `Key for ${model}`,
+  keyRe: /\S/,
+  formatError: 'Enter the key.',
+  placeholder: '',
+  notSet: 'Not set · runs need a key',
+  rejectedDuringRun: 'This key was rejected during a run. Replace it.',
+  confirmDelete: 'Delete the key? Runs can’t start without one.',
+  noKeyHint: 'Whoever runs the model gives you the key.',
+});
 
 const ACCESS_MODE_LABELS = {
   api_key: 'Uses your API key',
@@ -1025,7 +1030,7 @@ function ProviderKeyCard({ text }: { text: KeyCardText }) {
         <h3 id={headingId} className="s-label" style={{ margin: 0 }}>
           {PROVIDER_LABELS[text.provider]}
         </h3>
-        {mode && (
+        {mode && !(ownModel() && !key) && (
           <Pill small tone={mode === 'api_key' ? 'ok' : 'neu'}>
             {ACCESS_MODE_LABELS[mode]}
           </Pill>
@@ -1197,6 +1202,7 @@ export function AiAccessSection() {
   const codex = useSettings().data?.features.codex ?? false;
   const providers = PROVIDERS.filter((p) => p !== 'codex' || codex);
 
+  const model = ownModel();
   return (
     <section
       id="ai-access"
@@ -1214,7 +1220,10 @@ export function AiAccessSection() {
         <InlineError>{credentials.error.message}</InlineError>
       )}
       {providers.map((p) => (
-        <ProviderKeyCard key={p} text={KEY_CARDS[p]} />
+        <ProviderKeyCard
+          key={p}
+          text={p === 'claude' && model ? ownModelCard(model) : KEY_CARDS[p]}
+        />
       ))}
     </section>
   );
@@ -1331,19 +1340,16 @@ const CHANNELS: { label: string; channel: NotificationChannel }[] = [
   { label: 'Web push', channel: 'push' },
   { label: 'Slack', channel: 'slack' },
 ];
-/** Every kind that is still sent (not `compute_80` and `daily_limit`, of the old daily limit). */
+/** Every kind that is still sent (not those about working hours, which had a limit once). */
 const EVENTS: { label: string; kind: NotificationKind }[] = [
   { label: 'Input needed', kind: 'input_needed' },
   { label: 'Reminder', kind: 'reminder' },
   { label: 'Sign-in needed', kind: 'sign_in_needed' },
   { label: 'PR ready', kind: 'pr_ready' },
   { label: 'No demo', kind: 'demo_skipped' },
-  { label: 'Reconnect GitHub', kind: 'github_needed' },
+  { label: gitHostText('Reconnect GitHub'), kind: 'github_needed' },
   { label: 'Run partly done', kind: 'run_partial' },
   { label: 'Run failed', kind: 'run_failed' },
-  { label: 'Less than 1 hour left', kind: 'low_balance' },
-  { label: 'Out of working hours', kind: 'no_balance' },
-  { label: 'Hours added', kind: 'hours_added' },
 ];
 
 export function NotificationsSection() {
@@ -1809,7 +1815,8 @@ export function SignInMethodsSection() {
     const code = params.get('auth_error');
     if (linked === null && code === null) return;
     if (code !== null) {
-      const provider = params.get('provider') === 'github' ? 'github' : 'google';
+      const provider =
+        params.get('provider') === 'github' ? 'github' : 'google';
       setNotice({
         ok: false,
         text:
@@ -1899,94 +1906,94 @@ export function SignInMethodsSection() {
         </div>
       ) : (
         <>
-      <div className="s-kv">
-        <span className="k">Password</span>
-        <span className="grow fg2" aria-live="polite">
-          {pwDone
-            ? 'Changed. Other devices were logged out.'
-            : '••••••••••••'}
-        </span>
-        {!pwOpen && (
-          <button
-            type="button"
-            className="btn"
-            style={{ height: 32 }}
-            onClick={() => {
-              setPwDone(false);
-              setPwOpen(true);
-            }}
-          >
-            Change password
-          </button>
-        )}
-      </div>
-      {pwOpen && (
-        <form
-          onSubmit={savePw}
-          noValidate
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-            maxWidth: 420,
-            marginLeft: 132,
-          }}
-          className="pw-form"
-        >
-          <div className="field">
-            <label htmlFor="pw-current">Current password</label>
-            <input
-              id="pw-current"
-              type="password"
-              autoComplete="current-password"
-              autoFocus
-              className="input"
-              value={pw.current}
-              onChange={(e) => setPw({ ...pw, current: e.target.value })}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="pw-next">New password</label>
-            <input
-              id="pw-next"
-              type="password"
-              autoComplete="new-password"
-              className="input"
-              value={pw.next}
-              onChange={(e) => setPw({ ...pw, next: e.target.value })}
-              aria-describedby="pw-hint"
-            />
-            <span id="pw-hint" className="hint">
-              At least 12 characters. Other devices will be logged out.
+          <div className="s-kv">
+            <span className="k">Password</span>
+            <span className="grow fg2" aria-live="polite">
+              {pwDone
+                ? 'Changed. Other devices were logged out.'
+                : '••••••••••••'}
             </span>
+            {!pwOpen && (
+              <button
+                type="button"
+                className="btn"
+                style={{ height: 32 }}
+                onClick={() => {
+                  setPwDone(false);
+                  setPwOpen(true);
+                }}
+              >
+                Change password
+              </button>
+            )}
           </div>
-          {pwErr && (
-            <span role="alert" className="field-error">
-              {pwErr}
-            </span>
-          )}
-          <div className="row" style={{ gap: 8 }}>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={changePassword.isPending}
-            >
-              {changePassword.isPending ? 'Saving…' : 'Save password'}
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                setPwOpen(false);
-                setPwErr('');
-                setPw({ current: '', next: '' });
+          {pwOpen && (
+            <form
+              onSubmit={savePw}
+              noValidate
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+                maxWidth: 420,
+                marginLeft: 132,
               }}
+              className="pw-form"
             >
-              Cancel
-            </button>
-          </div>
-        </form>
-      )}
+              <div className="field">
+                <label htmlFor="pw-current">Current password</label>
+                <input
+                  id="pw-current"
+                  type="password"
+                  autoComplete="current-password"
+                  autoFocus
+                  className="input"
+                  value={pw.current}
+                  onChange={(e) => setPw({ ...pw, current: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="pw-next">New password</label>
+                <input
+                  id="pw-next"
+                  type="password"
+                  autoComplete="new-password"
+                  className="input"
+                  value={pw.next}
+                  onChange={(e) => setPw({ ...pw, next: e.target.value })}
+                  aria-describedby="pw-hint"
+                />
+                <span id="pw-hint" className="hint">
+                  At least 12 characters. Other devices will be logged out.
+                </span>
+              </div>
+              {pwErr && (
+                <span role="alert" className="field-error">
+                  {pwErr}
+                </span>
+              )}
+              <div className="row" style={{ gap: 8 }}>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={changePassword.isPending}
+                >
+                  {changePassword.isPending ? 'Saving…' : 'Save password'}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    setPwOpen(false);
+                    setPwErr('');
+                    setPw({ current: '', next: '' });
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
         </>
       )}
       {setPasswordEmail.error && (
@@ -2031,11 +2038,11 @@ export function SignInMethodsSection() {
         </span>
       )}
       <div className="s-kv">
-        <span className="k">GitHub</span>
+        <span className="k">{gitHostName()}</span>
         {gh?.connected ? (
           <>
             <span className="grow fg2">Connected as @{gh.login}</span>
-            <a href="#github">Manage in the GitHub section</a>
+            <a href="#github">Manage in the {gitHostName()} section</a>
           </>
         ) : (
           <span className="grow fg2">Not connected</span>
@@ -2124,7 +2131,10 @@ export function AccountSection({ keyCount }: { keyCount: number }) {
             {n} API key{n === 1 ? '' : 's'} (your agents stop working)
           </li>
           <li>Your Anthropic API key and repo environment variables</li>
-          <li>The GitHub connection (uninstall the app on GitHub too)</li>
+          <li>
+            The {gitHostName()} connection (uninstall the app on {gitHostName()}{' '}
+            too)
+          </li>
         </ul>
         {liveRuns > 0 && (
           <p className="fg2" style={{ fontSize: 13.5 }}>
@@ -2134,7 +2144,7 @@ export function AccountSection({ keyCount }: { keyCount: number }) {
           </p>
         )}
         <p className="fg3" style={{ fontSize: 13 }}>
-          Pull requests already opened on GitHub stay there.
+          Pull requests already opened on {gitHostName()} stay there.
         </p>
         <form
           onSubmit={removeAccount}

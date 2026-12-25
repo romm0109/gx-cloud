@@ -183,14 +183,12 @@ export interface Run {
   questionIds: string[];
   /** Compute stopped while the run waits for the user (derived, data model §7). */
   paused?: boolean;
-  refunded?: boolean;
   failureReason?: string;
   partial?: { reason: 'expired' | 'compute' | 'cancelled'; detail: string };
   /** A real run's end (`RunDetail.end`): what happened and what to do next. */
   end?: {
     reason: string | null;
     detail: string | null;
-    refunded: boolean;
     notDone: number[];
     dropped: { seq: number; questionId: string | null }[];
   };

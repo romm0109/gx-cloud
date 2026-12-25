@@ -7,7 +7,6 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockFetch, renderWithProviders } from '../../test/render';
 import { GitHubSection } from './Sections';
-import { GITHUB_TRIAL_MESSAGES } from '../githubTrial';
 
 const CONNECTED: GitHubConnectionDto = {
   connected: true,
@@ -162,28 +161,6 @@ describe('GitHubSection', () => {
       screen.getByText(GITHUB_ERROR_MESSAGES.already_linked),
     ).toBeInTheDocument();
   });
-
-  it.each(['granted', 'already_claimed'] as const)(
-    'shows github_trial=%s once and removes it from the URL',
-    async (code) => {
-      withConnection(() => CONNECTED);
-      const { router } = renderWithProviders(<GitHubSection />, {
-        route: `/?github_trial=${code}`,
-      });
-      const note = () =>
-        screen
-          .queryAllByRole('status')
-          .find((e) => e.textContent === GITHUB_TRIAL_MESSAGES[code]);
-      await waitFor(() => expect(note()).toBeDefined());
-      await waitFor(() => expect(router.state.location.search).toBe(''));
-      expect(note()).toBeDefined();
-      if (code === 'already_claimed') {
-        expect(
-          screen.getByRole('link', { name: 'graphexecution@gmail.com' }),
-        ).toHaveAttribute('href', 'mailto:graphexecution@gmail.com');
-      }
-    },
-  );
 
   it('connected with no repos: shows the empty note and a Choose repos button', async () => {
     withConnection(() => CONNECTED, []);

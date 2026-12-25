@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  gitHostText,
   JOINT_REPO,
   TestPlanCaseResult,
   type FinishedSliceRepo,
@@ -18,6 +19,7 @@ import {
 } from '@graph-execution-cloud/db';
 import { redact, toApiId } from '@graph-execution-cloud/shared';
 import { and, asc, eq, inArray, isNotNull, ne } from 'drizzle-orm';
+import { gitWebUrl } from '../../config.js';
 import type { Deps } from '../../deps.js';
 import { AppError } from '../../lib/errors.js';
 import { opsAlert } from '../../lib/ops-alert.js';
@@ -109,7 +111,7 @@ interface Published {
 function ancestors(rows: SliceRow[], slice: SliceRow): SliceRow[] {
   const byId = new Map(rows.map((s) => [s.id, s]));
   const out: SliceRow[] = [];
-  for (let p = slice.parentSliceId; p && !out.some((s) => s.id === p); ) {
+  for (let p = slice.parentSliceId; p && !out.some((s) => s.id === p);) {
     const parent = byId.get(p);
     if (!parent) break;
     out.push(parent);
@@ -175,7 +177,13 @@ async function filteredTree(
     .map((r) => onBase.get(r.path))
     .filter((e): e is TreeEntry => Boolean(e));
   const drop = removed.filter((r) => !onBase.has(r.path)).map((r) => r.path);
-  const tree = await writeFilteredTree(dir, input.head, input.index, drop, restore);
+  const tree = await writeFilteredTree(
+    dir,
+    input.head,
+    input.index,
+    drop,
+    restore,
+  );
   return { tree, removed };
 }
 
@@ -192,11 +200,7 @@ function sliceDemo(deps: Deps, slice: SliceRow): PrDemo | null {
   return {
     view: slice.demo,
     gifUrl,
-    videos: prDemoVideos(
-      deps.config,
-      slice.demoGifToken,
-      slice.demo.videos,
-    ),
+    videos: prDemoVideos(deps.config, slice.demoGifToken, slice.demo.videos),
   };
 }
 
@@ -378,7 +382,8 @@ function sliceStackData(
 export function withStackSection(body: string, stack: string[]): string {
   // A separate PR's note stays first.
   const note = separateNoteOf(body);
-  if (note) return `${note}\n\n${withStackSection(body.slice(note.length + 2), stack)}`;
+  if (note)
+    return `${note}\n\n${withStackSection(body.slice(note.length + 2), stack)}`;
   const section = stack.join('\n');
   if (!body.startsWith('## Stack\n')) return `${section}\n\n${body}`;
   const next = /\n(## |> )/.exec(body.slice('## Stack\n'.length));
@@ -404,7 +409,9 @@ export interface PublishSlicePayload {
  * advance of the dev clock wouldn't bring them closer; in production the two clocks agree and
  * this only runs a retry up to a minute early or late.
  */
-export async function runDuePublishRetries(deps: Pick<Deps, 'pool' | 'clock'>): Promise<number> {
+export async function runDuePublishRetries(
+  deps: Pick<Deps, 'pool' | 'clock'>,
+): Promise<number> {
   const { rowCount } = await deps.pool.query(
     `update graphile_worker._private_jobs j set run_at = now()
      from graphile_worker._private_tasks t
@@ -429,7 +436,11 @@ export async function queuePublishSlice(
     tx,
     'publish_slice',
     { runId, sliceSeq } satisfies PublishSlicePayload,
-    { jobKey, queueName: publishQueue(runId), maxAttempts: PUBLISH_SLICE_ATTEMPTS },
+    {
+      jobKey,
+      queueName: publishQueue(runId),
+      maxAttempts: PUBLISH_SLICE_ATTEMPTS,
+    },
   );
 }
 
@@ -438,10 +449,12 @@ export const PUBLISH_SLICE_ATTEMPTS = 5;
 
 /** A slice repo's result as `slice_ready` stored it on its row, with the slice's own verdicts. */
 function infoFromRow(sliceSeq: number, sr: SliceRepoRow): FinishedSliceRepo {
-  const cases = (Array.isArray(sr.testCases) ? sr.testCases : []).flatMap((c) => {
-    const p = TestPlanCaseResult.safeParse(c);
-    return p.success ? [p.data] : [];
-  });
+  const cases = (Array.isArray(sr.testCases) ? sr.testCases : []).flatMap(
+    (c) => {
+      const p = TestPlanCaseResult.safeParse(c);
+      return p.success ? [p.data] : [];
+    },
+  );
   return {
     sliceSeq,
     runRepoId: sr.runRepoId,
@@ -459,14 +472,20 @@ function parentSeqOf(
   sr: SliceRepoRow,
 ): number | null {
   const parent = srRows.find(
-    (r) => r.runRepoId === sr.runRepoId && r.id !== sr.id && r.headBranch === sr.baseRef,
+    (r) =>
+      r.runRepoId === sr.runRepoId &&
+      r.id !== sr.id &&
+      r.headBranch === sr.baseRef,
   );
-  return parent ? (sliceRows.find((s) => s.id === parent.sliceId)?.seq ?? null) : null;
+  return parent
+    ? (sliceRows.find((s) => s.id === parent.sliceId)?.seq ?? null)
+    : null;
 }
 
 /** Whether the slice repo's branch is on GitHub as gx published it (one by one, or by an earlier run). */
 const isPublishedRow = (r: SliceRepoRow) =>
-  r.publishState === 'published' || (r.publishState === null && r.pushedSha !== null);
+  r.publishState === 'published' ||
+  (r.publishState === null && r.pushedSha !== null);
 
 /** Every published slice PR's Stack section written again (the rest of each description stays). */
 export async function rewriteStackSections(
@@ -536,7 +555,12 @@ async function markSliceRepos(
   await deps.db
     .update(sliceRepos)
     .set({ publishState: state, publishError: error })
-    .where(and(inArray(sliceRepos.id, ids), ne(sliceRepos.publishState, 'published')));
+    .where(
+      and(
+        inArray(sliceRepos.id, ids),
+        ne(sliceRepos.publishState, 'published'),
+      ),
+    );
 }
 
 /**
@@ -576,11 +600,18 @@ async function blockSlice(
         publishFailingSince: null,
         publishRetries: 0,
       })
-      .where(and(inArray(sliceRepos.id, ids), ne(sliceRepos.publishState, 'published')));
+      .where(
+        and(
+          inArray(sliceRepos.id, ids),
+          ne(sliceRepos.publishState, 'published'),
+        ),
+      );
   });
   deps.logger.info(
     { runId: run.id, sliceRepos: ids.length, repo: lost?.repo },
-    lost ? 'publish_slice: lost access to the repo' : 'publish_slice: GitHub access was revoked',
+    lost
+      ? 'publish_slice: lost access to the repo'
+      : 'publish_slice: GitHub access was revoked',
   );
 }
 
@@ -621,7 +652,10 @@ async function publishSliceRepo(
   const prOf = async (r: SliceRepoRow) =>
     r.prNumber === null
       ? null
-      : deps.github.getPullRequest(token, { fullName: repo.fullName, number: r.prNumber });
+      : deps.github.getPullRequest(token, {
+          fullName: repo.fullName,
+          number: r.prNumber,
+        });
   // What it stacks on: the nearest ancestor published in this repo, else the base. An ancestor
   // with changes here that isn't published yet holds it back. Its PR targets the nearest one whose
   // PR is still open: a merged or closed PR's branch goes nowhere any more.
@@ -639,7 +673,11 @@ async function publishSliceRepo(
       target = { slice: a, sr: r };
       break;
     }
-    if (parentSr === null && r.bundleKey !== null && r.publishState !== 'failed') {
+    if (
+      parentSr === null &&
+      r.bundleKey !== null &&
+      r.publishState !== 'failed'
+    ) {
       deps.logger.info(
         { runId, repo: repo.fullName, slice: slice.seq, parent: a.seq },
         'publish_slice: waits for its parent slice to be published',
@@ -662,7 +700,9 @@ async function publishSliceRepo(
         await fetchCommit(dir, url, sha, token);
     const bundle = await deps.store.get(sr.bundleKey!);
     if (!bundle)
-      throw new Error(`The bundle of ${repo.fullName} is missing (${sr.bundleKey})`);
+      throw new Error(
+        `The bundle of ${repo.fullName} is missing (${sr.bundleKey})`,
+      );
     const file = join(input.workRoot, `${repo.id}-s${slice.seq}.bundle`);
     await writeFile(file, bundle);
     // The ref inside the bundle is the runner's `<run branch>-s<seq>`, even for one slice.
@@ -672,7 +712,9 @@ async function publishSliceRepo(
     if (parentSr) {
       const sha = parentSr.pushedSha!;
       if (!(await hasObject(dir, `${sha}^{commit}`)))
-        await fetchBranch(dir, url, parentSr.headBranch, token).catch(() => undefined);
+        await fetchBranch(dir, url, parentSr.headBranch, token).catch(
+          () => undefined,
+        );
       if (!(await hasObject(dir, `${sha}^{commit}`)))
         await fetchCommit(dir, url, sha, token).catch(() => undefined);
       if (await hasObject(dir, `${sha}^{commit}`)) parentCommit = sha;
@@ -700,7 +742,10 @@ async function publishSliceRepo(
       const stem = count === 1 ? repo.headBranch : bundleRefOf(repo, slice.seq);
       for (let n = 2; ; n++) {
         const next = `${stem}-${n}`;
-        if (next !== sr.headBranch && !(await remoteBranchSha(dir, url, next, token)))
+        if (
+          next !== sr.headBranch &&
+          !(await remoteBranchSha(dir, url, next, token))
+        )
           return next;
       }
     };
@@ -715,14 +760,25 @@ async function publishSliceRepo(
     // Whether the slice already moved off that PR's branch (a publish tried again).
     const moved = ended !== null && sr.headBranch !== current!.head;
     let prHead =
-      ended && !moved ? null : await remoteBranchSha(dir, url, sr.headBranch, token);
+      ended && !moved
+        ? null
+        : await remoteBranchSha(dir, url, sr.headBranch, token);
     if (prHead) {
       await fetchBranch(dir, url, sr.headBranch, token);
       if (!(await madeByGx(dir, prHead))) {
         const old = sr.headBranch;
         const next = await nextBranch();
-        const set = { headBranch: next, replacedBranch: old, prNumber: null, prUrl: null, prState: null };
-        await deps.db.update(sliceRepos).set(set).where(eq(sliceRepos.id, sr.id));
+        const set = {
+          headBranch: next,
+          replacedBranch: old,
+          prNumber: null,
+          prUrl: null,
+          prState: null,
+        };
+        await deps.db
+          .update(sliceRepos)
+          .set(set)
+          .where(eq(sliceRepos.id, sr.id));
         deps.logger.warn(
           { runId, repo: repo.fullName, slice: slice.seq, branch: old, next },
           'publish_slice: someone else pushed to the branch, publishing a separate pull request',
@@ -740,21 +796,36 @@ async function publishSliceRepo(
       // proposed again.
       if (!prHead && sr.pushedSha) {
         if (!(await hasObject(dir, `${sr.pushedSha}^{commit}`)))
-          await fetchCommit(dir, url, sr.pushedSha, token).catch(() => undefined);
-        if (await hasObject(dir, `${sr.pushedSha}^{commit}`)) prHead = sr.pushedSha;
+          await fetchCommit(dir, url, sr.pushedSha, token).catch(
+            () => undefined,
+          );
+        if (await hasObject(dir, `${sr.pushedSha}^{commit}`))
+          prHead = sr.pushedSha;
       }
       if (!moved) {
         allMerged =
           ended === 'merged' &&
           prHead !== null &&
-          (await git(['rev-parse', `${prHead}^{tree}`], { cwd: dir })).trim() === tree;
+          (
+            await git(['rev-parse', `${prHead}^{tree}`], { cwd: dir })
+          ).trim() === tree;
         if (!allMerged) {
           const old = sr.headBranch;
           // The old PR stays on the row until the new one is open, so a retry knows why it moved.
           const set = { headBranch: await nextBranch(), replacedBranch: old };
-          await deps.db.update(sliceRepos).set(set).where(eq(sliceRepos.id, sr.id));
+          await deps.db
+            .update(sliceRepos)
+            .set(set)
+            .where(eq(sliceRepos.id, sr.id));
           deps.logger.info(
-            { runId, repo: repo.fullName, slice: slice.seq, number: sr.prNumber, state: ended, next: set.headBranch },
+            {
+              runId,
+              repo: repo.fullName,
+              slice: slice.seq,
+              number: sr.prNumber,
+              state: ended,
+              next: set.headBranch,
+            },
             'publish_slice: the pull request was merged or closed, publishing a separate one',
           );
           sr = { ...sr, ...set };
@@ -779,12 +850,18 @@ async function publishSliceRepo(
       date: input.date,
     });
     let sha = commit;
-    if (prHead && (allMerged || (await sameContent(dir, prHead, commit)))) sha = prHead;
+    if (prHead && (allMerged || (await sameContent(dir, prHead, commit))))
+      sha = prHead;
     // A branch that replaced an ended PR's may not be on GitHub yet, even with the same content.
     if (!allMerged && (ended || sha !== prHead)) {
       await pushBranch(dir, url, sha, sr.headBranch, token);
       deps.logger.info(
-        { runId, repo: repo.fullName, slice: slice.seq, removed: removed.length },
+        {
+          runId,
+          repo: repo.fullName,
+          slice: slice.seq,
+          removed: removed.length,
+        },
         'pushed the slice branch',
       );
     }
@@ -797,7 +874,9 @@ async function publishSliceRepo(
     // The PR: Ready when the slice passed, else a draft with its merged tasks and why.
     const draft = slice.state !== 'passed';
     const state = draft ? 'draft' : 'ready';
-    const rows = srRows.map((r) => (r.id === sr.id ? { ...sr, pushedSha: sha, baseRef } : r));
+    const rows = srRows.map((r) =>
+      r.id === sr.id ? { ...sr, pushedSha: sha, baseRef } : r,
+    );
     const p: Published = {
       sliceRepo: { ...sr, pushedSha: sha, baseRef },
       repo,
@@ -811,7 +890,9 @@ async function publishSliceRepo(
     // repo waits to be published.
     const last =
       count > 1 &&
-      !sliceRows.some((s) => ['pending', 'running', 'testing', 'recovering'].includes(s.state)) &&
+      !sliceRows.some((s) =>
+        ['pending', 'running', 'testing', 'recovering'].includes(s.state),
+      ) &&
       !rows.some(
         (r) =>
           r.id !== sr.id &&
@@ -843,7 +924,13 @@ async function publishSliceRepo(
       });
       opened = true;
       deps.logger.info(
-        { runId, repo: repo.fullName, slice: slice.seq, number: pr.number, draft },
+        {
+          runId,
+          repo: repo.fullName,
+          slice: slice.seq,
+          number: pr.number,
+          draft,
+        },
         'opened the slice pull request',
       );
     } else {
@@ -917,15 +1004,18 @@ export const publishRetryWaitMs = (n: number): number =>
   Math.min(30, 2 ** Math.max(0, n - 1)) * MIN;
 
 /** The cause of a publish that gave up on GitHub, for the run's end and the ops alert. */
-export const PUBLISH_GAVE_UP_CAUSE = 'GitHub kept failing for 6 hours while opening the pull requests.';
+export const PUBLISH_GAVE_UP_CAUSE =
+  'GitHub kept failing for 6 hours while opening the pull requests.';
 /** The progress line of a publish's first retry (the run page then shows "GitHub is having trouble, retrying"). */
-export const PUBLISH_RETRYING_PROGRESS = 'GitHub is having trouble opening the pull requests. Retrying.';
+export const PUBLISH_RETRYING_PROGRESS =
+  'GitHub is having trouble opening the pull requests. Retrying.';
 /** The end cause of a run whose publish failed for good (not a GitHub outage). */
 export const PUBLISH_FAILED_CAUSE = 'Opening a pull request failed.';
 
 /** A slice repo whose publish gave up after 6 h of GitHub trouble: never tried again by a job. */
-const gaveUp = (r: Pick<SliceRepoRow, 'publishState' | 'publishFailingSince'>) =>
-  r.publishState === 'failed' && r.publishFailingSince !== null;
+const gaveUp = (
+  r: Pick<SliceRepoRow, 'publishState' | 'publishFailingSince'>,
+) => r.publishState === 'failed' && r.publishFailingSince !== null;
 
 /**
  * A transient GitHub error (5xx, 429, network) while publishing the slice: its repos go
@@ -945,7 +1035,12 @@ async function retryPublishLater(
   const rows = await deps.db
     .select()
     .from(sliceRepos)
-    .where(and(inArray(sliceRepos.id, ids), ne(sliceRepos.publishState, 'published')));
+    .where(
+      and(
+        inArray(sliceRepos.id, ids),
+        ne(sliceRepos.publishState, 'published'),
+      ),
+    );
   if (rows.length === 0) return;
   const since = new Date(
     Math.min(...rows.map((r) => (r.publishFailingSince ?? now).getTime())),
@@ -956,14 +1051,19 @@ async function retryPublishLater(
   if (now.getTime() + waitMs - since.getTime() > PUBLISH_RETRY_MS) {
     await deps.db
       .update(sliceRepos)
-      .set({ publishState: 'failed', publishError: error, publishFailingSince: since, publishRetries: n })
+      .set({
+        publishState: 'failed',
+        publishError: error,
+        publishFailingSince: since,
+        publishRetries: n,
+      })
       .where(inArray(sliceRepos.id, rowIds));
     opsAlert(deps.logger, {
       runId: run.id,
       step: 'opening_prs',
       check: 'opening_prs_deadline',
       kind: 'ours',
-      cause: `${PUBLISH_GAVE_UP_CAUSE} ${error}`,
+      cause: `${gitHostText(PUBLISH_GAVE_UP_CAUSE)} ${error}`,
     });
     await queueWaitingAfterFailure(deps, run.id, sliceSeq);
     return;
@@ -971,7 +1071,12 @@ async function retryPublishLater(
   await withTx(deps.db, async (tx) => {
     await tx
       .update(sliceRepos)
-      .set({ publishState: 'retrying', publishError: error, publishFailingSince: since, publishRetries: n })
+      .set({
+        publishState: 'retrying',
+        publishError: error,
+        publishFailingSince: since,
+        publishRetries: n,
+      })
       .where(inArray(sliceRepos.id, rowIds));
     // A run event, so an open run page fetches the run again and shows the retrying banner.
     if (n === 1) await appendProgress(tx, run.id, PUBLISH_RETRYING_PROGRESS);
@@ -1040,10 +1145,15 @@ export async function endPublishGaveUp(
 }
 
 /** Whether the slice can be published: a passed slice once its demo is in, any other at once. */
-const demoIn = (slice: SliceRow): boolean => slice.state !== 'passed' || slice.demo !== null;
+const demoIn = (slice: SliceRow): boolean =>
+  slice.state !== 'passed' || slice.demo !== null;
 
 /** The other slices with a repo still `pending` (waiting for a parent) whose demo is in. */
-function waitingSeqs(sliceRows: SliceRow[], srRows: SliceRepoRow[], exceptSliceId: string): number[] {
+function waitingSeqs(
+  sliceRows: SliceRow[],
+  srRows: SliceRepoRow[],
+  exceptSliceId: string,
+): number[] {
   const waiting = srRows.filter(
     (r) =>
       r.sliceId !== exceptSliceId &&
@@ -1051,7 +1161,11 @@ function waitingSeqs(sliceRows: SliceRow[], srRows: SliceRepoRow[], exceptSliceI
       r.bundleKey !== null &&
       demoIn(sliceRows.find((x) => x.id === r.sliceId)!),
   );
-  return [...new Set(waiting.map((r) => sliceRows.find((s) => s.id === r.sliceId)!.seq))];
+  return [
+    ...new Set(
+      waiting.map((r) => sliceRows.find((s) => s.id === r.sliceId)!.seq),
+    ),
+  ];
 }
 
 /**
@@ -1059,7 +1173,11 @@ function waitingSeqs(sliceRows: SliceRow[], srRows: SliceRepoRow[], exceptSliceI
  * waited for it are queued, so they stack on what is published below it (or the base) instead of
  * waiting for ever.
  */
-async function queueWaitingAfterFailure(deps: Deps, runId: string, sliceSeq: number): Promise<void> {
+async function queueWaitingAfterFailure(
+  deps: Deps,
+  runId: string,
+  sliceSeq: number,
+): Promise<void> {
   const sliceRows = await deps.db
     .select()
     .from(slices)
@@ -1105,7 +1223,11 @@ export async function publishSlice(
   sliceSeq: number,
   job?: { attempts: number; maxAttempts: number },
 ): Promise<void> {
-  const [run] = await deps.db.select().from(runs).where(eq(runs.id, runId)).limit(1);
+  const [run] = await deps.db
+    .select()
+    .from(runs)
+    .where(eq(runs.id, runId))
+    .limit(1);
   if (!run || run.purgedAt) return;
   const sliceRows = await deps.db
     .select()
@@ -1117,7 +1239,10 @@ export async function publishSlice(
   // A passed slice's PRs open with its demo (R13): until it's in, they wait (`demoAttemptOver`
   // queues this job again).
   if (!demoIn(slice)) {
-    deps.logger.info({ runId, sliceSeq }, 'publish_slice: the slice’s demo isn’t in yet, waiting');
+    deps.logger.info(
+      { runId, sliceSeq },
+      'publish_slice: the slice’s demo isn’t in yet, waiting',
+    );
     return;
   }
   const loadRows = () =>
@@ -1157,7 +1282,7 @@ export async function publishSlice(
   const author = conn
     ? {
         name: conn.githubLogin,
-        email: `${conn.githubUserId}+${conn.githubLogin}@users.noreply.github.com`,
+        email: `${conn.githubUserId}+${conn.githubLogin}@users.noreply.${new URL(gitWebUrl(deps.config)).hostname}`,
       }
     : COMMITTER;
 
@@ -1176,7 +1301,9 @@ export async function publishSlice(
         checkpointKey: sr.bundleKey!,
         repo,
         branch: bundleRefOf(repo, slice.seq),
-        parents: ancestors(sliceRows, slice).map((a) => bundleRefOf(repo, a.seq)),
+        parents: ancestors(sliceRows, slice).map((a) =>
+          bundleRefOf(repo, a.seq),
+        ),
         key: `runs/${runId}/bundles/${repo.id}-s${slice.seq}-checkpoint.bundle`,
       });
       // Without a change there is nothing to publish, as for a slice that ended on its own.
@@ -1247,7 +1374,10 @@ export async function publishSlice(
           runId,
         });
     });
-    deps.logger.info({ runId, sliceSeq, prs: published, queued: seqs }, 'published the slice');
+    deps.logger.info(
+      { runId, sliceSeq, prs: published, queued: seqs },
+      'published the slice',
+    );
   } catch (err) {
     // A 401 first: the publish waits for GitHub, it isn't retried.
     if (isRevoked(err)) {
@@ -1258,7 +1388,8 @@ export async function publishSlice(
     if (repoAccessLost(err)) {
       const repo =
         current ??
-        data?.repos.find((r) => mine.some((m) => m.runRepoId === r.id))?.fullName ??
+        data?.repos.find((r) => mine.some((m) => m.runRepoId === r.id))
+          ?.fullName ??
         'the repo';
       await blockSlice(deps, run, ids, { repo });
       return;
@@ -1269,7 +1400,9 @@ export async function publishSlice(
       for (const r of (await loadRunData(deps, run)).repos)
         if (repoIds.has(r.id) && r.repoId)
           secrets.push(
-            ...Object.values(await getRepoSecrets(deps.db, r.repoId, deps.crypto)),
+            ...Object.values(
+              await getRepoSecrets(deps.db, r.repoId, deps.crypto),
+            ),
           );
       return redact(err instanceof Error ? err.message : String(err), secrets);
     };
@@ -1309,7 +1442,9 @@ export const publishSliceJob: JobHandler<PublishSlicePayload> = async (
   // The run's last job: every PR's description again with the final data, then the end.
   const ends = await withTx(deps.db, (tx) => publishingOver(tx, deps, runId));
   if (ends) await rewriteAllBodies(deps, runId);
-  await withTx(deps.db, (tx) => settlePublishedRun(tx, deps, runId, { rewritten: ends }));
+  await withTx(deps.db, (tx) =>
+    settlePublishedRun(tx, deps, runId, { rewritten: ends }),
+  );
 };
 
 /**
@@ -1319,7 +1454,11 @@ export const publishSliceJob: JobHandler<PublishSlicePayload> = async (
  * ends anyway.
  */
 async function rewriteAllBodies(deps: Deps, runId: string): Promise<void> {
-  const [run] = await deps.db.select().from(runs).where(eq(runs.id, runId)).limit(1);
+  const [run] = await deps.db
+    .select()
+    .from(runs)
+    .where(eq(runs.id, runId))
+    .limit(1);
   if (!run) return;
   const sliceRows = await deps.db
     .select()
@@ -1336,7 +1475,9 @@ async function rewriteAllBodies(deps: Deps, runId: string): Promise<void> {
         sliceRows.map((s) => s.id),
       ),
     );
-  const prs = srRows.filter((r) => r.prNumber !== null && r.publishState === 'published');
+  const prs = srRows.filter(
+    (r) => r.prNumber !== null && r.publishState === 'published',
+  );
   if (prs.length === 0) return;
   let token: string;
   try {
@@ -1346,9 +1487,12 @@ async function rewriteAllBodies(deps: Deps, runId: string): Promise<void> {
   }
   const data = await loadRunData(deps, run);
   // The run's last PR is the last one published.
-  const lastId = [...prs].sort(
-    (a, b) => (a.publishedAt?.getTime() ?? 0) - (b.publishedAt?.getTime() ?? 0),
-  ).at(-1)!.id;
+  const lastId = [...prs]
+    .sort(
+      (a, b) =>
+        (a.publishedAt?.getTime() ?? 0) - (b.publishedAt?.getTime() ?? 0),
+    )
+    .at(-1)!.id;
   for (const sr of prs) {
     const repo = data.repos.find((r) => r.id === sr.runRepoId);
     const slice = sliceRows.find((x) => x.id === sr.sliceId);
@@ -1381,7 +1525,9 @@ async function rewriteAllBodies(deps: Deps, runId: string): Promise<void> {
           srRows,
           p,
           draft ? runReasonOf(data) : null,
-          sr.id === lastId && sliceRows.length > 1 ? skippedLines(sliceRows) : [],
+          sr.id === lastId && sliceRows.length > 1
+            ? skippedLines(sliceRows)
+            : [],
         ),
       });
     } catch (err) {
@@ -1437,8 +1583,15 @@ export function partialText(
  * `pending` or `retrying` and no `publish_slice` job waiting in `publishQueue(runId)` (a running
  * one settles the run itself at its end).
  */
-async function publishingOver(tx: Tx, deps: Deps, runId: string): Promise<boolean> {
-  const [run] = await tx.select({ status: runs.status }).from(runs).where(eq(runs.id, runId));
+async function publishingOver(
+  tx: Tx,
+  deps: Deps,
+  runId: string,
+): Promise<boolean> {
+  const [run] = await tx
+    .select({ status: runs.status })
+    .from(runs)
+    .where(eq(runs.id, runId));
   if (!run || run.status !== 'opening_prs') return false;
   if (await slicesLeft(tx, runId)) return false;
   const rows = await tx
@@ -1446,7 +1599,11 @@ async function publishingOver(tx: Tx, deps: Deps, runId: string): Promise<boolea
     .from(sliceRepos)
     .innerJoin(slices, eq(slices.id, sliceRepos.sliceId))
     .where(eq(slices.runId, runId));
-  if (rows.some((r) => r.publishState === 'pending' || r.publishState === 'retrying'))
+  if (
+    rows.some(
+      (r) => r.publishState === 'pending' || r.publishState === 'retrying',
+    )
+  )
     return false;
   const { rows: jobs } = await deps.pool.query<{ n: string }>(
     `select count(*) as n from graphile_worker.jobs
@@ -1470,7 +1627,10 @@ export async function settlePublishedRun(
     .for('update');
   if (!run || run.status !== 'opening_prs') return;
   if (!(await publishingOver(tx, deps, runId))) return;
-  const sliceRows = await tx.select().from(slices).where(eq(slices.runId, runId));
+  const sliceRows = await tx
+    .select()
+    .from(slices)
+    .where(eq(slices.runId, runId));
   const srRows = sliceRows.length
     ? await tx
         .select()
@@ -1487,19 +1647,36 @@ export async function settlePublishedRun(
     return;
   }
   // PRs to write again with the final data first: the run's last `publish_slice` does it.
-  if (!opts.rewritten && srRows.some((r) => r.prNumber !== null && r.publishState === 'published')) {
+  if (
+    !opts.rewritten &&
+    srRows.some((r) => r.prNumber !== null && r.publishState === 'published')
+  ) {
     const last = Math.max(...sliceRows.map((s) => s.seq));
-    await queuePublishSlice(tx, deps, runId, last, `publish_slice:${runId}:final`);
+    await queuePublishSlice(
+      tx,
+      deps,
+      runId,
+      last,
+      `publish_slice:${runId}:final`,
+    );
     return;
   }
 
-  const prCount = srRows.filter((r) => r.prNumber !== null && r.publishState === 'published').length;
+  const prCount = srRows.filter(
+    (r) => r.prNumber !== null && r.publishState === 'published',
+  ).length;
   // A publish gave up on GitHub (6 h), or failed for good: ours, refunded.
   if (srRows.some((r) => r.bundleKey !== null && r.publishState === 'failed')) {
-    const cause = srRows.some(gaveUp) ? PUBLISH_GAVE_UP_CAUSE : PUBLISH_FAILED_CAUSE;
+    const cause = srRows.some(gaveUp)
+      ? gitHostText(PUBLISH_GAVE_UP_CAUSE)
+      : PUBLISH_FAILED_CAUSE;
     const { changed, status } = await endPublishGaveUp(tx, deps, runId, cause);
-    deps.logger.info({ runId, status, prs: prCount }, 'the run’s publishing gave up on GitHub');
-    if (!changed || status === 'failed' || run.cancelRequestedAt !== null) return;
+    deps.logger.info(
+      { runId, status, prs: prCount },
+      'the run’s publishing gave up on GitHub',
+    );
+    if (!changed || status === 'failed' || run.cancelRequestedAt !== null)
+      return;
     await notify(tx, deps, {
       userId: run.userId,
       kind: 'run_partial',
@@ -1517,7 +1694,8 @@ export async function settlePublishedRun(
     });
     return;
   }
-  const allPassed = sliceRows.length > 0 && sliceRows.every((s) => s.state === 'passed');
+  const allPassed =
+    sliceRows.length > 0 && sliceRows.every((s) => s.state === 'passed');
   const allPublished = srRows
     .filter((r) => r.bundleKey !== null)
     .every((r) => r.publishState === 'published');
@@ -1536,7 +1714,10 @@ export async function settlePublishedRun(
         ? null
         : ((run.endReason as FinishReason | null) ?? null),
   });
-  deps.logger.info({ runId, status, prs: prCount }, 'the run’s publishing is over');
+  deps.logger.info(
+    { runId, status, prs: prCount },
+    'the run’s publishing is over',
+  );
   // A cancel with work ends `cancelled` after publishing, with no notification (R2, R9).
   if (!changed || cancelled) return;
   const href = `/runs/${toApiId('run', runId)}`;

@@ -2,7 +2,12 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { KubeRequest, KubeResponse } from './kube-api.js';
-import { lifetimeCommand, SANDBOX_HOME, SANDBOX_WORKDIR } from './runner-env.js';
+import {
+  CA_DIR,
+  lifetimeCommand,
+  SANDBOX_HOME,
+  SANDBOX_WORKDIR,
+} from './runner-env.js';
 import {
   openshiftCapabilities,
   parseJob,
@@ -28,8 +33,6 @@ const LABEL_SLICE = 'gx_slice';
 
 /** A pod's name is also its hostname: a DNS label, at most 63 characters. */
 export const POD_NAME_MAX = 63;
-/** `user` in the runner image (apps/runner/docker/runner.Dockerfile). */
-export const SANDBOX_UID = 1000;
 /** From SIGTERM to SIGKILL when a pod is deleted: the runner saves a checkpoint and exits. */
 const GRACE_SECONDS = 60;
 /**
@@ -50,6 +53,8 @@ export interface OpenShiftSandboxProviderOptions {
   serviceAccount: string;
   /** `kata` runs each pod in its own VM (`OPENSHIFT_SANDBOX_RUNTIME_CLASS`). */
   runtimeClass?: string;
+  /** A ConfigMap with CA certificates to trust (`OPENSHIFT_SANDBOX_CA_CONFIGMAP`). */
+  caConfigMap?: string;
   /** Where a destroyed sandbox's runner log is kept: `<logDir>/<pod>.log`. */
   logDir: string;
   api: KubeRequest;
@@ -87,7 +92,8 @@ const ok = (r: KubeResponse) => r.status >= 200 && r.status < 300;
 function reasonOf(r: KubeResponse): string {
   try {
     const message = (JSON.parse(r.body) as { message?: unknown }).message;
-    if (typeof message === 'string' && message) return `${r.status}: ${message}`;
+    if (typeof message === 'string' && message)
+      return `${r.status}: ${message}`;
   } catch {
     /* not JSON */
   }
@@ -155,8 +161,6 @@ export class OpenShiftSandboxProvider implements SandboxProvider {
           [LABEL_JOB]: spec.job ?? 'main',
           ...(spec.slot ? { [LABEL_SLICE]: spec.slot } : {}),
         },
-        // The image's files belong to its own user, so the pod can't take a random UID.
-        annotations: { 'openshift.io/required-scc': 'nonroot-v2' },
       },
       spec: {
         restartPolicy: 'Never',
@@ -168,10 +172,10 @@ export class OpenShiftSandboxProvider implements SandboxProvider {
           : {}),
         activeDeadlineSeconds: spec.maxLifetimeSeconds + DEADLINE_SLACK_SECONDS,
         terminationGracePeriodSeconds: GRACE_SECONDS,
+        // No user ID: OpenShift's default policy (`restricted-v2`) gives the project's own. The
+        // image's files are writable for group 0, which every such user is in.
         securityContext: {
           runAsNonRoot: true,
-          runAsUser: SANDBOX_UID,
-          runAsGroup: SANDBOX_UID,
           seccompProfile: { type: 'RuntimeDefault' },
         },
         containers: [
@@ -185,12 +189,26 @@ export class OpenShiftSandboxProvider implements SandboxProvider {
             workingDir: SANDBOX_WORKDIR,
             env,
             resources: { requests: size, limits: size },
+            ...(this.opts.caConfigMap
+              ? {
+                  volumeMounts: [
+                    { name: 'ca', mountPath: CA_DIR, readOnly: true },
+                  ],
+                }
+              : {}),
             securityContext: {
               allowPrivilegeEscalation: false,
               capabilities: { drop: ['ALL'] },
             },
           },
         ],
+        ...(this.opts.caConfigMap
+          ? {
+              volumes: [
+                { name: 'ca', configMap: { name: this.opts.caConfigMap } },
+              ],
+            }
+          : {}),
       },
     };
   }
@@ -263,7 +281,9 @@ export class OpenShiftSandboxProvider implements SandboxProvider {
     }
     const res = await this.opts.api('DELETE', this.path(name));
     if (!ok(res) && res.status !== 404)
-      throw new Error(`OpenShift could not delete pod ${name}: ${reasonOf(res)}`);
+      throw new Error(
+        `OpenShift could not delete pod ${name}: ${reasonOf(res)}`,
+      );
   }
 
   async list(): Promise<ListedSandbox[]> {
@@ -272,7 +292,9 @@ export class OpenShiftSandboxProvider implements SandboxProvider {
       `${this.path()}?labelSelector=${encodeURIComponent(`app=${SANDBOX_APP_LABEL}`)}`,
     );
     if (!ok(res))
-      throw new Error(`OpenShift could not list the sandbox pods: ${reasonOf(res)}`);
+      throw new Error(
+        `OpenShift could not list the sandbox pods: ${reasonOf(res)}`,
+      );
     const found: ListedSandbox[] = [];
     for (const { metadata } of (JSON.parse(res.body) as { items?: Pod[] })
       .items ?? []) {

@@ -36,8 +36,6 @@ import {
   runTitleTransition,
   StatusPill,
 } from '../../components/ui';
-import { HoursBalanceMeter } from '../../components/HoursBalanceMeter';
-import { useHoursBalance } from '../../api/usage';
 import { NotFoundPage } from '../NotFound';
 import { CancelRunConfirm } from './CancelRun';
 import { celebrate } from './celebrate';
@@ -155,10 +153,6 @@ function RunPageBody({ run, questions }: { run: Run; questions: Question[] }) {
   const [cancelAsk, setCancelAsk] = useState(false);
   const [deleteAsk, setDeleteAsk] = useState(false);
   const ended = ENDED_STATUSES.includes(run.status);
-  // The account's hours left, shared by all its runs: shown beside this run's compute
-  // while the run is still going.
-  const { data: hours } = useHoursBalance({ enabled: !ended });
-  const dailyHours = !ended ? hours : undefined;
 
   // The graph is read-only, so the panel follows the run: what needs you, else what's running,
   // else what's next, else the last task.
@@ -390,9 +384,6 @@ function RunPageBody({ run, questions }: { run: Run; questions: Question[] }) {
             <StatusPill look={look} />
             <ProviderChip provider={run.provider} />
             {prLabel && <span className="pill tone-neu">{prLabel}</span>}
-            {run.status === 'failed' && run.refunded && (
-              <span className="pill tone-neu">Refunded</span>
-            )}
             {isPaused(run) && <StatusPill look={PAUSED} />}
             {!mobile && <BaselineBadge run={run} />}
           </div>
@@ -429,11 +420,6 @@ function RunPageBody({ run, questions }: { run: Run; questions: Question[] }) {
             usedMin={run.compute.usedMin}
             counting={run.compute.counting}
           />
-          {dailyHours && (
-            <div className="run-daily-hours">
-              <HoursBalanceMeter hours={dailyHours} compact />
-            </div>
-          )}
           {/* While the PRs are being opened there's nothing left to cancel; a run waiting
               for GitHub can still be cancelled (run-retry PRD §4). */}
           {(active || run.status === 'waiting_for_github') &&
@@ -646,7 +632,6 @@ function RunPageBody({ run, questions }: { run: Run; questions: Question[] }) {
         run={run}
         look={look}
         questions={questions}
-        dailyHours={dailyHours}
       />
     </div>
   );

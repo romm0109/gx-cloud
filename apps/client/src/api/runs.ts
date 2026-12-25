@@ -6,7 +6,6 @@ import type {
   TranscriptStep,
   TranscriptStepsResponse,
   ListRunsResponse,
-  ResumeRunBody,
   RunDetail,
   RunsFilter,
   RunSummary,
@@ -103,12 +102,11 @@ export function useCancelRun(runId: string | undefined) {
 /** Resumes a cancelled run (`POST /api/v1/runs/:runId/resume`), then refetches it. */
 export function useResumeRun(runId: string | undefined) {
   const queryClient = useQueryClient();
-  return useMutation<CancelRunResponse, ApiError, ResumeRunBody | void>({
-    // `acceptLowHours: true` after a `low_hours` refusal; refused like a start otherwise.
-    mutationFn: (body) =>
+  return useMutation<CancelRunResponse, ApiError, void>({
+    mutationFn: () =>
       apiFetch<CancelRunResponse>(
         `/api/v1/runs/${encodeURIComponent(runId!)}/resume`,
-        body ? { method: 'POST', json: body } : { method: 'POST' },
+        { method: 'POST' },
       ),
     onSuccess: (res) => {
       queryClient.setQueryData<GetRunResponse>([...RUNS_KEY, 'detail', runId], {
@@ -554,7 +552,6 @@ export function toClientRun(
             detail: r.endDetail ?? '',
           }
         : undefined,
-    refunded: r.refunded,
     endReason: r.endReason,
     endedAt: r.endedAt,
     // The server says until when the run can be resumed (R9): a user cancel, 7 days, saved work.
@@ -563,7 +560,6 @@ export function toClientRun(
       ? {
           reason: detail.end.reason,
           detail: detail.end.detail,
-          refunded: detail.end.refunded,
           notDone: detail.end.notDone,
           dropped: detail.end.dropped,
         }

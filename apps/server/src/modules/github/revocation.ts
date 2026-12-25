@@ -8,7 +8,7 @@ import { eq } from 'drizzle-orm';
 import type { Deps } from '../../deps.js';
 import { GitHubTokenRevokedError } from '../../providers/github/types.js';
 import { notify } from '../notifications/service.js';
-import { getGitHubToken, githubRevoked } from './service.js';
+import { connectionToken, getGitHubToken, githubRevoked } from './service.js';
 
 /**
  * GitHub revocation (PRD 7.2, run-retry PRD §7.10). It's detected in three places: a GitHub call
@@ -102,7 +102,7 @@ type ConnectionRow = typeof githubConnections.$inferSelect;
 
 /** Checks one connection's token, then refreshes each of the user's repos. */
 async function checkConnection(deps: Deps, conn: ConnectionRow): Promise<void> {
-  const token = deps.crypto.decrypt(conn.ciphertext, conn.encryptionKeyVersion);
+  const token = await connectionToken(conn, deps.crypto);
   const revoke = () =>
     withTx(deps.db, (tx) => handleGitHubRevoked(tx, deps, conn.userId));
 

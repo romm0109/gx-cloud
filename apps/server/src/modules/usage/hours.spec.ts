@@ -10,12 +10,10 @@ import {
 } from '../../../test/helpers.js';
 import { seedRun, seedSandbox } from '../../../test/runs.js';
 import { seedSlicedRun, type SliceDef } from '../../../test/sliced-run.js';
-import { startCounting, syncSliceCounting } from '../runs/compute.js';
+import { computeUsedMs, startCounting, syncSliceCounting } from '../runs/compute.js';
 import { endRun } from '../runs/service.js';
 import { moveRun } from '../runs/state.js';
-import { seedGrant } from '../../../test/usage.js';
-import { balanceOf } from './balance.js';
-import { hoursBalanceView, recordStretch } from './hours.js';
+import { activeRunUsage, recordStretch } from './hours.js';
 import { refundHours } from './service.js';
 
 let deps: TestDeps;
@@ -102,50 +100,29 @@ describe('recordStretch', () => {
   });
 });
 
-const usedAt = async (userId: string, now: Date) =>
-  (await balanceOf(deps.db, userId, now)).usedMs;
+/** The working time of the run up to `now`. */
+const usedAt = async (runId: string, now: Date) => {
+  const [run] = await deps.db.select().from(runs).where(eq(runs.id, runId));
+  return computeUsedMs(run!, now);
+};
 
-describe('the balance’s hours used', () => {
-  it('counts two runs working for an hour as 2 hours', async () => {
+describe('the hours used', () => {
+  it('gives each active run its own time', async () => {
     const { run, user } = await seedRun(deps, { status: 'running' });
-    await seedGrant(deps, user.id, 8 * HOUR);
     const since = new Date(TEST_START_TIME.getTime() - HOUR);
     await deps.db.update(runs).set({ computeCountingSince: since }).where(eq(runs.id, run.id));
     await siblingRun(run, { computeCountingSince: since });
-    expect(await balanceOf(deps.db, user.id, TEST_START_TIME)).toMatchObject({
-      grantedMs: 8 * HOUR,
-      usedMs: 7_200_000,
-      leftMs: 6 * HOUR,
-    });
-    const view = await hoursBalanceView(deps, user.id);
-    expect(view).toMatchObject({ grantedMs: 8 * HOUR, usedMs: 2 * HOUR, leftMs: 6 * HOUR });
-    expect(view.activeRuns.map((r) => r.usedMs)).toEqual([HOUR, HOUR]);
-  });
-
-  it('leaves refunded rows out', async () => {
-    const { run, user } = await seedRun(deps, { status: 'running' });
-    await seedGrant(deps, user.id, 8 * HOUR);
-    const other = await siblingRun(run, { status: 'done' });
-    const day = '2026-11-19';
-    await deps.db.insert(usageDays).values([
-      { userId: user.id, runId: run.id, day, ms: 5 * HOUR },
-      { userId: user.id, runId: other.id, day, ms: 4 * HOUR },
-    ]);
-    expect(await usedAt(user.id, TEST_START_TIME)).toBe(9 * HOUR);
-    await deps.db
-      .update(usageDays)
-      .set({ refundedAt: TEST_START_TIME, refundReason: 'internal_error' })
-      .where(eq(usageDays.runId, other.id));
-    expect(await usedAt(user.id, TEST_START_TIME)).toBe(5 * HOUR);
+    const active = await activeRunUsage(deps, user.id);
+    expect(active.map((r) => r.usedMs)).toEqual([HOUR, HOUR]);
   });
 
   it('adds nothing while a run waits for an answer', async () => {
-    const { run, user } = await seedRun(deps, { status: 'running' });
+    const { run } = await seedRun(deps, { status: 'running' });
     await withTx(deps.db, (tx) => startCounting(tx, run.id, TEST_START_TIME));
     await withTx(deps.db, (tx) =>
       moveRun(tx, run.id, 'waiting_for_you', {}, { logger: deps.logger, now: TEST_START_TIME }),
     );
-    expect(await usedAt(user.id, later(3 * HOUR))).toBe(0);
+    expect(await usedAt(run.id, later(3 * HOUR))).toBe(0);
     expect(await rowsOf(run.id)).toEqual([]);
   });
 
@@ -166,21 +143,21 @@ describe('the balance’s hours used', () => {
       });
     await withTx(deps.db, (tx) => syncSliceCounting(tx, s.run.id, TEST_START_TIME));
     await withTx(deps.db, (tx) => syncSliceCounting(tx, s.run.id, later(MIN)));
-    expect(await usedAt(s.user.id, later(HOUR))).toBe(HOUR);
+    expect(await usedAt(s.run.id, later(HOUR))).toBe(HOUR);
 
     await deps.db.update(slices).set({ state: 'passed' }).where(eq(slices.runId, s.run.id));
     await withTx(deps.db, (tx) => syncSliceCounting(tx, s.run.id, later(HOUR)));
     expect((await rowsOf(s.run.id)).map((r) => r.ms)).toEqual([HOUR]);
-    expect(await usedAt(s.user.id, later(2 * HOUR))).toBe(HOUR);
+    expect(await usedAt(s.run.id, later(2 * HOUR))).toBe(HOUR);
   });
 });
 
 describe('refundHours', () => {
   it('gives a failed run’s hours back, once', async () => {
-    const { run, user } = await seedRun(deps, { status: 'running' });
+    const { run } = await seedRun(deps, { status: 'running' });
     await withTx(deps.db, (tx) => startCounting(tx, run.id, TEST_START_TIME));
     deps.clock.set(later(HOUR));
-    expect(await usedAt(user.id, later(HOUR))).toBe(HOUR);
+    expect(await usedAt(run.id, later(HOUR))).toBe(HOUR);
 
     await withTx(deps.db, (tx) =>
       endRun(tx, deps, run.id, { status: 'failed', endReason: 'internal_error' }),
@@ -193,7 +170,6 @@ describe('refundHours', () => {
         refundedAt: later(HOUR),
       },
     ]);
-    expect(await usedAt(user.id, later(HOUR))).toBe(0);
     const [r] = await deps.db.select().from(runs).where(eq(runs.id, run.id));
     expect(r!.hoursRefundedAt).toEqual(later(HOUR));
 

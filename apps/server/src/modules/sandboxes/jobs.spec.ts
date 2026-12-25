@@ -105,6 +105,36 @@ describe('create_sandbox', () => {
     ]);
   });
 
+  it('adds the operator’s variables and CA, never over ours, and names them for the agents', async () => {
+    const { run } = await seedRun(deps);
+    const { env } = sandboxSpec(
+      {
+        ...deps.config,
+        SANDBOX_PROVIDER: 'openshift' as const,
+        OPENSHIFT_SANDBOX_CA_CONFIGMAP: 'org-ca',
+        AI_MODEL: 'local-model',
+        SANDBOX_ENV: {
+          npm_config_registry: 'https://npm.corp/',
+          GX_RUN_TOKEN: 'mine',
+        },
+      },
+      run,
+      1,
+      'gxr_tok',
+    );
+    expect(env).toMatchObject({
+      GX_RUN_TOKEN: 'gxr_tok',
+      npm_config_registry: 'https://npm.corp/',
+      NODE_EXTRA_CA_CERTS: '/etc/gx-ca/ca-bundle.crt',
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+    });
+    const passed = env.GX_PASS_ENV!.split(',');
+    expect(passed).toEqual(
+      expect.arrayContaining(['npm_config_registry', 'GIT_SSL_CAINFO']),
+    );
+    expect(passed).not.toContain('GX_RUN_TOKEN');
+  });
+
   it('on OpenShift: reaches the plain-HTTP internal gateway directly and allows its host', async () => {
     const { run } = await seedRun(deps);
     const config = {
@@ -118,9 +148,7 @@ describe('create_sandbox', () => {
       'gx-test.s3.eu-west-1.amazonaws.com',
       's3.eu-west-1.amazonaws.com',
     ]);
-    expect(spec.env.GX_GIT_URL).toBe(
-      'http://gx-gateway.gx.svc:8080/git',
-    );
+    expect(spec.env.GX_GIT_URL).toBe('http://gx-gateway.gx.svc:8080/git');
     expect(spec.env.HTTPS_PROXY).toBe(
       'http://gx:gxr_tok@gx-gateway.gx.svc:8081',
     );
@@ -200,7 +228,10 @@ describe('create_sandbox', () => {
       SANDBOX_DISK_GB: 20,
     };
     const size = (job?: 'main' | 'slice' | 'demo') =>
-      sandboxSpec(config, run, 1, 'gxr_tok', [], { job, sliceId: job ? 's1' : null }).resources;
+      sandboxSpec(config, run, 1, 'gxr_tok', [], {
+        job,
+        sliceId: job ? 's1' : null,
+      }).resources;
     expect(size('slice')).toEqual({ cpu: 4096, memoryMb: 16384, diskGb: 20 });
     expect(size()).toEqual({ cpu: 2048, memoryMb: 4096, diskGb: 20 });
     expect(size('main')).toEqual({ cpu: 2048, memoryMb: 4096, diskGb: 20 });
@@ -225,9 +256,9 @@ describe('create_sandbox', () => {
       proxyHost: 'host.docker.internal',
     });
     // Other providers keep the URLs as they are.
-    expect(gatewayUrls({ ...config, SANDBOX_PROVIDER: 'local' }).gitBaseUrl).toBe(
-      'http://localhost:8080/git',
-    );
+    expect(
+      gatewayUrls({ ...config, SANDBOX_PROVIDER: 'local' }).gitBaseUrl,
+    ).toBe('http://localhost:8080/git');
   });
 
   it('has no Anthropic variables in the main sandbox in subscription mode', async () => {
@@ -242,15 +273,26 @@ describe('create_sandbox', () => {
   it('points slice and demo sandboxes of a Claude subscription run at the relay, with their run token and no login', async () => {
     const { run } = await seedRun(deps, { accessMode: 'subscription' });
     for (const job of ['slice', 'demo'] as const) {
-      const spec = sandboxSpec(deps.config, run, 1, 'gxr_slice_tok', [], { job, sliceId: 'slice-1' });
-      expect(spec.env.ANTHROPIC_BASE_URL).toBe(`${deps.config.EGRESS_PUBLIC_URL.replace(/\/+$/, '')}/anthropic`);
+      const spec = sandboxSpec(deps.config, run, 1, 'gxr_slice_tok', [], {
+        job,
+        sliceId: 'slice-1',
+      });
+      expect(spec.env.ANTHROPIC_BASE_URL).toBe(
+        `${deps.config.EGRESS_PUBLIC_URL.replace(/\/+$/, '')}/anthropic`,
+      );
       expect(spec.env.ANTHROPIC_AUTH_TOKEN).toBe('gxr_slice_tok');
       expect(spec.env.ANTHROPIC_API_KEY).toBeUndefined();
       expect(JSON.stringify(spec)).not.toContain('fake-claude-login');
     }
     // A Codex subscription run has no relay.
-    const codex = await seedRun(deps, { accessMode: 'subscription', provider: 'codex' });
-    const spec = sandboxSpec(deps.config, codex.run, 1, 'gxr_tok', [], { job: 'slice', sliceId: 's' });
+    const codex = await seedRun(deps, {
+      accessMode: 'subscription',
+      provider: 'codex',
+    });
+    const spec = sandboxSpec(deps.config, codex.run, 1, 'gxr_tok', [], {
+      job: 'slice',
+      sliceId: 's',
+    });
     expect(spec.env.ANTHROPIC_BASE_URL).toBeUndefined();
     expect(spec.env.ANTHROPIC_AUTH_TOKEN).toBeUndefined();
   });

@@ -51,7 +51,7 @@ export const hasStepOptions = (
 /**
  * What is wrong with a review step question's options, or null when they fit the step: every id
  * names a step action, `stop_review` only on `@review`, no fix pass on a second `@review`, and the
- * recommended option (it applies after 3 hours) isn't an accept, which needs a person.
+ * recommended option (it applies after 24 hours) isn't an accept, which needs a person.
  */
 export function stepOptionsProblem(
   input: Pick<EscalationInput, 'engineTaskId' | 'findings' | 'reviewEscalation'>,
@@ -68,6 +68,6 @@ export function stepOptionsProblem(
   }
   const recommended = options.find((o) => o.recommended);
   if (recommended && stepActionOf(recommended.id) === 'waive_cases')
-    return 'the recommended option applies when nobody answers in 3 hours, and accepting a case needs a person: recommend a continue_as_planned or stop_review option';
+    return 'the recommended option applies when nobody answers in 24 hours, and accepting a case needs a person: recommend a continue_as_planned or stop_review option';
   return null;
 }

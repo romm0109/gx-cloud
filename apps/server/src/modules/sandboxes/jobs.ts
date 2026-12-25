@@ -12,12 +12,18 @@ import type { Config } from '../../config.js';
 import type { Deps } from '../../deps.js';
 import { toHostAlias } from '../../providers/sandbox/docker.js';
 import type { SandboxSpec } from '../../providers/sandbox/index.js';
+import { CA_ENV } from '../../providers/sandbox/runner-env.js';
 import type { JobHandler } from '../../worker/jobs.js';
 import { syncRunAiWait } from '../runs/ai-wait.js';
 import { appendProgress } from '../runs/service.js';
 import { DEMO_TIMEOUT_MS } from './demo-jobs.js';
 import { queueGrant } from './admission.js';
-import { hashToken, newAgentToken, newRunToken, type RunRow } from './service.js';
+import {
+  hashToken,
+  newAgentToken,
+  newRunToken,
+  type RunRow,
+} from './service.js';
 import { usesStoredLogin } from '../sign-in/stored-login.js';
 
 /** Sandbox jobs: `create_sandbox`, `destroy_sandbox` (architecture 5.2, 5.8). */
@@ -164,6 +170,27 @@ export function sandboxSpec(
     env.OPENAI_BASE_URL = g.openaiBaseUrl;
     env.OPENAI_API_KEY = agentToken;
   }
+  // The operator's own variables. They never replace ours, and the agents get them too.
+  const extra = Object.entries({
+    ...(config.SANDBOX_PROVIDER === 'openshift' &&
+    config.OPENSHIFT_SANDBOX_CA_CONFIGMAP
+      ? CA_ENV
+      : {}),
+    // Claude Code against a server that isn't Anthropic's: no calls to anything else, and no
+    // request fields only Anthropic's API knows.
+    ...(config.AI_MODEL
+      ? {
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+          CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS: '1',
+          CLAUDE_CODE_ATTRIBUTION_HEADER: '0',
+        }
+      : {}),
+    ...config.SANDBOX_ENV,
+  }).filter(([name]) => !(name in env));
+  if (extra.length > 0) {
+    Object.assign(env, Object.fromEntries(extra));
+    env.GX_PASS_ENV = extra.map(([name]) => name).join(',');
+  }
   // Our API, the gateway (HTTP side and CONNECT proxy), and the object store's presigned URLs.
   const allowOut = [
     ...new Set([
@@ -227,7 +254,11 @@ export async function insertSandboxRow(
         (prev ? prev.restarts + (payload.keepRestarts ? 0 : 1) : 0),
       // A demo sandbox's whole job has 40 minutes (R13): past it, the watchdog fails the attempt.
       ...(job === 'demo'
-        ? { stepDeadlineAt: new Date(deps.clock.now().getTime() + DEMO_TIMEOUT_MS) }
+        ? {
+            stepDeadlineAt: new Date(
+              deps.clock.now().getTime() + DEMO_TIMEOUT_MS,
+            ),
+          }
         : {}),
       status: 'creating',
       provider: deps.config.SANDBOX_PROVIDER,
@@ -259,7 +290,10 @@ export const createSandbox: JobHandler<SandboxJobPayload> = async (
   const row = await withTx(deps.db, async (tx) => {
     // Locked so a cancel either comes first (nothing is created) or sees this row (and destroys it).
     const [locked] = await tx
-      .select({ status: runs.status, cancelRequestedAt: runs.cancelRequestedAt })
+      .select({
+        status: runs.status,
+        cancelRequestedAt: runs.cancelRequestedAt,
+      })
       .from(runs)
       .where(eq(runs.id, runId))
       .for('update');
@@ -273,7 +307,12 @@ export const createSandbox: JobHandler<SandboxJobPayload> = async (
       const now = deps.clock.now();
       const [freed] = await tx
         .update(sandboxes)
-        .set({ status: 'destroyed', destroyedAt: now, destroyReason: 'run_ended', updatedAt: now })
+        .set({
+          status: 'destroyed',
+          destroyedAt: now,
+          destroyReason: 'run_ended',
+          updatedAt: now,
+        })
         .where(
           and(
             kindFilter(payload),
@@ -369,7 +408,15 @@ export const createSandbox: JobHandler<SandboxJobPayload> = async (
     appendProgress(tx, runId, 'Workspace started, waiting for it to connect'),
   );
   deps.logger.info(
-    { runId, sandboxId: row.id, generation, job, sliceId, providerId, ms: Date.now() - startedMs },
+    {
+      runId,
+      sandboxId: row.id,
+      generation,
+      job,
+      sliceId,
+      providerId,
+      ms: Date.now() - startedMs,
+    },
     'sandbox created',
   );
 };
@@ -430,7 +477,13 @@ export const destroySandbox: JobHandler<DestroySandboxPayload> = async (
     if (providerId) {
       await destroyAtProvider(deps, providerId);
       deps.logger.info(
-        { runId, generation, providerId, job: payload.job ?? 'main', reason: reason ?? null },
+        {
+          runId,
+          generation,
+          providerId,
+          job: payload.job ?? 'main',
+          reason: reason ?? null,
+        },
         'sandbox destroyed (its row was already deleted)',
       );
     }

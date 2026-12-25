@@ -154,7 +154,7 @@ The one public entry point. Three kinds of clients talk to it:
 | Coding agent | API key (`gx_…`) over MCP | Everything in PRD 7.4 |
 | Runner | A run token (`gxr_…`), valid only for that sandbox and only while it's active. Its agents get a separate agent token (`gxa_…`), which the runner API refuses (section 4.4). | Reports events, polls for commands, asks for upload URLs |
 
-- It checks repo access and the PRD before it starts a run (`checkStart`), then enforces the limits in the same transaction that creates the run, under a lock on the user row (`checkStartInTx`, `apps/server/src/modules/runs/service.ts`): the hour balance (`no_hours` with none left, `low_hours` under 1 hour unless the agent passes `acceptLowHours`; skipped on the `internal` plan) and the plan's active runs.
+- It checks repo access and the PRD before it starts a run (`checkStart`). Users have no limits: any number of runs, repos per run, API keys and working hours. Only the cluster's room (`MAX_SANDBOXES`) makes a run wait.
 - It writes state and queues the follow-up work in one transaction. It **never calls a sandbox or the sandbox platform**. It records what should happen, and a worker does it.
 - **Live updates** use server-sent events (SSE). Run events are saved, then announced with Postgres `NOTIFY`. Every API instance listens and pushes the update to the run pages it has open. On connect, a page gets the current state and then the updates.
 - **Commands to the runner:** an answer, a cancel or a stop is saved as a command row. The runner long-polls for commands (about 30 seconds), so a command reaches it almost immediately.
@@ -287,7 +287,7 @@ The plain-language version, with every status, deadline and rule, is [`runs.md`]
    - creates the run (`starting`, or `queued` when the sandbox cap is full);
    - asks for the main sandbox (`sandbox_requests`), which queues `create_sandbox` once granted.
 
-   Nothing is charged at the start: the run uses working hours from the user's balance only while a slice builds (`usage_days`, [`runs.md`](runs.md)).
+   Working time is only recorded, while a slice builds (`usage_days`, [`runs.md`](runs.md)).
 4. It answers within 2 seconds with the run link. A retry with the same idempotency key returns the same run.
 
 ### 5.2 Boot
@@ -322,7 +322,7 @@ The plain-language version, with every status, deadline and rule, is [`runs.md`]
 3. A worker sends the notifications (`input_needed`, then `reminder`s).
 4. The user answers on the web or from the coding agent. The API saves the answer and a command for the sandbox that asked (`questions.sandbox_id`, `runner_commands.sandbox_id`). Answering closes the question's needs-you notifications.
 5. The runner picks up the command on its long poll, and the engine continues the branch.
-6. A question that isn't answered within the plan's answer window (3 h by default) gets its recommended option, recorded as an arbiter decision. An unanswered plan approval cancels the run (`approval_expired`), refunded.
+6. A question that isn't answered within the answer window (24 h) gets its recommended option, recorded as an arbiter decision. An unanswered plan approval cancels the run (`approval_expired`), refunded.
 
 ### 5.6 Pause and resume of a sandbox
 
@@ -422,7 +422,7 @@ flowchart TD
 ```
 
 - **GitHub reuses the existing callback.** GitHub sign-in uses the same OAuth App and `/api/v1/github/callback`. The `gx_oauth` cookie (with `provider: 'github'` and a matching `state`) tells sign-in from connect. Without it, the callback behaves as a plain connect.
-- **Where identities live.** Google identities are rows in `user_identities` (`provider`, `subject`). GitHub's identity is the `github_connections` row, so GitHub sign-up also connects GitHub and starts the trial.
+- **Where identities live.** Google identities are rows in `user_identities` (`provider`, `subject`). GitHub's identity is the `github_connections` row, so GitHub sign-up also connects GitHub.
 - **Accounts are found by provider ID**, never by email once the identity is linked. A verified provider email is used only for the first link, and `users.email` is not changed afterwards.
 - **`GOOGLE_MODE`** is `off`, `fake` or `real`. `fake` accepts forged identities for development and tests and is refused in production; `real` needs the `GOOGLE_*` client settings.
 

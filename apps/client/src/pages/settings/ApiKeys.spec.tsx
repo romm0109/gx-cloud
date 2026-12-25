@@ -99,12 +99,11 @@ describe('ApiKeysSection', () => {
     mockFetch({
       'GET /api/v1/api-keys': () => ({ status: 200, body: { items: [] } }),
       'POST /api/v1/api-keys': () => ({
-        status: 409,
+        status: 500,
         body: {
           error: {
-            code: 'api_key_limit',
-            message:
-              'You can have at most 10 API keys. Revoke one you no longer use.',
+            code: 'internal',
+            message: "The key couldn't be created. Try again.",
           },
         },
       }),
@@ -118,7 +117,7 @@ describe('ApiKeysSection', () => {
     await user.click(
       within(dialog).getByRole('button', { name: 'Create key' }),
     );
-    expect(await within(dialog).findByText(/at most 10 API keys/)).toHaveClass(
+    expect(await within(dialog).findByText(/couldn't be created/)).toHaveClass(
       'field-error',
     );
   });

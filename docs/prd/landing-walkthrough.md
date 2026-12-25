@@ -1,5 +1,7 @@
 # Landing page: the run as one cinematic graph
 
+> The landing page was removed: `/` now goes to sign in. This describes what it was.
+
 | | |
 | --- | --- |
 | Status | Approved |

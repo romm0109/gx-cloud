@@ -1,4 +1,7 @@
 import {
+  repoUrl,
+  gitHostName,
+  gitHostText,
   MAX_ALLOWED_HOSTS,
   normalizeAllowedHost,
   validateAllowedHost,
@@ -30,9 +33,9 @@ function formatDayMonth(iso: string): string {
 }
 
 export function RepoSettingsPage() {
-  const { owner = '', repo = '' } = useParams();
-  const query = useRepo(owner, repo);
-  const name = `${owner}/${repo}`;
+  // The rest of the path: a GitLab project can be in nested groups.
+  const { '*': name = '' } = useParams();
+  const query = useRepo(name);
 
   return (
     <div
@@ -58,7 +61,7 @@ export function RepoSettingsPage() {
           <li aria-hidden="true">/</li>
           <li>
             <Link to="/settings#github" style={crumbs}>
-              GitHub
+              {gitHostName()}
             </Link>
           </li>
           <li aria-hidden="true">/</li>
@@ -81,11 +84,11 @@ export function RepoSettingsPage() {
             title="This repo isn't connected"
             action={
               <Link className="btn" to="/settings#github">
-                Back to GitHub settings
+                Back to {gitHostName()} settings
               </Link>
             }
           >
-            Choose it in Settings › GitHub.
+            Choose it in Settings › {gitHostName()}.
           </EmptyState>
         </>
       ) : (
@@ -103,25 +106,27 @@ function RepoDetail({ repo }: { repo: RepoDto }) {
           {repo.fullName}
         </h1>
         <a
-          href={`https://github.com/${repo.fullName}`}
+          href={repoUrl(repo.fullName)}
           target="_blank"
           rel="noreferrer"
           style={{ fontSize: 13 }}
         >
-          Open on GitHub<span className="sr-only"> (opens in a new tab)</span>
+          Open on {gitHostName()}
+          <span className="sr-only"> (opens in a new tab)</span>
         </a>
       </div>
       {repo.status === 'no_access' && (
         <InlineError>
-          Your GitHub account can't reach{' '}
+          Your {gitHostName()} account can't reach{' '}
           <span className="mono">{repo.fullName}</span> anymore. Runs can't use
           it until you have access again.
         </InlineError>
       )}
       {repo.status === 'not_found' && (
         <InlineError>
-          GitHub can't find <span className="mono">{repo.fullName}</span>{' '}
-          anymore. It may have been deleted or renamed.
+          {gitHostName()} can't find{' '}
+          <span className="mono">{repo.fullName}</span> anymore. It may have
+          been deleted or renamed.
         </InlineError>
       )}
       <BaseBranch repo={repo} />
@@ -151,7 +156,7 @@ function BaseBranch({ repo }: { repo: RepoDto }) {
           setNotice(
             r.defaultBaseBranch
               ? `Saved. Runs start from ${r.defaultBaseBranch}.`
-              : "Saved. Runs start from GitHub's default branch.",
+              : gitHostText("Saved. Runs start from GitHub's default branch."),
           ),
       },
     );
@@ -168,7 +173,7 @@ function BaseBranch({ repo }: { repo: RepoDto }) {
       </h2>
       <p className="fg2" style={{ fontSize: 13 }}>
         Runs branch off this and open PRs against it, unless the run says
-        otherwise. Leave it empty to use GitHub's default branch.
+        otherwise. Leave it empty to use {gitHostName()}'s default branch.
       </p>
       <form
         onSubmit={save}
@@ -529,8 +534,9 @@ function Hosts({ repo }: { repo: RepoDto }) {
         </span>
       </div>
       <p className="fg2" style={{ fontSize: 13 }}>
-        The sandbox reaches GitHub and public package registries. Add exact
-        hostnames for anything else, such as a private registry. No wildcards.
+        The sandbox reaches {gitHostName()} and public package registries. Add
+        exact hostnames for anything else, such as a private registry. No
+        wildcards.
       </p>
       {hosts.length > 0 && (
         <ul

@@ -21,7 +21,6 @@ import { liveSliceSandboxes, skipSlice } from '../sandboxes/slice-jobs.js';
 import { buildsInSliceSandboxes } from '../sandboxes/slice-mode.js';
 import type { CancelReason } from './cancel-reason.js';
 import { sendCommand, shutDownSandboxes } from './commands.js';
-import { stopCounting } from './compute.js';
 import { endRun, getRunDetail, runNotFound } from './service.js';
 import { moveRun } from './state.js';
 
@@ -112,22 +111,7 @@ export async function stopRunForAi(
 }
 
 /**
- * The user ran out of hours (the watchdog, `deadlines/compute.ts`): stops the already locked
- * `run` as a cancel does and ends it `cancelled` / `out_of_hours`, not refunded. Counting stops
- * at once. Nothing changes on a run already cancelled or ended. Returns whether it was stopped.
- */
-export async function stopRunForHours(
-  tx: Tx,
-  deps: Deps,
-  run: typeof runs.$inferSelect,
-): Promise<boolean> {
-  if (run.cancelRequestedAt || !ACTIVE.has(run.status)) return false;
-  await stopCounting(tx, run.id, deps.clock.now());
-  return stopRun(tx, deps, run, 'out_of_hours');
-}
-
-/**
- * Stops the locked run (`cancelRun`, `stopRunForAi`, `stopRunForHours`) with `reason`. Returns false when the run
+ * Stops the locked run (`cancelRun`, `stopRunForAi`) with `reason`. Returns false when the run
  * already ended.
  */
 async function stopRun(
@@ -146,7 +130,7 @@ async function stopRun(
     await endRun(tx, deps, runId, {
       status: 'cancelled',
       endReason: reason,
-      refund: reason !== 'out_of_hours',
+      refund: true,
       patch: { cancelRequestedAt: now },
     });
     deps.logger.info(

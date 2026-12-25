@@ -40,7 +40,7 @@
     #05060b;
 }
 
-/* Shared styles for the always-dark showcase pages (auth, onboarding, landing).
+/* Shared styles for the always-dark showcase pages (auth, onboarding).
    Built only from the design tokens in global.css. */
 
 .sc-kicker {

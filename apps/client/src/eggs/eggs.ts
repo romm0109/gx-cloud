@@ -1,7 +1,7 @@
 // Easter eggs that work on every page: a hello in the console, and the Konami code, which collapses
-// the page into a black hole and starts the universe again. (Typing on the landing page is in
-// pages/landing/room/words.ts; the 404 page has a black hole of its own.)
-import { launch } from '../pages/landing/launch/launch';
+// the page into a black hole and starts the universe again. (The 404 page has a black
+// hole of its own.)
+import { launch } from '../effects/launch/launch';
 import './eggs.css';
 
 const KONAMI = [

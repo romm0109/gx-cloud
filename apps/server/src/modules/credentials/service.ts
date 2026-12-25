@@ -128,7 +128,9 @@ export async function saveAnthropicKey(
   apiKey: string,
 ): Promise<AnthropicCredentialDto> {
   const key = apiKey.trim();
-  if (!ANTHROPIC_KEY_RE.test(key)) throw invalidKeyFormat();
+  const ownModel = Boolean(deps.config.AI_MODEL);
+  if (!(ownModel ? /^[\x21-\x7e]+$/ : ANTHROPIC_KEY_RE).test(key))
+    throw invalidKeyFormat();
 
   let verdict: 'valid' | 'invalid';
   try {
@@ -138,7 +140,13 @@ export async function saveAnthropicKey(
     throw anthropicUnavailable();
   }
   if (verdict !== 'valid') throw keyRejected();
-  return storeKey(deps, userId, 'anthropic', key, anthropicKeyHint(key));
+  return storeKey(
+    deps,
+    userId,
+    'anthropic',
+    key,
+    ownModel ? `…${key.slice(-4)}` : anthropicKeyHint(key),
+  );
 }
 
 /** Checks the key with OpenAI (`400 invalid_key`, `502 provider_unreachable`), then adds or overwrites it. */
@@ -224,8 +232,11 @@ export async function getApiKey(
   return api_key;
 }
 
-export const getAnthropicApiKey = (db: Db | Tx, userId: string, crypto: Crypto) =>
-  getApiKey(db, userId, crypto, 'anthropic');
+export const getAnthropicApiKey = (
+  db: Db | Tx,
+  userId: string,
+  crypto: Crypto,
+) => getApiKey(db, userId, crypto, 'anthropic');
 export const getOpenAIApiKey = (db: Db | Tx, userId: string, crypto: Crypto) =>
   getApiKey(db, userId, crypto, 'openai');
 

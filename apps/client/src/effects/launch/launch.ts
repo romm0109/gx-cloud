@@ -1,4 +1,4 @@
-// The launch, between the landing page and sign up or log in: the clicked button goes off, a run of
+// The launch, a jump between pages: what was clicked goes off, a run of
 // the product plays out as a chain reaction (on the first visit), and a ring of light opens onto the
 // next page. It plays on a canvas of its own, outside React, so it lives on while the
 // route changes underneath it.

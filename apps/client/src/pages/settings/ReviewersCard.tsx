@@ -1,4 +1,5 @@
 import {
+  gitHostName,
   MAX_CUSTOM_REVIEWERS,
   defaultRepoFile,
   repoFileError,
@@ -489,7 +490,8 @@ function RepoFilePreview({
   if (q.error || !d || d.status === 'error') {
     return (
       <p className="fg3" role="status" style={{ fontSize: 13 }}>
-        Couldn't load <span className="mono">{repoFile}</span> from GitHub.
+        Couldn't load <span className="mono">{repoFile}</span> from{' '}
+        {gitHostName()}.
       </p>
     );
   }
@@ -498,7 +500,7 @@ function RepoFilePreview({
       <p className="fg3" style={{ fontSize: 13 }}>
         No <span className="mono">{repoFile}</span> in your repo yet.{' '}
         <a href={d.editUrl} target="_blank" rel="noreferrer">
-          Create it on GitHub
+          Create it on {gitHostName()}
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
       </p>
@@ -519,7 +521,8 @@ function RepoFilePreview({
         rel="noreferrer"
         style={{ fontSize: 13 }}
       >
-        Edit on GitHub<span className="sr-only"> (opens in a new tab)</span>
+        Edit on {gitHostName()}
+        <span className="sr-only"> (opens in a new tab)</span>
       </a>
     </>
   );

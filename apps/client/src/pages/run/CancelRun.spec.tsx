@@ -42,7 +42,7 @@ describe('CancelRunConfirm', () => {
       />,
     );
     expect(text()).toBe(
-      "Cancel this run? The finished work is published, the unfinished work as a draft PR on gx/run_0192f0000000700000000000000000d4. The run ends Cancelled, the working hours it used still count, and it can be resumed for 7 days.",
+      "Cancel this run? The finished work is published, the unfinished work as a draft PR on gx/run_0192f0000000700000000000000000d4. The run ends Cancelled, and it can be resumed for 7 days.",
     );
   });
 
@@ -55,7 +55,7 @@ describe('CancelRunConfirm', () => {
       />,
     );
     expect(text()).toBe(
-      "Cancel this run? Nothing has started, so there's no PR and it won't use any of your working hours. The run ends Cancelled.",
+      "Cancel this run? Nothing has started, so there's no PR. The run ends Cancelled.",
     );
   });
 
@@ -68,7 +68,7 @@ describe('CancelRunConfirm', () => {
       />,
     );
     expect(text()).toBe(
-      "Cancel this run? No task has finished, so there's no PR. The run ends Cancelled and you get back the working hours it used.",
+      "Cancel this run? No task has finished, so there's no PR. The run ends Cancelled.",
     );
   });
 

@@ -1,9 +1,7 @@
 import { TERMS_VERSION } from '@graph-execution-cloud/contracts';
 import {
   githubConnections,
-  hourGrants,
   notifications,
-  trialClaims,
   userIdentities,
   users,
   withTx,
@@ -52,7 +50,9 @@ beforeEach(() => deps.clock.set(TEST_START_TIME));
 const freshEmail = () => `g-${++emailCounter}-${Date.now()}@test.dev`;
 const nextIp = () => `10.240.${(++ipCounter >> 8) & 255}.${ipCounter & 255}`;
 
-function identity(over: { subject?: string; email?: string; emailVerified?: boolean } = {}) {
+function identity(
+  over: { subject?: string; email?: string; emailVerified?: boolean } = {},
+) {
   const i = {
     subject: over.subject ?? `sub-${++emailCounter}-${Date.now()}`,
     email: over.email ?? freshEmail(),
@@ -114,7 +114,6 @@ const hasSession = (res: { cookies: Array<{ name: string; value: string }> }) =>
 const userByEmail = async (email: string) =>
   (await deps.db.select().from(users).where(eq(users.email, email)))[0];
 
-
 describe('google start', () => {
   it('redirects to the authorize URL with PKCE and sets gx_oauth', async () => {
     const res = await app.inject({
@@ -139,12 +138,16 @@ describe('google start', () => {
       remoteAddress: nextIp(),
     });
     expect(res.statusCode).toBe(302);
-    const code = new URL(String(res.headers.location)).searchParams.get('code')!;
-    expect(JSON.parse(Buffer.from(code, 'base64url').toString())).toMatchObject({
-      sub: 's-2',
-      email: 'Other@example.com',
-      emailVerified: false,
-    });
+    const code = new URL(String(res.headers.location)).searchParams.get(
+      'code',
+    )!;
+    expect(JSON.parse(Buffer.from(code, 'base64url').toString())).toMatchObject(
+      {
+        sub: 's-2',
+        email: 'Other@example.com',
+        emailVerified: false,
+      },
+    );
   });
 
   it('puts code_challenge_method=S256 in the real authorize URL', () => {
@@ -207,19 +210,29 @@ describe('google sign-up and log-in', () => {
       .from(userIdentities)
       .where(eq(userIdentities.userId, user.id));
     expect(idents).toHaveLength(1);
-    expect(idents[0]).toMatchObject({ provider: 'google', subject: id.subject });
+    expect(idents[0]).toMatchObject({
+      provider: 'google',
+      subject: id.subject,
+    });
   });
 
   it('puts a new account on pending and asks the owner once when invite-only', async () => {
     const inv = await createTestDeps({
-      config: { SIGNUP_APPROVAL_EMAIL: 'owner@test.dev', SIGNUP_ALLOWLIST: 'ok@test.dev' },
+      config: {
+        SIGNUP_APPROVAL_EMAIL: 'owner@test.dev',
+        SIGNUP_ALLOWLIST: 'ok@test.dev',
+      },
     });
     const invApp = await buildApp(inv);
     await invApp.ready();
     try {
       const g = inv.google as FakeGoogleClient;
       const run = async (email: string) => {
-        g.setNextIdentity({ subject: `s-${email}`, email, emailVerified: true });
+        g.setNextIdentity({
+          subject: `s-${email}`,
+          email,
+          emailVerified: true,
+        });
         const start = await invApp.inject({
           method: 'GET',
           url: '/api/v1/auth/google/start',
@@ -239,8 +252,14 @@ describe('google sign-up and log-in', () => {
       };
       await run('new@test.dev');
       await run('ok@test.dev');
-      const [pending] = await inv.db.select().from(users).where(eq(users.email, 'new@test.dev'));
-      const [allowed] = await inv.db.select().from(users).where(eq(users.email, 'ok@test.dev'));
+      const [pending] = await inv.db
+        .select()
+        .from(users)
+        .where(eq(users.email, 'new@test.dev'));
+      const [allowed] = await inv.db
+        .select()
+        .from(users)
+        .where(eq(users.email, 'ok@test.dev'));
       expect(pending!.approval).toBe('pending');
       expect(allowed!.approval).toBe('approved');
       const { rows } = await inv.pool.query(
@@ -317,7 +336,9 @@ describe('google sign-up and log-in', () => {
   it('refuses an unverified Google email and creates nothing', async () => {
     const id = identity({ emailVerified: false });
     const { res } = await flow();
-    expect(loc(res)).toContain('auth_error=provider_unavailable&provider=google');
+    expect(loc(res)).toContain(
+      'auth_error=provider_unavailable&provider=google',
+    );
     expect(hasSession(res)).toBe(false);
     expect(await userByEmail(id.email)).toBeUndefined();
   });
@@ -348,7 +369,10 @@ describe('google errors', () => {
     expect(loc(b.res)).toBe(
       'http://app.test/login?auth_error=expired&provider=google',
     );
-    const c = await flow({ query: { intent: 'signup' }, advanceMs: 11 * 60_000 });
+    const c = await flow({
+      query: { intent: 'signup' },
+      advanceMs: 11 * 60_000,
+    });
     expect(loc(c.res)).toBe(
       'http://app.test/signup?auth_error=expired&provider=google',
     );
@@ -373,7 +397,9 @@ describe('google errors', () => {
 describe('google next', () => {
   it('returns to a safe next and errors back to /connect/<uid>', async () => {
     identity();
-    const ok = await flow({ query: { intent: 'signup', next: '/connect/abc' } });
+    const ok = await flow({
+      query: { intent: 'signup', next: '/connect/abc' },
+    });
     expect(loc(ok.res)).toBe('http://app.test/connect/abc');
     const err = await flow({
       query: { next: '/connect/abc' },
@@ -389,7 +415,11 @@ describe('google next', () => {
     expect(loc(withNext.res)).toBe(
       'http://app.test/login?auth_error=cancelled&provider=google&next=%2Fsettings',
     );
-    for (const evil of ['https://evil.example', '//evil.example', '/\\evil.example']) {
+    for (const evil of [
+      'https://evil.example',
+      '//evil.example',
+      '/\\evil.example',
+    ]) {
       const r = await flow({ query: { next: evil } });
       expect(loc(r.res)).toBe('http://app.test/home');
     }
@@ -400,8 +430,13 @@ describe('google link', () => {
   it('links to the logged-in user without a new session', async () => {
     const u = await signUpAndLogIn(app, deps);
     const id = identity();
-    const { res } = await flow({ query: { intent: 'link' }, session: u.cookie });
-    expect(loc(res)).toBe('http://app.test/settings?auth_linked=google#sign-in-methods');
+    const { res } = await flow({
+      query: { intent: 'link' },
+      session: u.cookie,
+    });
+    expect(loc(res)).toBe(
+      'http://app.test/settings?auth_linked=google#sign-in-methods',
+    );
     expect(hasSession(res)).toBe(false);
     const rows = await deps.db
       .select()
@@ -416,7 +451,10 @@ describe('google link', () => {
     const id = identity();
     await flow({ query: { intent: 'link' }, session: owner.cookie });
     google.setNextIdentity(id);
-    const { res } = await flow({ query: { intent: 'link' }, session: other.cookie });
+    const { res } = await flow({
+      query: { intent: 'link' },
+      session: other.cookie,
+    });
     expect(loc(res)).toBe(
       'http://app.test/settings?auth_error=google_linked_elsewhere&provider=google#sign-in-methods',
     );
@@ -432,14 +470,19 @@ describe('google link', () => {
     const first = identity();
     await flow({ query: { intent: 'link' }, session: u.cookie });
     identity();
-    const { res } = await flow({ query: { intent: 'link' }, session: u.cookie });
+    const { res } = await flow({
+      query: { intent: 'link' },
+      session: u.cookie,
+    });
     expect(loc(res)).toBe(
       'http://app.test/settings?auth_error=google_already_linked&provider=google#sign-in-methods',
     );
     // Linking the same account again is fine.
     google.setNextIdentity(first);
     const again = await flow({ query: { intent: 'link' }, session: u.cookie });
-    expect(loc(again.res)).toBe('http://app.test/settings?auth_linked=google#sign-in-methods');
+    expect(loc(again.res)).toBe(
+      'http://app.test/settings?auth_linked=google#sign-in-methods',
+    );
     const rows = await deps.db
       .select()
       .from(userIdentities)
@@ -468,13 +511,21 @@ describe('google link', () => {
 describe('GET /auth/methods', () => {
   it('reports whether Google is on', async () => {
     const on = await app.inject({ method: 'GET', url: '/api/v1/auth/methods' });
-    expect(on.json()).toEqual({ google: true, github: true });
+    expect(on.json()).toMatchObject({
+      google: true,
+      github: true,
+      gitHost: { kind: 'github' },
+      ownModel: null,
+    });
     const off = await createTestDeps({ config: { GOOGLE_MODE: 'off' } });
     const offApp = await buildApp(off);
     await offApp.ready();
     try {
-      const res = await offApp.inject({ method: 'GET', url: '/api/v1/auth/methods' });
-      expect(res.json()).toEqual({ google: false, github: true });
+      const res = await offApp.inject({
+        method: 'GET',
+        url: '/api/v1/auth/methods',
+      });
+      expect(res.json()).toMatchObject({ google: false, github: true });
       const start = await offApp.inject({
         method: 'GET',
         url: '/api/v1/auth/google/start',
@@ -489,11 +540,11 @@ describe('GET /auth/methods', () => {
   });
 });
 
-
-
 describe('github sign-up and log-in', () => {
   let ghCounter = 90_000;
-  const seedGh = (emails?: { email: string; primary: boolean; verified: boolean }[]) => {
+  const seedGh = (
+    emails?: { email: string; primary: boolean; verified: boolean }[],
+  ) => {
     const id = ++ghCounter;
     const u = {
       id,
@@ -569,7 +620,7 @@ describe('github sign-up and log-in', () => {
     expect(link.statusCode).toBe(400);
   });
 
-  it('creates a verified account, connects GitHub, grants the trial once and lands on /onboarding', async () => {
+  it('creates a verified account, connects GitHub and lands on /onboarding', async () => {
     const email = freshEmail();
     const gh = seedGh(verifiedEmail(email));
     const { res } = await ghFlow(gh.login, { query: { intent: 'signup' } });
@@ -581,21 +632,9 @@ describe('github sign-up and log-in', () => {
     expect(user.emailVerifiedAt).not.toBeNull();
     const conn = (await connRow(gh.id))!;
     expect(conn).toMatchObject({ userId: user.id, status: 'active' });
-    expect(
-      await deps.db.select().from(trialClaims).where(eq(trialClaims.githubUserId, gh.id)),
-    ).toHaveLength(1);
-    expect(
-      await deps.db.select().from(hourGrants).where(eq(hourGrants.userId, user.id)),
-    ).toHaveLength(1);
-    // Logging in again keeps one claim and one grant, and goes to /home.
+    // Logging in again goes to /home.
     const again = await ghFlow(gh.login);
     expect(loc(again.res)).toBe('http://app.test/home');
-    expect(
-      await deps.db.select().from(trialClaims).where(eq(trialClaims.githubUserId, gh.id)),
-    ).toHaveLength(1);
-    expect(
-      await deps.db.select().from(hourGrants).where(eq(hourGrants.userId, user.id)),
-    ).toHaveLength(1);
   });
 
   it('logs in a returning user with a revoked connection and reactivates it', async () => {
@@ -616,9 +655,10 @@ describe('github sign-up and log-in', () => {
         href: '/settings#github',
       }),
     );
-    await deps.pool.query(`delete from graphile_worker._private_jobs where key = $1`, [
-      `resume_publishing:${conn.userId}`,
-    ]);
+    await deps.pool.query(
+      `delete from graphile_worker._private_jobs where key = $1`,
+      [`resume_publishing:${conn.userId}`],
+    );
     const { res } = await ghFlow(gh.login);
     expect(hasSession(res)).toBe(true);
     expect((await connRow(gh.id))!.status).toBe('active');
@@ -675,15 +715,21 @@ describe('github sign-up and log-in', () => {
 
   it('hands a GitHub account without a verified email to /signup/email, token only encrypted', async () => {
     const gh = seedGh([]);
-    const spies = (['trace', 'debug', 'info', 'warn', 'error', 'fatal'] as const).map((l) =>
-      vi.spyOn(deps.logger, l),
-    );
-    const { res, back } = await ghFlow(gh.login, { query: { intent: 'signup' } });
+    const spies = (
+      ['trace', 'debug', 'info', 'warn', 'error', 'fatal'] as const
+    ).map((l) => vi.spyOn(deps.logger, l));
+    const { res, back } = await ghFlow(gh.login, {
+      query: { intent: 'signup' },
+    });
     expect(res.statusCode).toBe(302);
     expect(loc(res)).toBe('http://app.test/signup/email');
     expect(hasSession(res)).toBe(false);
     const cookie = res.cookies.find((c) => c.name === 'gx_pending_signup')!;
-    expect(cookie).toMatchObject({ httpOnly: true, path: '/api/v1', maxAge: 900 });
+    expect(cookie).toMatchObject({
+      httpOnly: true,
+      path: '/api/v1',
+      maxAge: 900,
+    });
     expect(cookie.sameSite).toBe('Lax');
     const logged = JSON.stringify(spies.flatMap((s) => s.mock.calls));
     for (const text of [cookie.value, loc(res), logged]) {
@@ -692,10 +738,13 @@ describe('github sign-up and log-in', () => {
     const payload = JSON.parse(
       Buffer.from(cookie.value.split('.')[1]!, 'base64url').toString(),
     );
-    expect(Buffer.from(payload.tokenCiphertext, 'base64').toString('utf8')).not.toContain(
-      gh.token,
-    );
-    expect(payload).toMatchObject({ githubUserId: gh.id, purpose: 'github_pending_signup' });
+    expect(
+      Buffer.from(payload.tokenCiphertext, 'base64').toString('utf8'),
+    ).not.toContain(gh.token);
+    expect(payload).toMatchObject({
+      githubUserId: gh.id,
+      purpose: 'github_pending_signup',
+    });
     expect(back).toBeDefined();
     expect(await connRow(gh.id)).toBeUndefined();
   });
@@ -705,13 +754,20 @@ describe('github sign-up and log-in', () => {
     const a = await ghFlow(gh.login, { error: 'access_denied' });
     expect(loc(a.res)).toContain('auth_error=cancelled&provider=github');
     const b = await ghFlow(gh.login, { error: 'server_error' });
-    expect(loc(b.res)).toContain('auth_error=provider_unavailable&provider=github');
+    expect(loc(b.res)).toContain(
+      'auth_error=provider_unavailable&provider=github',
+    );
     vi.spyOn(deps.github, 'exchangeCode').mockRejectedValueOnce(
       new AppError(502, 'github_unavailable', 'down'),
     );
     const c = await ghFlow(gh.login);
-    expect(loc(c.res)).toContain('auth_error=provider_unavailable&provider=github');
-    const d = await ghFlow(gh.login, { tamperState: true, query: { intent: 'signup' } });
+    expect(loc(c.res)).toContain(
+      'auth_error=provider_unavailable&provider=github',
+    );
+    const d = await ghFlow(gh.login, {
+      tamperState: true,
+      query: { intent: 'signup' },
+    });
     expect(loc(d.res)).toBe(
       'http://app.test/signup?auth_error=expired&provider=github',
     );
@@ -722,9 +778,14 @@ describe('github sign-up and log-in', () => {
     const email = freshEmail();
     const gh = seedGh(verifiedEmail(email));
     await ghFlow(gh.login, { query: { intent: 'signup' } });
-    await deps.db.update(users).set({ suspendedAt: new Date() }).where(eq(users.email, email));
+    await deps.db
+      .update(users)
+      .set({ suspendedAt: new Date() })
+      .where(eq(users.email, email));
     const { res } = await ghFlow(gh.login);
-    expect(loc(res)).toBe('http://app.test/login?auth_error=suspended&provider=github');
+    expect(loc(res)).toBe(
+      'http://app.test/login?auth_error=suspended&provider=github',
+    );
     expect(hasSession(res)).toBe(false);
   });
 

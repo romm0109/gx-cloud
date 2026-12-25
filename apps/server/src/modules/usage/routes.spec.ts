@@ -1,13 +1,11 @@
 import {
   githubConnections,
-  hourGrants,
   repos,
   runs,
   usageDays,
-  users,
   withTx,
 } from '@graph-execution-cloud/db';
-import { CONTACT_EMAIL, fromApiId, toApiId } from '@graph-execution-cloud/shared';
+import { fromApiId, toApiId } from '@graph-execution-cloud/shared';
 import { desc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -17,12 +15,9 @@ import {
   signUpAndLogIn,
   type TestDeps,
 } from '../../../test/helpers.js';
-import { seedGrant } from '../../../test/usage.js';
-import { claimTrial } from './balance.js';
 import { buildApp } from '../../app.js';
 import { endRun } from '../runs/service.js';
 import type {
-  HoursBalanceView,
   UsageEntriesResponse,
   UsageView,
 } from '@graph-execution-cloud/contracts';
@@ -44,7 +39,7 @@ afterAll(async () => {
 
 beforeEach(() => deps.clock.set(new Date('2026-11-19T12:00:00Z')));
 
-async function setup(opts: { grantHours?: number } = {}) {
+async function setup() {
   const id = ++n;
   const gh = { id, login: `octo-${id}`, token: `gho_usage_${id}_abcdefghij` };
   deps.fakes.github.addUser(gh);
@@ -53,7 +48,7 @@ async function setup(opts: { grantHours?: number } = {}) {
     name: 'api',
     access: { [gh.login]: 'push' },
   });
-  const { cookie, userId } = await signUpAndLogIn(app, deps, opts);
+  const { cookie, userId } = await signUpAndLogIn(app, deps);
   const { key } = await createApiKey(app, cookie);
   const { ciphertext, keyVersion } = deps.crypto.encrypt(gh.token);
   await deps.db.insert(githubConnections).values({
@@ -152,83 +147,33 @@ async function seedDays(
 }
 
 describe('GET /api/v1/usage', () => {
-  it('gives a new Free user an empty balance, the Free limits and no plan or reset', async () => {
-    const u = await setup({ grantHours: 0 });
-    const view = await usage(u);
-    expect(view).toMatchObject({
-      hours: {
-        grantedMs: 0,
-        usedMs: 0,
-        leftMs: 0,
-        trial: 'none',
-        onTrial: false,
-        activeRuns: [],
-      },
-      grants: [],
-      contactEmail: CONTACT_EMAIL,
-    });
-    expect(view).not.toHaveProperty('plan');
-    expect(view).not.toHaveProperty('resetsAt');
-    expect(view.hours).not.toHaveProperty('resetsAt');
-    expect(view.limits).toEqual({
-      activeRuns: 3,
-      reposPerRun: 7,
-      agentsAtOnce: 3,
-      answerWindowMinutes: 180,
-    });
-    expect(view.entries).toEqual([]);
-    expect(view.hasMoreEntries).toBe(false);
-  });
-
-  it('lists the grants newest first, with a trial and a removal', async () => {
-    const u = await setup({ grantHours: 0 });
-    await deps.db.transaction(async (tx) => {
-      await claimTrial(tx, deps, u.userId, n, new Date('2026-11-19T10:00:00Z'));
-    });
-    await deps.db.insert(hourGrants).values({
-      userId: u.userId,
-      kind: 'admin',
-      ms: -5 * H,
-      reason: 'Test account',
-      createdAt: new Date('2026-11-19T11:00:00Z'),
-    });
-    const view = await usage(u);
-    expect(view.grants).toEqual([
-      expect.objectContaining({ kind: 'admin', hours: -5, reason: 'Test account' }),
-      expect.objectContaining({ kind: 'trial', hours: 10, reason: null }),
-    ]);
-    expect(view.hours).toMatchObject({ grantedMs: 5 * H, leftMs: 5 * H, onTrial: false });
-  });
-
-  it('shows an internal account the Internal limits', async () => {
+  it('gives a new user nothing used, and no limits', async () => {
     const u = await setup();
-    await deps.db.update(users).set({ plan: 'internal' }).where(eq(users.id, u.userId));
-    expect(await usage(u)).toMatchObject({ limits: { activeRuns: 5, agentsAtOnce: 5 } });
-    await deps.db.update(users).set({ plan: 'pro' }).where(eq(users.id, u.userId));
-    expect(await usage(u)).toMatchObject({ limits: { activeRuns: 3 } });
+    expect(await usage(u)).toEqual({
+      activeRuns: [],
+      entries: [],
+      hasMoreEntries: false,
+    });
   });
 
-  it('lists the active runs with their time today', async () => {
+  it('lists the active runs with their time', async () => {
     const u = await setup();
     const id = await startRun(u, '# Active one\n');
-    await seedGrant(deps, u.userId, 1000 * H);
     await deps.db
       .update(runs)
       .set({ computeCountingSince: new Date('2026-11-19T11:30:00Z') })
       .where(eq(runs.id, fromApiId('run', id)));
     const view = await usage(u);
-    expect(view.hours.usedMs).toBe(30 * 60_000);
-    expect(view.hours.activeRuns).toEqual([
+    expect(view.activeRuns).toEqual([
       expect.objectContaining({
         id,
         title: 'Active one',
-        counting: true,
         usedMs: 30 * 60_000,
       }),
     ]);
   });
 
-  it('has one entry per run per day; a refunded run’s entry carries its reason', async () => {
+  it('has one entry per run per day, a failed run’s too', async () => {
     const u = await setup();
     const id = await startRun(u, '# Refunded one\n');
     const runId = fromApiId('run', id);
@@ -247,9 +192,9 @@ describe('GET /api/v1/usage', () => {
 
     let view = await usage(u);
     expect(view.entries).toEqual([
-      { day: '2026-11-19', runId: id, runTitle: 'Refunded one', ms: 12 * 60_000, refunded: false, reason: null },
-      { day: '2026-11-19', runId: toApiId('run', done), runTitle: 'Kept one', ms: 72 * 60_000, refunded: false, reason: null },
-      { day: '2026-11-18', runId: id, runTitle: 'Refunded one', ms: H, refunded: false, reason: null },
+      { day: '2026-11-19', runId: id, runTitle: 'Refunded one', ms: 12 * 60_000 },
+      { day: '2026-11-19', runId: toApiId('run', done), runTitle: 'Kept one', ms: 72 * 60_000 },
+      { day: '2026-11-18', runId: id, runTitle: 'Refunded one', ms: H },
     ]);
 
     await withTx(deps.db, (tx) =>
@@ -258,11 +203,7 @@ describe('GET /api/v1/usage', () => {
     view = await usage(u);
     const refunded = view.entries.filter((e) => e.runId === id);
     expect(refunded).toHaveLength(2);
-    for (const e of refunded)
-      expect(e).toMatchObject({ refunded: true, reason: expect.any(String) });
     expect(view.entries.find((e) => e.runId !== id)).toMatchObject({
-      refunded: false,
-      reason: null,
     });
   });
 
@@ -342,8 +283,6 @@ describe('GET /api/v1/usage/entries', () => {
       runId: expect.stringMatching(/^run_/),
       runTitle: 'Run 0',
       ms: 60_000,
-      refunded: false,
-      reason: null,
     });
   });
 
@@ -437,80 +376,5 @@ describe('GET /api/v1/usage/entries', () => {
 
   it('needs a session', async () => {
     expect((await entriesPage(undefined)).statusCode).toBe(401);
-  });
-});
-
-describe('GET /api/v1/usage/balance', () => {
-  it('needs a session', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/v1/usage/balance' });
-    expect(res.statusCode).toBe(401);
-  });
-
-  it('is gone at /usage/today', async () => {
-    const u = await setup();
-    const res = await app.inject({
-      method: 'GET',
-      url: '/api/v1/usage/today',
-      headers: { cookie: u.cookie },
-    });
-    expect(res.statusCode).toBe(404);
-  });
-
-  it('gives 10 hours on an active trial', async () => {
-    const u = await setup({ grantHours: 0 });
-    await deps.db.transaction(async (tx) => {
-      await claimTrial(tx, deps, u.userId, n, deps.clock.now());
-    });
-    const res = await app.inject({
-      method: 'GET',
-      url: '/api/v1/usage/balance',
-      headers: { cookie: u.cookie },
-    });
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({
-      grantedMs: 36_000_000,
-      usedMs: 0,
-      leftMs: 36_000_000,
-      trial: 'active',
-      onTrial: true,
-    });
-  });
-
-  it('counts two runs working for an hour as 2 hours, with each run’s time', async () => {
-    const u = await setup();
-    const first = await startRun(u, '# First\n');
-    deps.clock.set(new Date(deps.clock.now().getTime() + 60_000));
-    const second = await startRun(u, '# Second\n');
-    const now = deps.clock.now();
-    const hourAgo = new Date(now.getTime() - 3_600_000);
-    await seedGrant(deps, u.userId, 1000 * 3_600_000);
-    for (const id of [first, second])
-      await deps.db
-        .update(runs)
-        .set({ computeCountingSince: hourAgo })
-        .where(eq(runs.id, fromApiId('run', id)));
-
-    const res = await app.inject({
-      method: 'GET',
-      url: '/api/v1/usage/balance',
-      headers: { cookie: u.cookie },
-    });
-    expect(res.statusCode).toBe(200);
-    const view = res.json() as HoursBalanceView;
-    expect(view).toMatchObject({
-      grantedMs: 1000 * 3_600_000,
-      usedMs: 7_200_000,
-      leftMs: 998 * 3_600_000,
-    });
-    expect(view.activeRuns).toEqual([
-      expect.objectContaining({ id: second, counting: true, usedMs: 3_600_000 }),
-      expect.objectContaining({ id: first, counting: true, usedMs: 3_600_000 }),
-    ]);
-    expect(view.activeRuns[0]).toMatchObject({
-      title: expect.any(String),
-      status: expect.any(String),
-      needsInput: expect.any(Boolean),
-      paused: expect.any(Boolean),
-    });
   });
 });

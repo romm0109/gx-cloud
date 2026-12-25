@@ -24,7 +24,7 @@ import { devRoutes } from '../../dev-routes.js';
 import { resumePublishingJob } from '../prs/github-hold.js';
 import { retryRepoAccess } from '../prs/repo-access.js';
 import { markRepoAccessLost } from '../prs/repo-access-lost.js';
-import { PLAN_LIMITS } from '../usage/limits.js';
+import { RUN_LIMITS } from '../usage/limits.js';
 import { scheduleDemo } from '../sandboxes/demo-jobs.js';
 import { scheduleSlices } from '../sandboxes/slice-jobs.js';
 import { replaceSandbox } from '../sandboxes/slice-recovery.js';
@@ -123,7 +123,7 @@ async function slicedRun(n = 1, tasksEach = 4) {
   const r = await deadlineRun(deps, 'running');
   await deps.db
     .update(runs)
-    .set({ limits: PLAN_LIMITS.free })
+    .set({ limits: RUN_LIMITS })
     .where(eq(runs.id, r.run.id));
   for (let s = 1; s <= n; s++) {
     const [row] = await deps.db

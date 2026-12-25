@@ -27,8 +27,8 @@ ARG FFMPEG_VERSION_TRIXIE=7:7.1.5-0+deb13u1
 ARG TESSERACT_VERSION_TRIXIE=5.5.0-1+b1
 ARG TESSERACT_ENG_VERSION_TRIXIE=1:4.1.0-2
 
-# Debian; the unprivileged user `user` is created below, with the UID that OpenShift pods run as
-# (SANDBOX_UID in apps/server/src/providers/sandbox/openshift.ts).
+# Debian; the unprivileged user `user` is created below. OpenShift runs the image as a random UID in
+# group 0 instead, so `user` is in that group too, and what it may write, the group may write.
 FROM debian:bookworm
 
 ARG GRAPH_EXECUTION_VERSION
@@ -131,9 +131,9 @@ RUN apt-get update \
 # The image's corepack (the runner runs on this Node): pnpm and yarn shims in /usr/bin.
 RUN corepack enable
 
-RUN id -u user >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /bin/bash user \
+RUN id -u user >/dev/null 2>&1 || useradd --uid 1000 --gid 0 --create-home --shell /bin/bash user \
  && mkdir -p "$MISE_DATA_DIR" "$COREPACK_HOME" "$RUSTUP_HOME" "$CARGO_HOME" /opt/gx/runtimes \
- && chown user:user "$MISE_DATA_DIR" "$COREPACK_HOME" "$RUSTUP_HOME" "$CARGO_HOME" /opt/gx/runtimes
+ && chown user:0 "$MISE_DATA_DIR" "$COREPACK_HOME" "$RUSTUP_HOME" "$CARGO_HOME" /opt/gx/runtimes
 
 # `mise --version` (as root) creates MISE_CACHE_DIR, so it is removed again: the installs below
 # run as `user` and must create it themselves.
@@ -166,7 +166,8 @@ RUN cd /tmp \
  && rm -rf "$MISE_CACHE_DIR" \
  && curl -fsSL https://sh.rustup.rs | sh -s -- -y --no-modify-path --profile minimal --default-toolchain stable \
  && corepack prepare "pnpm@${PNPM_VERSION}" --activate \
- && corepack prepare "yarn@${YARN_VERSION}" --activate
+ && corepack prepare "yarn@${YARN_VERSION}" --activate \
+ && chmod -R g=u "$MISE_DATA_DIR" "$COREPACK_HOME" "$RUSTUP_HOME" "$CARGO_HOME" /opt/gx/runtimes
 
 # The checks, as the sandbox user: the defaults are on PATH, Node is still the image's own, and
 # pnpm starts without the network (the bug that stopped runs: pnpm had been prepared for root
@@ -206,10 +207,13 @@ RUN cd /opt/gx/runner/node_modules/node-pty \
  && ln -sf /opt/gx/runner/dist/main.js /opt/gx/runner/main.js
 
 # The unprivileged user the runner and the agents run as, and the run's work folder.
-RUN id -u user >/dev/null 2>&1 || useradd --uid 1000 --create-home --shell /bin/bash user \
+RUN id -u user >/dev/null 2>&1 || useradd --uid 1000 --gid 0 --create-home --shell /bin/bash user \
  && mkdir -p /home/user/work \
- && chown -R user:user /home/user
+ && chown -R user:0 /home/user \
+ && chmod -R g=u /home/user
 
+# A random UID has no entry in /etc/passwd to take its home from.
+ENV HOME=/home/user
 USER user
 WORKDIR /home/user/work
 # The sandbox user can launch the baked-in Chromium, from outside any project.

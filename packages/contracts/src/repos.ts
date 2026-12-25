@@ -158,7 +158,7 @@ export const SelectRepoBody = z.object({
     .trim()
     .min(3)
     .max(200)
-    .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/),
+    .regex(/^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)+$/),
 });
 export type SelectRepoBody = z.infer<typeof SelectRepoBody>;
 

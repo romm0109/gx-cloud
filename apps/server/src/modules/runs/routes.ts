@@ -1,5 +1,4 @@
 import {
-  ResumeRunBody,
   RunsFilter,
   SubmitSignInCodeBody,
   type CancelRunResponse,
@@ -67,8 +66,7 @@ export const runsRoutes: FastifyPluginAsync<{ deps: Deps }> = async (
     '/runs/:runId/resume',
     async (req, reply): Promise<CancelRunResponse> => {
       const user = await requireUser(req, reply);
-      const body = parse(ResumeRunBody, req.body ?? {});
-      return { run: await resumeRun(deps, user.id, req.params.runId, body) };
+      return { run: await resumeRun(deps, user.id, req.params.runId) };
     },
   );
 

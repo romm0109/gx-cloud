@@ -9,7 +9,7 @@ import {
   type TestDeps,
 } from '../../../test/helpers.js';
 import { buildApp } from '../../app.js';
-import { PLAN_LIMITS } from '../usage/limits.js';
+import { RUN_LIMITS } from '../usage/limits.js';
 import { getRunStatusForAgent } from './service.js';
 
 let deps: TestDeps;
@@ -63,7 +63,7 @@ async function setup(held = true) {
       taskApproval: false,
       strongModel: 'claude-opus-5-5',
       lightModel: 'claude-sonnet-5-5',
-      limits: PLAN_LIMITS.free,
+      limits: RUN_LIMITS,
       ...(held
         ? {
             status: 'waiting_for_github' as const,

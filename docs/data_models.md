@@ -23,7 +23,7 @@ This document records the database design and the decisions behind it. The PRD s
 | Encrypted values | API keys, the GitHub token, test secrets and the Slack webhook are encrypted with AES-256-GCM. The master key lives outside the database (an environment secret at first, KMS later), and each row stores `encryption_key_version` so master keys can be rotated. Only the service that needs a value decrypts it. |
 | Large data | Transcripts and the engine's progress snapshots go in **object storage**. Postgres keeps only a reference to them. |
 | Derived states | A state that can be computed from other rows is **not stored**, so it can't drift. See section 7. |
-| Limits | Plan limits live in code, looked up by `users.plan`. Each run stores a copy of the limits it started with. |
+| Limits | Users have none. Each run stores its settings in `runs.limits`: agents at once and the answer window (`RUN_LIMITS`, `apps/server/src/modules/usage/limits.ts`). |
 
 ### Not stored in the database at all
 
@@ -81,7 +81,7 @@ How often these emails can be sent (for example, 3 per user per hour) is handled
 | `pr_size` | `text`: `bigger` / `smaller`, not null, default `'bigger'` | "PR size", shown only while `slice_prs` is on. Used when the coding agent doesn't pass `prSize` |
 | `plan` | `text`, default `'free'` | Limits are looked up in code |
 | `timezone` | `text`, nullable | IANA name taken from the browser, used in emails (for example "resets at 02:00") |
-| `balance_since` | `timestamptz`, nullable | When the hour balance started counting (the first grant); null until then. Only hours used from then on count (section 8). |
+| `balance_since` | `timestamptz`, nullable | No longer used (it was the start of the hour balance). |
 | `suspended_at` | `timestamptz`, nullable | Abuse controls (PRD §8.8) |
 | `created_at`, `updated_at` | `timestamptz` | |
 
@@ -122,7 +122,6 @@ These are the keys the coding agent uses.
 - Revoking deletes the row.
 - An expired key stays in the list as **Expired** until the user deletes it. Using it returns "This API key expired on …, create a new one in Settings".
 - Keys have no scopes: every key can do everything in PRD 7.4.
-- At most 10 keys per user, checked in application code.
 
 ### `oidc_payloads`
 
@@ -185,7 +184,7 @@ We chose a **classic GitHub OAuth App** over a GitHub App installation. The user
 | --- | --- | --- |
 | `id` | `uuid` | |
 | `user_id` | `uuid` → `users`, unique, cascade | One GitHub connection per gx account |
-| `github_user_id` | `bigint`, unique | **One gx account per GitHub account**, which stops users getting around free-plan limits with several gx accounts |
+| `github_user_id` | `bigint`, unique | **One gx account per GitHub account** |
 | `github_login` | `text` | Refreshed on every GitHub call |
 | `ciphertext` | `bytea` | The OAuth token, encrypted |
 | `encryption_key_version` | `int` | |
@@ -350,7 +349,7 @@ This is the setup the setup agent worked out for a repo. A setup file committed 
 | `created_at`, `updated_at`, `ended_at` | `timestamptz` | |
 | `purged_at` | `timestamptz`, nullable | |
 
-- **Active runs per user** are limited by the plan (`activeRuns`), checked in code with the user row locked (`checkStartInTx` in `apps/server/src/modules/runs/service.ts`) when a run starts. There is no unique index for it.
+- **Active runs per user** aren't limited.
 - **`waiting_for_github`** is neither active nor ended (`HOLDING_RUN_STATUSES`): the work is over, the PRs wait for GitHub, and the run has no sandbox, no run slot and no compute counting.
 - **A resume** (`resume.ts`) reuses the row: `cancelled → starting`, and `cancel_requested_at`, `ended_at` and the `end_*` columns are cleared. Allowed for 7 days after a user cancel or an `ai_unavailable` stop (`RESUME_WINDOW_MS`), 30 days after an `out_of_hours` stop.
 - "Paused", "Needs your input" and "Refunded" aren't stored here. See section 7, and `usage_days` and `runs.hours_refunded_at` for refunds.
@@ -360,7 +359,7 @@ This is the setup the setup agent worked out for a repo. A setup file committed 
   - sets `purged_at`.
 
   What remains is the status, the dates and the PR links. There's no archive table.
-- **Deleting a run** deletes the row and everything that belongs to it. Its `usage_days` rows, and any old `usage_ledger` rows, are kept with `run_id` null, so deleting a run doesn't give back the working hours it used (a refunded run's rows stay refunded).
+- **Deleting a run** deletes the row and everything that belongs to it. Its `usage_days` rows, and any old `usage_ledger` rows, are kept with `run_id` null, so the Usage page keeps the working time of deleted runs.
 
 ### `sandboxes`
 
@@ -669,7 +668,7 @@ These record how each escalation was resolved, and every assumption the arbiter 
 | `created_at` | `timestamptz` | |
 
 - "Assumptions the arbiter made" in the PR are the rows with `action = 'assumption'`.
-- An expired question (3 h) applies its recommended option and is recorded as a decision by the arbiter ("No answer in 3 hours."), so the PR's Decisions lists it. Nothing is dropped by it.
+- An expired question (24 h) applies its recommended option and is recorded as a decision by the arbiter ("No answer in 24 hours."), so the PR's Decisions lists it. Nothing is dropped by it.
 
 ### `run_events`
 
@@ -709,7 +708,6 @@ For the evaluation harness (spec [`prd/eval-metrics.md`](prd/eval-metrics.md) §
 | **Paused, waiting for you** (run) | The run is active and `compute_counting_since` is empty, because nothing can continue without the user |
 | **Blocked** (task) | Listed in `question_blocks` for an open question, or one of its dependencies is `escalated` |
 | **Refunded** (run) | `runs.hours_refunded_at` is set |
-| **Hours left** | The sum of the user's `hour_grants.ms` minus their non-refunded `usage_days.ms` since `users.balance_since`, plus the live stretch of each counting run (`balanceOf`, `apps/server/src/modules/usage/balance.ts`) |
 
 ---
 
@@ -717,7 +715,7 @@ For the evaluation harness (spec [`prd/eval-metrics.md`](prd/eval-metrics.md) §
 
 ### `usage_days`
 
-How long each run worked on each UTC day: the hours a run uses from its user's balance (PRD 7.16). A run counts only while it is `running` and a slice builds (`runs.compute_counting_since`); every closed stretch is added here (`recordStretch`, `apps/server/src/modules/usage/hours.ts`).
+How long each run worked on each UTC day: what the Usage page shows. A run counts only while it is `running` and a slice builds (`runs.compute_counting_since`); every closed stretch is added here (`recordStretch`, `apps/server/src/modules/usage/hours.ts`).
 
 | Field | Type | Notes |
 | --- | --- | --- |
@@ -727,34 +725,15 @@ How long each run worked on each UTC day: the hours a run uses from its user's b
 | `day` | `date` | The UTC day |
 | `ms` | `integer`, default 0, `>= 0` | Working time that day |
 | `refund_reason` | `text`, nullable | The run's end reason or `ours` when its hours were given back |
-| `refunded_at` | `timestamptz`, nullable | Set when refunded; a refunded row doesn't count against the balance |
+| `refunded_at` | `timestamptz`, nullable | Set when refunded; for the metrics only |
 | `created_at`, `updated_at` | `timestamptz` | |
 
-- Refunds follow one rule, `isRefunded` in `modules/usage/service.ts`: end kind `ours`, `failed`, `cancelled` or `partial` with no merged task, `sign_in_timeout`, `approval_expired`, `github_revoked`, `repo_access_lost`, or a cancel while `waiting_for_github`. A run that ran out of hours (`out_of_hours`) is never refunded. `refundHours` marks every row of the run and sets `runs.hours_refunded_at`, so stretches recorded later are refunded too.
+- Refunds follow one rule, `isRefunded` in `modules/usage/service.ts`: end kind `ours`, `failed`, `cancelled` or `partial` with no merged task, `sign_in_timeout`, `approval_expired`, `github_revoked`, `repo_access_lost`, or a cancel while `waiting_for_github`. `refundHours` marks every row of the run and sets `runs.hours_refunded_at`, so stretches recorded later are refunded too.
 - A recovery and a resume add no charge of their own.
 
-### `hour_grants`
+### `hour_grants` and `trial_claims` (no longer written)
 
-Working hours given to a user. The balance is their sum minus the hours used (section 7).
-
-| Field | Type | Notes |
-| --- | --- | --- |
-| `id` | `uuid` | |
-| `user_id` | `uuid` → `users`, cascade | |
-| `kind` | `text`: `trial` / `admin` | `trial`: the free trial (`TRIAL_HOURS`, 10), granted once per GitHub account. `admin`: added (or, negative, taken back) by an operator with `apps/server/scripts/grant-hours.ts` |
-| `ms` | `bigint` | Negative to take hours back |
-| `reason` | `text`, nullable | |
-| `created_at` | `timestamptz` | |
-
-### `trial_claims`
-
-One free trial per GitHub account, kept after the claiming user is deleted.
-
-| Field | Type | Notes |
-| --- | --- | --- |
-| `github_user_id` | `bigint`, primary key | |
-| `user_id` | `uuid` → `users`, nullable, set null on delete | |
-| `claimed_at` | `timestamptz` | |
+The old hour balance: hours granted to a user, and one free trial per GitHub account. Users have no hour limit any more. The tables are still in the schema, so existing databases need no change, but nothing writes or reads them.
 
 ### `usage_ledger` (no longer written)
 

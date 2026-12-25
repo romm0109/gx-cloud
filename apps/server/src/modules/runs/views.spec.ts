@@ -670,7 +670,7 @@ describe('run views', () => {
     const agent = status.result.structuredContent.run;
     expect(agent.status).toBe('opening_prs');
     expect(agent.statusLabel).toBe('Opening PRs');
-    expect(agent.compute).toEqual({ usedMs: expect.any(Number), counting: expect.any(Boolean), limitMs: expect.any(Number) });
+    expect(agent.compute).toEqual({ usedMs: expect.any(Number), counting: expect.any(Boolean) });
     expect(agent.baselineFailures).toEqual([
       { repo: u.repo, tests: ['auth.spec'] },
     ]);

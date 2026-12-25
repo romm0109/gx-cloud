@@ -167,10 +167,8 @@ export async function listRepos(
 export async function getRepoByName(
   db: Db | Tx,
   userId: string,
-  owner: string,
-  name: string,
+  fullName: string,
 ): Promise<RepoDto> {
-  const fullName = `${owner}/${name}`;
   const [row] = await db
     .select()
     .from(repos)

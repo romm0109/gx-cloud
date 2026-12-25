@@ -32,7 +32,7 @@ import { githubHold, githubReminders } from '../deadlines/github-hold.js';
 import { cancelRun } from '../runs/cancel.js';
 import { headBranchFor, listRuns } from '../runs/service.js';
 import { sliceBranchFor } from '../runs/tasks.js';
-import { PLAN_LIMITS } from '../usage/limits.js';
+import { RUN_LIMITS } from '../usage/limits.js';
 import {
   GITHUB_HOLD_ENDED_DETAIL,
   GITHUB_HOLD_MS,
@@ -143,7 +143,7 @@ async function seed() {
       taskApproval: false,
       strongModel: 'claude-opus-5-5',
       lightModel: 'claude-sonnet-5-5',
-      limits: PLAN_LIMITS.free,
+      limits: RUN_LIMITS,
       status: 'opening_prs',
       computeCountingSince: TEST_START_TIME,
     })

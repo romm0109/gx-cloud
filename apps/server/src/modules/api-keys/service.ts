@@ -4,16 +4,15 @@ import type {
   CreateApiKeyBody,
   CreateApiKeyResponse,
 } from '@graph-execution-cloud/contracts';
-import { apiKeys, users, withTx, type Db } from '@graph-execution-cloud/db';
+import { apiKeys, withTx, type Db } from '@graph-execution-cloud/db';
 import { toApiId } from '@graph-execution-cloud/shared';
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { AppError } from '../../lib/errors.js';
 
 /** API keys for coding agents (data model §3 `api_keys`). Only the SHA-256 hash is stored. */
 
 export type ApiKeyRow = typeof apiKeys.$inferSelect;
 
-export const MAX_API_KEYS = 10;
 export const KEY_PREFIX = 'gx_';
 const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 /** 62^43 > 2^256, so 43 characters hold any 32 bytes. */
@@ -86,23 +85,6 @@ export async function createKey(
 ): Promise<CreateApiKeyResponse> {
   const expiresAt = expiryDate(body.expiresIn, now);
   return withTx(db, async (tx) => {
-    // One create at a time per user, or parallel ones all count the same keys and pass the limit.
-    await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.id, userId))
-      .for('update');
-    const [existing] = await tx
-      .select({ n: count() })
-      .from(apiKeys)
-      .where(eq(apiKeys.userId, userId));
-    if ((existing?.n ?? 0) >= MAX_API_KEYS) {
-      throw new AppError(
-        409,
-        'api_key_limit',
-        'You can have at most 10 API keys. Revoke one you no longer use.',
-      );
-    }
     const { key, prefix, hash } = generateKey();
     const [row] = await tx
       .insert(apiKeys)

@@ -24,6 +24,8 @@ export interface GitHubClient {
     token: string,
   ): Promise<{ email: string; primary: boolean; verified: boolean }[]>;
   exchangeCode(code: string): Promise<{ token: string; scopes: string[] }>;
+  /** Only where tokens expire (GitLab): a new one for the old, which stops working. Throws `GitHubTokenRevokedError`. */
+  refreshToken?(token: string): Promise<string>;
   getUser(token: string): Promise<{ id: number; login: string }>;
   listRepos(token: string): Promise<GitHubRepo[]>;
   listOrgs(token: string): Promise<{ login: string }[]>;

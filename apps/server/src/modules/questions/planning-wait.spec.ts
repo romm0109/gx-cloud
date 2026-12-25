@@ -145,20 +145,20 @@ describe.each([
     expect((await runRow(r.run.id)).status).toBe('recovering');
   });
 
-  it('nobody answers: the recommended option is applied after 3 hours, in the same sandbox', async () => {
+  it('nobody answers: the recommended option is applied after 24 hours, in the same sandbox', async () => {
     const r = await askingRun(pause);
-    for (let min = 40; min < 190; min += 30) {
+    for (let min = 40; min < 1450; min += 120) {
       deps.clock.set(at(min));
       await watchdog(deps);
       await runJobsUntilIdle(deps);
       expect((await runRow(r.run.id)).status).toBe('waiting_for_you');
     }
-    deps.clock.set(at(191));
+    deps.clock.set(at(1451));
     await checkDeadlines(deps);
     await runJobsUntilIdle(deps);
     expect(await runRow(r.run.id)).toMatchObject({
       status: 'planning',
-      stepStartedAt: at(191),
+      stepStartedAt: at(1451),
       recoveryCount: 0,
     });
     expect(await sandboxesOf(r.run.id)).toEqual([

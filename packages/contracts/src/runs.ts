@@ -134,7 +134,9 @@ const byteLength = (s: string) => new TextEncoder().encode(s).length;
 export const StartRunRepoInput = z.object({
   fullName: z
     .string()
-    .regex(/^[\w.-]+\/[\w.-]+$/, 'Use the owner/name form, like acme/api.'),
+    .max(200)
+    // Two parts on GitHub; a GitLab project can be in nested groups (group/subgroup/name).
+    .regex(/^[\w.-]+(\/[\w.-]+)+$/, 'Use the owner/name form, like acme/api.'),
   baseBranch: z.string().min(1).max(255).optional(),
 });
 export type StartRunRepoInput = z.infer<typeof StartRunRepoInput>;
@@ -157,8 +159,6 @@ export const StartRunInput = z
     /** The coding agent the run uses; the user's default provider when absent. */
     provider: Provider.optional(),
     idempotencyKey: z.string().min(1).max(200).optional(),
-    /** Start even with less than 1 hour of working time left (after a `low_hours` refusal). */
-    acceptLowHours: z.boolean().optional(),
     /**
      * This run's strong and light models, each one of the provider's listed models; the user's
      * settings for any that is left out. For comparing models run by run (gx-evals).
@@ -188,14 +188,11 @@ export type StartRunInput = z.infer<typeof StartRunInput>;
 
 /**
  * A run's compute (PRD 7.11). `usedMs` is worked out when the request is answered; while
- * `counting`, it grows by the time since. A run has no compute limit of its own: the hour
- * balance of the account bounds it.
+ * `counting`, it grows by the time since. Nothing limits it.
  */
 export const ComputeView = z.object({
   usedMs: z.number(),
   counting: z.boolean(),
-  /** `get_run_status` only: the balance left now plus what this run has used. */
-  limitMs: z.number().optional(),
 });
 export type ComputeView = z.infer<typeof ComputeView>;
 
@@ -298,7 +295,15 @@ export type TranscriptLine = z.infer<typeof TranscriptLine>;
 export interface TranscriptStep {
   seq: number;
   source: string;
-  kind: 'message' | 'action' | 'thinking' | 'checks' | 'helper' | 'result' | 'note' | 'raw';
+  kind:
+    | 'message'
+    | 'action'
+    | 'thinking'
+    | 'checks'
+    | 'helper'
+    | 'result'
+    | 'note'
+    | 'raw';
   text: string;
   status?: 'running' | 'ok' | 'error';
   added?: number;
@@ -311,7 +316,16 @@ export const TranscriptStep: z.ZodType<TranscriptStep> = z.lazy(() =>
   z.object({
     seq: z.number().int().min(0),
     source: z.string(),
-    kind: z.enum(['message', 'action', 'thinking', 'checks', 'helper', 'result', 'note', 'raw']),
+    kind: z.enum([
+      'message',
+      'action',
+      'thinking',
+      'checks',
+      'helper',
+      'result',
+      'note',
+      'raw',
+    ]),
     text: z.string(),
     status: z.enum(['running', 'ok', 'error']).optional(),
     added: z.number().int().optional(),
@@ -630,12 +644,6 @@ export type GetRunResponse = z.infer<typeof GetRunResponse>;
 /** `POST /api/v1/runs/:runId/cancel`: the run after the cancel. */
 export const CancelRunResponse = z.object({ run: RunDetail });
 export type CancelRunResponse = z.infer<typeof CancelRunResponse>;
-/** `POST /api/v1/runs/:runId/resume`: optional; refused like a start (`active_run_limit`, `no_hours`, `low_hours`). */
-export const ResumeRunBody = z.object({
-  /** Resume even with less than 1 hour of working time left (after a `low_hours` refusal). */
-  acceptLowHours: z.boolean().optional(),
-});
-export type ResumeRunBody = z.infer<typeof ResumeRunBody>;
 /** `POST /api/v1/runs/:runId/sign-in-code`: the code from the Claude sign-in page. Never stored or logged. */
 export const SubmitSignInCodeBody = z.object({
   code: z.string().trim().min(1).max(512),
@@ -694,7 +702,6 @@ export const SubmitSignInCodeInput = {
 export const CancelRunInput = { runId: z.string().min(1) };
 export const ResumeRunInput = {
   runId: z.string().min(1),
-  acceptLowHours: z.boolean().optional(),
 };
 export const ListRunsInput = {
   filter: RunsFilter.optional(),

@@ -78,8 +78,9 @@ export async function mayConnect(
 
 /**
  * The CONNECT proxy: lets a run reach only its allowlist, never a private address (unless
- * `EGRESS_ALLOW_PRIVATE`), and never looks inside the tunnel. DNS is resolved once and the
- * connection goes to that address, so a name can't pass the check and then point elsewhere.
+ * `EGRESS_ALLOW_PRIVATE`, or the host is one of `INTERNAL_HOSTS`), and never looks inside the
+ * tunnel. DNS is resolved once and the connection goes to that address, so a name can't pass the
+ * check and then point elsewhere.
  */
 export async function handleConnect(
   req: IncomingMessage,
@@ -130,9 +131,11 @@ export async function handleConnect(
     ]);
   }
 
-  const list = await cachedForRun(deps, r, () =>
+  const internal = deps.config.INTERNAL_HOSTS;
+  const cached = await cachedForRun(deps, r, () =>
     allowedHostsForRun(deps.db, r.run.id, r.sandbox.job),
   );
+  const list = [...cached, ...internal];
   const label =
     target.port === 443 ? target.host : `${target.host}:${target.port}`;
   if (!(await mayConnect(deps, r.sandbox.id, target, list))) {
@@ -163,6 +166,7 @@ export async function handleConnect(
     );
   if (
     !deps.config.EGRESS_ALLOW_PRIVATE &&
+    !isAllowed(target.host, target.port, internal) &&
     addresses.some((a) => isPrivateAddress(a.address))
   ) {
     deps.logger.info(

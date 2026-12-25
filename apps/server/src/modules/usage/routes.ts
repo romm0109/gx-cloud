@@ -1,21 +1,18 @@
 import {
   UsageEntriesQuery,
-  type HoursBalanceView,
-  type HourGrantView,
   type UsageEntriesResponse,
   type UsageEntry,
   type UsageView,
 } from '@graph-execution-cloud/contracts';
-import { hourGrants, runs, usageDays, users, type Db } from '@graph-execution-cloud/db';
-import { CONTACT_EMAIL, toApiId } from '@graph-execution-cloud/shared';
+import { runs, usageDays, type Db } from '@graph-execution-cloud/db';
+import { toApiId } from '@graph-execution-cloud/shared';
 import { and, desc, eq, gte, sql, type SQL } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import type { Deps } from '../../deps.js';
 import { requireUser } from '../../lib/auth.js';
 import { AppError } from '../../lib/errors.js';
 import { z } from 'zod';
-import { hoursBalanceView } from './hours.js';
-import { limitsFor, limitsView, planOf } from './limits.js';
+import { activeRunUsage } from './hours.js';
 
 /** How far back the Usage page's ledger goes. */
 export const USAGE_HISTORY_DAYS = 30;
@@ -96,8 +93,6 @@ async function ledgerPage(
       runId: row.runId ? toApiId('run', row.runId) : null,
       runTitle: title ?? null,
       ms: row.ms,
-      refunded: row.refundedAt !== null,
-      reason: row.refundReason ?? null,
     })),
     next:
       rows.length > limit && last
@@ -123,49 +118,21 @@ export async function getUsageEntries(
   return { entries, nextCursor: next ? encodeCursor(next) : null };
 }
 
-/** The user's hour grants, newest first. */
-async function grantViews(db: Db, userId: string): Promise<HourGrantView[]> {
-  const rows = await db
-    .select()
-    .from(hourGrants)
-    .where(eq(hourGrants.userId, userId))
-    .orderBy(desc(hourGrants.createdAt), desc(hourGrants.id));
-  return rows.map((g) => ({
-    id: g.id,
-    kind: g.kind,
-    hours: Number(g.ms) / 3_600_000,
-    reason: g.reason ?? null,
-    createdAt: g.createdAt.toISOString(),
-  }));
-}
-
-/** The Usage page (PRD 7.14): the hour balance, the grants, the plan's limits and the per-day ledger. */
+/** The Usage page (PRD 7.14): the active runs and the working time by day. */
 export async function getUsage(
   deps: Pick<Deps, 'db' | 'config' | 'clock'>,
   userId: string,
 ): Promise<UsageView> {
-  const db: Db = deps.db;
-  const now = deps.clock.now();
-  const [user] = await db
-    .select({ plan: users.plan })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  const plan = planOf(user?.plan ?? 'free');
-
-  const [hours, grants, ledger] = await Promise.all([
-    hoursBalanceView(deps, userId),
-    grantViews(db, userId),
-    ledgerPage(db, userId, now, { limit: USAGE_LATEST_ENTRIES }),
+  const [activeRuns, ledger] = await Promise.all([
+    activeRunUsage(deps, userId),
+    ledgerPage(deps.db, userId, deps.clock.now(), {
+      limit: USAGE_LATEST_ENTRIES,
+    }),
   ]);
-
   return {
-    hours,
-    limits: limitsView(limitsFor(plan)),
-    grants,
+    activeRuns,
     entries: ledger.entries,
     hasMoreEntries: ledger.next !== null,
-    contactEmail: CONTACT_EMAIL,
   };
 }
 
@@ -176,11 +143,6 @@ export const usageRoutes: FastifyPluginAsync<{ deps: Deps }> = async (
   app.get('/usage', async (req, reply): Promise<UsageView> => {
     const user = await requireUser(req, reply);
     return getUsage(deps, user.id);
-  });
-
-  app.get('/usage/balance', async (req, reply): Promise<HoursBalanceView> => {
-    const user = await requireUser(req, reply);
-    return hoursBalanceView(deps, user.id);
   });
 
   app.get(

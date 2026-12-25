@@ -769,7 +769,7 @@ describe('a waivable review escalation: accept, fix or stop', () => {
     expect(q!.options[1]!.detail).toBe(
       'The case stays as it works now; it is reported as waived, not passed.',
     );
-    expect(q!.recommendationReason).toContain('3 hours');
+    expect(q!.recommendationReason).toContain('24 hours');
   });
 
   it('answering waive_cases waives the findings and records the user’s waive_cases decision', async () => {

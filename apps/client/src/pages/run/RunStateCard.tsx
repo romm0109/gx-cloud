@@ -1,18 +1,18 @@
 // Special-state cards from screens/RunStates.dc.html. Header, pill and phase strip stay the same.
-import { PROVIDER_LABELS } from '@graph-execution-cloud/contracts';
+import {
+  gitHostName,
+  gitHostText,
+  PROVIDER_LABELS,
+} from '@graph-execution-cloud/contracts';
 import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import type { ApiError } from '../../api/client';
 import { useAnswerQuestion } from '../../api/questions';
-import { githubConnectUrl } from '../../api/github';
 import { useResumeRun, useSubmitSignInCode } from '../../api/runs';
-import { useHoursBalance } from '../../api/usage';
-import { moreHoursMailto } from '../../lib/contact';
 import { APPROVAL_NEEDS_TEXT } from '../question/QuestionForm';
 import { Icon } from '../../components/Icon';
 import {
   CopyField,
-  Pill,
   PrLink,
   prKey,
   SliceTag,
@@ -25,7 +25,6 @@ import { ConfirmFrame } from '../../components/ConfirmFrame';
 import {
   formatMinutes,
   formatResetTime,
-  isOutOfHours,
   isPaused,
   isWaitingForAi,
   joinIds,
@@ -302,7 +301,7 @@ function CodexSignInCard({ run }: { run: Run }) {
         )}
       </div>
       <p className="fg3" style={{ fontSize: 12.5 }}>
-        If time runs out, the run is cancelled and refunded.
+        If time runs out, the run is cancelled.
       </p>
     </Card>
   );
@@ -387,7 +386,7 @@ export function RunStateCard({
             <SignInCodeForm runId={run.id} hasLink={Boolean(run.signIn.url)} />
           )}
           <p className="fg3" style={{ fontSize: 12.5 }}>
-            If time runs out, the run is cancelled and refunded.
+            If time runs out, the run is cancelled.
           </p>
         </Card>
       );
@@ -542,16 +541,7 @@ export function RunStateCard({
       return (
         <Card
           title="Failed"
-          pills={
-            <>
-              <StatusPill look={runStatusLook('failed')} small />
-              {run.refunded && (
-                <Pill tone="neu" small>
-                  Refunded
-                </Pill>
-              )}
-            </>
-          }
+          pills={<StatusPill look={runStatusLook('failed')} small />}
         >
           <h3>{run.end?.detail ?? run.failureReason ?? 'The run failed'}</h3>
           {!run.end && (
@@ -560,12 +550,6 @@ export function RunStateCard({
               <span className="mono">npm.acme.internal</span>. The sandbox only
               reaches hosts you allow.
             </p>
-          )}
-          {run.refunded && (
-            <div className="alert alert-ok">
-              <Icon name="check" size={15} strokeWidth={2.4} />
-              Refunded: you got back the working hours this run used.
-            </div>
           )}
           <div className="row wrap" style={{ gap: 8 }}>
             {(!run.end || run.end.reason === 'setup_failed') && (
@@ -618,32 +602,16 @@ export function RunStateCard({
       );
 
     case 'cancelled':
-      if (isOutOfHours(run)) return <OutOfHoursCard run={run} />;
       return (
         <Card
           title="Cancelled"
-          pills={
-            <>
-              <StatusPill look={runStatusLook('cancelled')} small />
-              {run.end?.refunded && (
-                <Pill tone="neu" small>
-                  Refunded
-                </Pill>
-              )}
-            </>
-          }
+          pills={<StatusPill look={runStatusLook('cancelled')} small />}
         >
           {run.end ? (
             <>
               <p className="fg2">
                 {run.end.detail ?? 'The run was cancelled.'}
               </p>
-              {run.end.refunded && (
-                <div className="alert alert-ok">
-                  <Icon name="check" size={15} strokeWidth={2.4} />
-                  Refunded: you got back the working hours this run used.
-                </div>
-              )}
               {run.resumableUntil &&
                 new Date(run.resumableUntil).getTime() > Date.now() && (
                   <ResumeRun run={run} />
@@ -654,7 +622,7 @@ export function RunStateCard({
                   className="btn"
                   style={{ alignSelf: 'flex-start', height: 40 }}
                 >
-                  Reconnect GitHub
+                  Reconnect {gitHostName()}
                 </Link>
               )}
             </>
@@ -745,83 +713,40 @@ function AnswerCard({
   );
 }
 
-/** A run that stopped because the hours ran out: why, how to get more, and Resume. */
-function OutOfHoursCard({ run }: { run: Run }) {
-  const resumable =
-    Boolean(run.resumableUntil) &&
-    new Date(run.resumableUntil!).getTime() > Date.now();
-  return (
-    <Card
-      title="Out of working hours"
-      pills={<StatusPill look={runStatusLook('cancelled')} small />}
-    >
-      <p className="fg2">
-        {run.end?.detail ??
-          'You ran out of working hours, so the run saved its work and stopped.'}
-      </p>
-      <a href={moreHoursMailto()}>Need more hours?</a>
-      {resumable && <ResumeRun run={run} outOfHours />}
-    </Card>
-  );
-}
-
 /**
- * A start or resume refusal for the hours: `no_hours` offers the mailto, or Connect GitHub
- * when no trial was claimed; `low_hours` offers `onAccept` (Resume anyway). Missing GitHub access
- * or a missing API key links to where to fix it; others show the message.
+ * A resume refusal: missing GitHub access or a missing API key links to where to fix it; others
+ * show the message.
  */
-function RefusalError({
-  error,
-  pending,
-  onAccept,
-}: {
-  error: ApiError;
-  pending: boolean;
-  onAccept: () => void;
-}) {
-  if (error.code === 'low_hours') {
+function RefusalError({ error }: { error: ApiError }) {
+  if (
+    error.code === 'github_not_connected' ||
+    error.code === 'github_revoked'
+  ) {
     return (
-      <div role="alert" className="alert alert-warn row wrap" style={{ gap: 12 }}>
-        <Icon name="alert" size={16} />
-        <span className="grow">{error.message}</span>
-        <button
-          type="button"
-          className="btn btn-sm btn-primary"
-          disabled={pending}
-          onClick={onAccept}
-        >
-          Resume anyway
-        </button>
-      </div>
-    );
-  }
-  if (error.code === 'no_hours') {
-    return (
-      <div role="alert" className="alert alert-err row wrap" style={{ gap: 12 }}>
-        <span className="grow">{error.message}</span>
-        {error.details?.trial === 'none' ? (
-          <a className="btn btn-sm" href={githubConnectUrl('settings')}>
-            Connect GitHub
-          </a>
-        ) : (
-          <a href={moreHoursMailto()}>Need more hours?</a>
-        )}
-      </div>
-    );
-  }
-  if (error.code === 'github_not_connected' || error.code === 'github_revoked') {
-    return (
-      <div role="alert" className="alert alert-err row wrap" style={{ gap: 12 }}>
+      <div
+        role="alert"
+        className="alert alert-err row wrap"
+        style={{ gap: 12 }}
+      >
         <span className="grow">{error.message}</span>
         <Link className="btn btn-sm" to="/settings#github">
-          {error.code === 'github_revoked' ? 'Reconnect GitHub' : 'Connect GitHub'}
+          {error.code === 'github_revoked'
+            ? gitHostText('Reconnect GitHub')
+            : gitHostText('Connect GitHub')}
         </Link>
       </div>
     );
   }
-  if (error.code === 'claude_access_missing' || error.code === 'codex_access_missing') {
+  if (
+    error.code === 'claude_access_missing' ||
+    error.code === 'codex_access_missing'
+  ) {
     return (
-      <div role="alert" className="alert alert-err row wrap" style={{ gap: 12 }}>
+      <div
+        role="alert"
+        className="alert alert-err row wrap"
+        style={{ gap: 12 }}
+      >
         <span className="grow">{error.message}</span>
         <Link className="btn btn-sm" to="/settings#ai-access">
           Add the API key
@@ -836,7 +761,9 @@ function RefusalError({
 function WaitingForAiCard({ run }: { run: Run }) {
   // A reset that passed already (an earlier, short limit) is unknown.
   const resetsAt =
-    run.aiResetsAt && new Date(run.aiResetsAt).getTime() > Date.now() ? run.aiResetsAt : null;
+    run.aiResetsAt && new Date(run.aiResetsAt).getTime() > Date.now()
+      ? run.aiResetsAt
+      : null;
   return (
     <Card
       title={WAITING_FOR_AI.label}
@@ -859,14 +786,12 @@ function WaitingForAiCard({ run }: { run: Run }) {
  * Resume run: while `resumableUntil` is ahead (7 days after a user cancel, or after an
  * `ai_unavailable` end). Free. Before the AI usage resets, it asks first: the run would wait again.
  */
-function ResumeRun({ run, outOfHours }: { run: Run; outOfHours?: boolean }) {
+function ResumeRun({ run }: { run: Run }) {
   const resume = useResumeRun(run.id);
   const [ask, setAsk] = useState(false);
-  // An out-of-hours run resumes only with hours left; the balance says so.
-  const balance = useHoursBalance({ enabled: Boolean(outOfHours) });
-  const noHours = Boolean(outOfHours) && (balance.data?.leftMs ?? 0) <= 0;
   const resetsAt =
-    !outOfHours && run.aiResetsAt && new Date(run.aiResetsAt).getTime() > Date.now()
+    run.aiResetsAt &&
+    new Date(run.aiResetsAt).getTime() > Date.now()
       ? run.aiResetsAt
       : null;
   return (
@@ -875,14 +800,11 @@ function ResumeRun({ run, outOfHours }: { run: Run; outOfHours?: boolean }) {
         type="button"
         className="btn"
         style={{ height: 40 }}
-        disabled={resume.isPending || (Boolean(outOfHours) && (balance.isPending || noHours))}
+        disabled={resume.isPending}
         onClick={() => (resetsAt ? setAsk(true) : resume.mutate())}
       >
-        {outOfHours ? 'Resume' : 'Resume run'}
+        Resume run
       </button>
-      {outOfHours && noHours && !balance.isPending && (
-        <span className="fg3">Get more hours to resume</span>
-      )}
       {ask && resetsAt && (
         <ConfirmFrame>
           <div
@@ -926,11 +848,7 @@ function ResumeRun({ run, outOfHours }: { run: Run; outOfHours?: boolean }) {
         })}
       </span>
       {resume.error && (
-        <RefusalError
-          error={resume.error}
-          pending={resume.isPending}
-          onAccept={() => resume.mutate({ acceptLowHours: true })}
-        />
+        <RefusalError error={resume.error} />
       )}
     </div>
   );

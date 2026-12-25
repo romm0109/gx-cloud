@@ -325,7 +325,6 @@ export const runs: Run[] = [
     decisions: [],
     prs: [],
     questionIds: [],
-    refunded: true,
     failureReason: 'Setup couldn’t install dependencies',
   },
   {
@@ -361,7 +360,7 @@ export const runs: Run[] = [
     decisions: [],
     prs: [],
     questionIds: [],
-    failureReason: 'Out of working hours',
+    failureReason: 'You cancelled the run.',
   },
   {
     id: 'run_e4f2d810',
@@ -477,15 +476,6 @@ export const notifications: AppNotification[] = [
     href: '/runs/run_7f3c2a91/questions/q_4a',
   },
   {
-    id: 'n3',
-    kind: 'low_balance',
-    text: 'You have 1 h of working hours left.',
-    time: '10:31',
-    group: 'today',
-    unread: true,
-    href: '/usage',
-  },
-  {
     id: 'n4',
     kind: 'pr_ready',
     text: 'Migrate auth sessions to Redis: acme/api #479 is ready for review.',
@@ -524,28 +514,10 @@ export const notifications: AppNotification[] = [
   {
     id: 'n8',
     kind: 'run_failed',
-    text: 'Webhook retries with backoff failed. Refunded.',
+    text: 'Webhook retries with backoff failed.',
     time: '15 Nov',
     group: 'earlier',
     unread: false,
     href: '/runs/run_51c7f3e2',
-  },
-  {
-    id: 'n9',
-    kind: 'no_balance',
-    text: 'Out of working hours. Add CSV export to reports stopped. Resume it once you have more hours.',
-    time: '15 Nov',
-    group: 'earlier',
-    unread: false,
-    href: '/runs/run_7f3c2a91',
-  },
-  {
-    id: 'n10',
-    kind: 'hours_added',
-    text: '10 working hours were added to your account.',
-    time: '15 Nov',
-    group: 'earlier',
-    unread: false,
-    href: '/usage',
   },
 ];

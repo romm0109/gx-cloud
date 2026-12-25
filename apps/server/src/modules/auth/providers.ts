@@ -801,8 +801,8 @@ const pendingLinkInvalid = () =>
 
 /**
  * Finishes a GitHub sign-up whose account has no verified email: creates the user with the
- * chosen email (unverified, no password), connects GitHub from the pending cookie, grants the
- * trial and queues the verification link.
+ * chosen email (unverified, no password), connects GitHub from the pending cookie and
+ * queues the verification link.
  */
 export async function finishGitHubSignupWithEmail(
   deps: Deps,

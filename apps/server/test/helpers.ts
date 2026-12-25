@@ -6,8 +6,7 @@ import type {
   ApiKeyDto,
   CreateApiKeyBody,
 } from '@graph-execution-cloud/contracts';
-import { createDb, users, withTx } from '@graph-execution-cloud/db';
-import { addGrant } from '../src/modules/usage/balance.js';
+import { createDb, users } from '@graph-execution-cloud/db';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -213,8 +212,6 @@ export async function signUpAndLogIn(
     email?: string;
     password?: string;
     verified?: boolean;
-    /** Working hours granted to the user (an `admin` grant); default 1000, 0 for none. */
-    grantHours?: number;
   } = {},
 ): Promise<{ cookie: string; userId: string; email: string }> {
   const email = opts.email ?? `user-${randomBytes(6).toString('hex')}@test.dev`;
@@ -245,18 +242,6 @@ export async function signUpAndLogIn(
       .update(users)
       .set({ emailVerifiedAt: deps.clock.now() })
       .where(eq(users.id, user.id));
-  }
-
-  const grantHours = opts.grantHours ?? 1000;
-  if (grantHours > 0) {
-    await withTx(deps.db, (tx) =>
-      addGrant(
-        tx,
-        user.id,
-        { kind: 'admin', ms: grantHours * 3_600_000 },
-        deps.clock.now(),
-      ),
-    );
   }
 
   const login = await app.inject({

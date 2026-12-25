@@ -48,6 +48,8 @@ export function forward(
   onStatus?: (status: number, headers: IncomingHttpHeaders) => void,
   /** Return true to keep this upstream status from the client: the body is dropped and the caller answers. */
   intercept?: (status: number) => boolean,
+  /** Sent instead of `req`'s body, which the caller already read. */
+  body?: Buffer,
 ): Promise<number> {
   const send = target.protocol === 'https:' ? httpsRequest : httpRequest;
   return new Promise<number>((resolve, reject) => {
@@ -89,6 +91,7 @@ export function forward(
       if (!res.writableFinished) upstream.destroy();
     });
     // `pipe`, not `pipeline`: an upstream failure must not destroy the client socket before the 502.
-    req.pipe(upstream);
+    if (body) upstream.end(body);
+    else req.pipe(upstream);
   });
 }

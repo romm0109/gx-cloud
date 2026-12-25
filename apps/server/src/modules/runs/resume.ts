@@ -16,16 +16,11 @@ import { and, desc, eq, inArray, isNotNull, notInArray, sql } from 'drizzle-orm'
 import type { Deps } from '../../deps.js';
 import { AppError } from '../../lib/errors.js';
 import { appendRunEvent } from '../events/service.js';
-import { limitsFor, utcDay } from '../usage/limits.js';
+import { utcDay } from '../usage/limits.js';
 import { checkResumeAccess } from './checks.js';
 import { dropOldCommands } from './commands.js';
 import { resumeRefusal, resumeSlices } from './resumable.js';
-import {
-  checkStartInTx,
-  getRunDetail,
-  notifyIfNoHours,
-  runNotFound,
-} from './service.js';
+import { getRunDetail, runNotFound } from './service.js';
 import { moveRun } from './state.js';
 import { requestSandbox } from '../sandboxes/admission.js';
 
@@ -46,17 +41,13 @@ const OPEN = ['pending', 'running', 'testing', 'recovering'];
  * updated in place (made ready) once its slice passes. Free: no charge row. Allowed when
  * `resumeRefusal` finds nothing (cancelled by the user or `ai_unavailable`, less than 7 days ago,
  * saved work). It clears the AI provider's reset time and every `waiting_for_ai_since`.
- * Refused like a start (R4.6, `checkStartInTx`): `active_run_limit`, `no_hours`, and `low_hours`
- * unless `acceptLowHours`, on the balance left once a refunded run's hours of today count again
- * (`unrefundHours`; a refusal rolls that back); and `checkResumeAccess`: `github_not_connected`,
- * `github_revoked`, `claude_access_missing`, `codex_access_missing`. The cancelled run itself isn't
- * active, so it doesn't count.
+ * Refused like a start (`checkResumeAccess`): `github_not_connected`, `github_revoked`,
+ * `claude_access_missing`, `codex_access_missing`.
  */
 export async function resumeRun(
   deps: Deps,
   userId: string,
   apiId: string,
-  opts: { acceptLowHours?: boolean } = {},
 ): Promise<RunDetail> {
   let runId: string;
   try {
@@ -73,35 +64,24 @@ export async function resumeRun(
   // A run that can't be resumed at all says so below, whatever access is missing.
   if (seen && !resumeRefusal(seen, await resumeSlices(deps.db, runId), now))
     await checkResumeAccess(deps, seen);
-  let locked: typeof users.$inferSelect | undefined;
-  try {
-    await withTx(deps.db, async (tx) => {
-      // Lock order as in `startRun`: the user (serializes the user's starts and resumes), then the run.
-      [locked] = await tx
-        .select()
-        .from(users)
-        .where(eq(users.id, userId))
-        .for('update');
-      const [run] = await tx
-        .select()
-        .from(runs)
-        .where(eq(runs.id, runId))
-        .for('update');
-      if (!locked || !run || run.userId !== userId) throw runNotFound(apiId);
-      const why = resumeRefusal(run, await resumeSlices(tx, runId), now);
-      if (why) throw notResumable(why);
-      // First: the hours a refunded cancel gave back are used again, so the balance check counts them.
-      await unrefundHours(tx, runId, now);
-      await checkStartInTx(tx, locked, limitsFor(locked.plan), now, {
-        acceptLowHours: opts.acceptLowHours,
-        tool: 'resume_run',
-      });
-      await reopen(deps, tx, run, now);
-    });
-  } catch (err) {
-    if (locked) await notifyIfNoHours(deps, locked, err);
-    throw err;
-  }
+  await withTx(deps.db, async (tx) => {
+    // Lock order as in `startRun`: the user (serializes the user's starts and resumes), then the run.
+    const [locked] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for('update');
+    const [run] = await tx
+      .select()
+      .from(runs)
+      .where(eq(runs.id, runId))
+      .for('update');
+    if (!locked || !run || run.userId !== userId) throw runNotFound(apiId);
+    const why = resumeRefusal(run, await resumeSlices(tx, runId), now);
+    if (why) throw notResumable(why);
+    await unrefundHours(tx, runId, now);
+    await reopen(deps, tx, run, now);
+  });
   return getRunDetail(deps, userId, apiId);
 }
 

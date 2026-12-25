@@ -1,3 +1,4 @@
+import { gitHostText } from '@graph-execution-cloud/contracts';
 import { useTwoColumn } from '../../layout/useLayoutMode';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
@@ -25,7 +26,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'agent', label: 'Connect your agent' },
   { id: 'connected-apps', label: 'Connected apps' },
   { id: 'sign-in-methods', label: 'Sign-in methods' },
-  { id: 'github', label: 'GitHub' },
+  { id: 'github', label: gitHostText('GitHub') },
   { id: 'ai-access', label: 'AI access' },
   { id: 'models', label: 'Models' },
   { id: 'run-defaults', label: 'Run defaults' },
@@ -110,7 +111,11 @@ export function SettingsPage() {
   const two = useTwoColumn();
   return (
     <div className={`settings-layout${two ? ' split-fold' : ''}`}>
-      <nav aria-label="Settings" data-orientation={two ? 'vertical' : 'horizontal'} className={`settings-nav${two ? ' fold-content' : ''}`}>
+      <nav
+        aria-label="Settings"
+        data-orientation={two ? 'vertical' : 'horizontal'}
+        className={`settings-nav${two ? ' fold-content' : ''}`}
+      >
         <h1 className="page-title" style={{ margin: '0 0 20px' }}>
           Settings
         </h1>

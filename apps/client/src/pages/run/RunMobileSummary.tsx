@@ -12,8 +12,6 @@ import {
   RunCompute,
   StatusPill,
 } from '../../components/ui';
-import { HoursBalanceMeter } from '../../components/HoursBalanceMeter';
-import type { HoursBalanceView } from '@graph-execution-cloud/contracts';
 import {
   joinIds,
   queueWaitText,
@@ -35,13 +33,11 @@ export function RunMobileSummary({
   run,
   look,
   questions,
-  dailyHours,
 }: {
   run: Run;
   look: StatusLook;
   questions: Question[];
   /** The account's hours left; omitted for an ended run. */
-  dailyHours?: HoursBalanceView;
 }) {
   const q = questions[0];
   const done = run.tasks.filter((t) => t.state === 'merged');
@@ -133,11 +129,6 @@ export function RunMobileSummary({
             />
           </div>
         </div>
-        {dailyHours && (
-          <div className="run-daily-hours">
-            <HoursBalanceMeter hours={dailyHours} compact />
-          </div>
-        )}
       </section>
 
       {failedSlices.length > 0 && (

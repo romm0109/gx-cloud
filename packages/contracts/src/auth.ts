@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { gitHostName, gitHostText } from './git-host.js';
 
 export const Email = z
   .string()
@@ -20,7 +21,8 @@ export const SignUpBody = z.object({
   timezone: z.string().max(64).optional(),
   /** The user ticked "I agree to the Terms of Service and Privacy Policy". */
   acceptedTerms: z.literal(true, {
-    error: 'Accept the Terms of Service and Privacy Policy to create an account.',
+    error:
+      'Accept the Terms of Service and Privacy Policy to create an account.',
   }),
 });
 export type SignUpBody = z.infer<typeof SignUpBody>;
@@ -131,6 +133,12 @@ export type AuthProvider = z.infer<typeof AuthProvider>;
 export const AuthMethods = z.object({
   google: z.boolean(),
   github: z.literal(true),
+  /** Where the repos are, and what "Continue with …" signs in to. Its accounts use the `github` fields. */
+  gitHost: z
+    .object({ kind: z.enum(['github', 'gitlab']), url: z.string() })
+    .default({ kind: 'github', url: 'https://github.com' }),
+  /** The one model every Claude run uses, when the server has its own (`AI_MODEL`). */
+  ownModel: z.string().nullable().default(null),
 });
 export type AuthMethods = z.infer<typeof AuthMethods>;
 
@@ -177,8 +185,8 @@ export function authErrorMessage(
   provider: 'google' | 'github',
 ): string | null {
   if (!Object.hasOwn(AUTH_ERROR_MESSAGES, code)) return null;
-  return AUTH_ERROR_MESSAGES[code as AuthErrorCode].replaceAll(
+  return gitHostText(AUTH_ERROR_MESSAGES[code as AuthErrorCode]).replaceAll(
     '{provider}',
-    provider === 'google' ? 'Google' : 'GitHub',
+    provider === 'google' ? 'Google' : gitHostName(),
   );
 }

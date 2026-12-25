@@ -70,8 +70,8 @@ spec:
             timeoutSeconds: 10
             failureThreshold: 5
           resources:
-            requests: { cpu: 500m, memory: 1Gi }
-            limits: { memory: 2Gi }
+            requests: { cpu: 500m, memory: 2Gi }
+            limits: { cpu: '2', memory: 2Gi }
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }

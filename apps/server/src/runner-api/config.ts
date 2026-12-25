@@ -12,7 +12,7 @@ import { buildSliceConfig } from './slice-config.js';
 import { gatewayUrls } from '../modules/sandboxes/jobs.js';
 import type { RunRow, SandboxRow } from '../modules/sandboxes/service.js';
 import { isRelayHost } from '../modules/sandboxes/slice-mode.js';
-import type { PlanLimits } from '../modules/usage/limits.js';
+import type { RunLimits } from '../modules/usage/limits.js';
 
 /** One hour, for the checkpoint download URL. */
 const CHECKPOINT_URL_TTL_SECONDS = 3600;
@@ -115,7 +115,7 @@ export async function buildRunnerConfig(
       'checkpoint restore requested',
     );
 
-  const limits = run.limits as Partial<PlanLimits>;
+  const limits = run.limits as Partial<RunLimits>;
   const g = gatewayUrls(deps.config);
   const slice =
     sandbox.job === 'slice' ? await buildSliceConfig(deps, run, sandbox) : undefined;

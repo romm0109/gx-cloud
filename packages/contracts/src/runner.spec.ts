@@ -6,7 +6,6 @@ import {
   DemoView,
   EngineGraph,
   EventBatch,
-  PlanLimitsView,
   DemoJobConfig,
   RunnerCommand,
   RunnerConfig,
@@ -494,16 +493,6 @@ describe('limits stored before the task limit was removed', () => {
       agentsAtOnce: 3,
       answerWindowMs: 2,
     });
-  });
-
-  it('parses plan limits views with tasksPerRun and drops it', () => {
-    const view = {
-      activeRuns: 1,
-      reposPerRun: 7,
-      agentsAtOnce: 3,
-      answerWindowMinutes: 180,
-    };
-    expect(PlanLimitsView.parse({ ...view, tasksPerRun: 20 })).toEqual(view);
   });
 });
 

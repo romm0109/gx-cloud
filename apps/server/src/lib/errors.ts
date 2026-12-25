@@ -1,15 +1,15 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
-import type { RunStatus } from '@graph-execution-cloud/contracts';
+import { gitHostText, type RunStatus } from '@graph-execution-cloud/contracts';
 import { ZodError } from 'zod';
 
 export class AppError extends Error {
   constructor(
     public status: number,
-    public code: string, // snake_case, stable, e.g. 'no_hours'
+    public code: string, // snake_case, stable, e.g. 'repo_not_connected'
     message: string, // says what went wrong and how to fix it
     public details?: Record<string, unknown>,
   ) {
-    super(message);
+    super(gitHostText(message));
     this.name = 'AppError';
   }
 }

@@ -20,6 +20,7 @@ import {
 } from '@graph-execution-cloud/contracts';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { gitWebUrl } from '../../config.js';
 import type { Deps } from '../../deps.js';
 import { AppError } from '../../lib/errors.js';
 import { requireUser } from '../../lib/auth.js';
@@ -71,7 +72,8 @@ function fakeIdentityFromQuery(query: unknown): Partial<GoogleIdentity> {
   const q = (query ?? {}) as Record<string, unknown>;
   const out: Partial<GoogleIdentity> = {};
   if (typeof q.fake_sub === 'string' && q.fake_sub) out.subject = q.fake_sub;
-  if (typeof q.fake_email === 'string' && q.fake_email) out.email = q.fake_email;
+  if (typeof q.fake_email === 'string' && q.fake_email)
+    out.email = q.fake_email;
   if (q.fake_verified === 'false') out.emailVerified = false;
   return out;
 }
@@ -92,6 +94,8 @@ export const authRoutes: FastifyPluginAsync<{ deps: Deps }> = async (
   app.get('/methods', async (): Promise<AuthMethods> => ({
     google: deps.config.GOOGLE_MODE !== 'off',
     github: true,
+    gitHost: { kind: deps.config.GIT_HOST, url: gitWebUrl(deps.config) },
+    ownModel: deps.config.AI_MODEL ?? null,
   }));
 
   app.get(
@@ -179,7 +183,11 @@ export const authRoutes: FastifyPluginAsync<{ deps: Deps }> = async (
       const { intent, next } = GoogleStartQuery.parse(req.query ?? {});
       // Linking GitHub from Settings stays on /github/connect.
       if (intent === 'link')
-        throw new AppError(400, 'invalid_request', 'intent=link is not supported for GitHub.');
+        throw new AppError(
+          400,
+          'invalid_request',
+          'intent=link is not supported for GitHub.',
+        );
       const { url, cookie } = await startGitHub(deps, { intent, next });
       setOAuthCookie(deps, reply, cookie);
       return reply.redirect(url, 302);

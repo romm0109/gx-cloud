@@ -144,24 +144,14 @@ describe('RunPage', () => {
   });
 
   describe('compute', () => {
-    const TODAY = {
-      grantedMs: 28_800_000,
-      usedMs: 23_400_000,
-      leftMs: 5_400_000,
-      trial: 'none',
-      onTrial: false,
-      activeRuns: [],
-    };
-
-    it('shows "This run:" with no limit and, apart from it, the hours balance meter', async () => {
+    it('shows "This run:" with no limit', async () => {
       mockFetch({
         [`GET /api/v1/runs/${RUN_ID}`]: () => ({
           status: 200,
           body: { run: RUN },
         }),
-        'GET /api/v1/usage/balance': () => ({ status: 200, body: TODAY }),
       });
-      const { container } = renderWithProviders(<RunPage />, {
+      renderWithProviders(<RunPage />, {
         route: `/runs/${RUN_ID}`,
         path: '/runs/:runId',
       });
@@ -173,46 +163,7 @@ describe('RunPage', () => {
         expect(line.textContent).not.toMatch(/\bof\b/);
         expect(line.closest('[role="meter"]')).toBeNull();
       }
-      const meters = await screen.findAllByRole('meter', {
-        name: 'Working hours left',
-      });
-      expect(meters).toHaveLength(2);
-      expect(screen.getAllByText('1 h 30 min left')).toHaveLength(2);
-      expect(screen.queryByRole('meter', { name: 'Compute used' })).toBeNull();
-      // Its own block: not inside the box of the run's compute line.
-      for (const meter of meters) {
-        const block = meter.closest('.run-daily-hours') as HTMLElement;
-        expect(block).not.toBeNull();
-        expect(block.querySelector('.run-compute')).toBeNull();
-      }
-      const mobile = container.querySelector('.run-mobile') as HTMLElement;
-      expect(within(mobile).getByText('1 h 30 min left')).toBeInTheDocument();
-    });
-
-    it('shows no daily meter on an ended run', async () => {
-      const fetch = mockFetch({
-        [`GET /api/v1/runs/${RUN_ID}`]: () => ({
-          status: 200,
-          body: {
-            run: {
-              ...RUN,
-              status: 'done',
-              endedAt: new Date().toISOString(),
-            },
-          },
-        }),
-        'GET /api/v1/usage/balance': () => ({ status: 200, body: TODAY }),
-      });
-      renderWithProviders(<RunPage />, {
-        route: `/runs/${RUN_ID}`,
-        path: '/runs/:runId',
-      });
-      await screen.findAllByRole('heading', { name: 'Real planned run' });
-      expect(screen.getAllByText('This run: 10 min').length).toBeGreaterThan(0);
-      expect(screen.queryByText('1 h 30 min left')).toBeNull();
-      expect(
-        fetch.mock.calls.some(([u]) => String(u).includes('/usage/balance')),
-      ).toBe(false);
+      expect(screen.queryByRole('meter')).toBeNull();
     });
   });
 

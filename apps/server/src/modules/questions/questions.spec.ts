@@ -182,7 +182,7 @@ describe('question_opened', () => {
       status: 'open',
       prompt: ev.prompt,
     });
-    expect(q!.expiresAt.getTime() - q!.createdAt.getTime()).toBe(3 * 3600_000);
+    expect(q!.expiresAt.getTime() - q!.createdAt.getTime()).toBe(24 * 3600_000);
     const blocks = await deps.db
       .select()
       .from(questionBlocks)
@@ -448,7 +448,7 @@ describe('answering', () => {
     expect(await qRow(a.questionId)).toMatchObject({ status: 'open' });
     expect(await commandsOf(r.runId)).toHaveLength(0);
 
-    deps.clock.advance(3 * 3600_000 + 1000);
+    deps.clock.advance(24 * 3600_000 + 1000);
     const late = await answer(r.cookie, qa, { optionId: 'redis' });
     expect(late.statusCode).toBe(409);
     expect(late.json().error.code).toBe('question_expired');

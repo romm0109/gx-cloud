@@ -1,11 +1,10 @@
+import { pullRequestUrl } from '@graph-execution-cloud/contracts';
 // §6.3 Runs list. Design: docs/design/dashboard/screens/Runs.dc.html
 import type { RunSummary } from '@graph-execution-cloud/contracts';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { usePageActions } from '../layout/PageActions';
 import { toClientRun, usePrefetchRun, useRuns } from '../api/runs';
-import { useHoursBalance } from '../api/usage';
-import { HoursBalanceMeter } from '../components/HoursBalanceMeter';
 import { Icon, Logo } from '../components/Icon';
 import {
   ProviderChip,
@@ -47,7 +46,7 @@ const isNow = ({ run, summary }: Row) =>
   isActive(run.status) || summary.needsInput;
 
 function prHref(pr: PullRequest) {
-  return pr.url ?? `https://github.com/${pr.repo}/pull/${pr.number}`;
+  return pr.url ?? pullRequestUrl(pr.repo, pr.number ?? 0);
 }
 
 function RunRow({ run, summary }: Row) {
@@ -91,11 +90,6 @@ function RunRow({ run, summary }: Row) {
             style={{ marginLeft: 6, fontSize: 12 }}
           >
             {queueWaitText(run.queuePosition)}
-          </span>
-        )}
-        {run.refunded && (
-          <span className="fg3" style={{ marginLeft: 6, fontSize: 12 }}>
-            Refunded
           </span>
         )}
       </td>
@@ -191,7 +185,6 @@ export function RunsListPage() {
     ? (raw as Filter)
     : 'all';
   const query = useRuns('all', { enabled: !empty });
-  const hours = useHoursBalance({ enabled: !empty });
   const fetched = query.data?.runs;
   const source: Row[] = useMemo(
     () =>
@@ -243,11 +236,6 @@ export function RunsListPage() {
           <p className="fg2" style={{ marginTop: 6, fontSize: 15 }}>
             Start runs from your coding agent.
           </p>
-          {hours.data && (
-            <div style={{ marginTop: 8 }}>
-              <HoursBalanceMeter hours={hours.data} compact />
-            </div>
-          )}
         </div>
         <div
           role="group"

@@ -1,3 +1,4 @@
+import { withModel } from './llm.js';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer, type Server } from 'node:http';
 import {
@@ -99,9 +100,13 @@ async function activeRun(
   });
   const key = opts.key ?? VALID_KEY;
   await setAnthropicKey(seeded.user.id, key);
-  const { sandbox, token, agentToken } = await seedSandbox(deps, seeded.run.id, {
-    status: 'running',
-  });
+  const { sandbox, token, agentToken } = await seedSandbox(
+    deps,
+    seeded.run.id,
+    {
+      status: 'running',
+    },
+  );
   secrets.push(token, agentToken, key, seeded.githubToken);
   return { ...seeded, sandbox, token, agentToken, key };
 }
@@ -182,6 +187,66 @@ describe('/anthropic', () => {
       slow.closeAllConnections();
       await new Promise<void>((r) => slow.close(() => r()));
     }
+  });
+
+  it('with AI_MODEL: asks for that model, and sends the key the way other servers read it', async () => {
+    let seen: { auth?: string; body?: unknown } = {};
+    const own: Server = createHttpServer((req, res) => {
+      let text = '';
+      req.on('data', (c) => (text += c));
+      req.on('end', () => {
+        seen = { auth: req.headers.authorization, body: JSON.parse(text) };
+        res.writeHead(200, { 'content-type': 'application/json' }).end('{}');
+      });
+    });
+    await new Promise<void>((r) => own.listen(0, '127.0.0.1', r));
+    const url = `http://127.0.0.1:${(own.address() as AddressInfo).port}`;
+    const gw = await startEgress(
+      {
+        ...deps,
+        logger,
+        config: {
+          ...deps.config,
+          ANTHROPIC_API_URL: url,
+          AI_MODEL: 'local-model',
+        },
+      },
+      { http: 0, proxy: 0 },
+    );
+    try {
+      const { token, key } = await activeRun({ key: 'any-format' });
+      const res = await callMessages(token, `http://127.0.0.1:${gw.httpPort}`);
+      expect(res.status).toBe(200);
+      await res.text();
+      expect(seen.auth).toBe(`Bearer ${key}`);
+      expect(seen.body).toEqual({
+        ...JSON.parse(messageBody),
+        model: 'local-model',
+      });
+    } finally {
+      await gw.close();
+      own.closeAllConnections();
+      await new Promise<void>((r) => own.close(() => r()));
+    }
+  });
+
+  it('leaves the effort out for an own model, and keeps the rest of output_config', () => {
+    const send = (body: object) =>
+      JSON.parse(
+        withModel(Buffer.from(JSON.stringify(body)), 'local').toString(),
+      );
+    expect(send({ model: 'opus', output_config: { effort: 'high' } })).toEqual({
+      model: 'local',
+    });
+    expect(
+      send({
+        model: 'opus',
+        output_config: { effort: 'high', format: { type: 'json_schema' } },
+      }),
+    ).toEqual({
+      model: 'local',
+      output_config: { format: { type: 'json_schema' } },
+    });
   });
 
   it('takes the agents’ token as well as the run token', async () => {
@@ -399,9 +464,7 @@ describe('/openai', () => {
         .select()
         .from(agentCredentials)
         .where(eq(agentCredentials.userId, user.id));
-      expect(rows.find((r) => r.provider === 'openai')!.status).toBe(
-        'invalid',
-      );
+      expect(rows.find((r) => r.provider === 'openai')!.status).toBe('invalid');
       // The Anthropic key isn't touched.
       expect(rows.find((r) => r.provider === 'anthropic')!.status).toBe(
         'valid',
@@ -510,14 +573,19 @@ describe('/git', () => {
       { headers: { authorization: `Bearer ${r.token}` } },
     );
     expect(res.status).toBe(403);
-    const body = (await res.json()) as { error: { code: string; message: string } };
+    const body = (await res.json()) as {
+      error: { code: string; message: string };
+    };
     expect(body.error).toEqual(
       expect.objectContaining({
         code: 'repo_access_lost',
         message: `We lost access to ${r.repo.fullName}. Restore access within 7 days to get your PRs.`,
       }),
     );
-    const [run] = await deps.db.select().from(runs).where(eq(runs.id, r.run.id));
+    const [run] = await deps.db
+      .select()
+      .from(runs)
+      .where(eq(runs.id, r.run.id));
     expect(run).toMatchObject({
       status: r.run.status,
       endReason: null,
@@ -662,7 +730,11 @@ describe('CONNECT proxy', () => {
 
   it('takes the agents’ token too (the agents’ package tools use the proxy)', async () => {
     const { agentToken } = await proxyRun();
-    const c = await rawConnect(egress.proxyPort, `localhost:${echoPort}`, agentToken);
+    const c = await rawConnect(
+      egress.proxyPort,
+      `localhost:${echoPort}`,
+      agentToken,
+    );
     expect(c.status).toBe(200);
     c.socket.destroy();
   });
@@ -742,6 +814,32 @@ describe('CONNECT proxy', () => {
       const c = await rawConnect(gw.proxyPort, `localhost:${echoPort}`, token);
       expect(c.status).toBe(403);
       expect(JSON.parse(c.body).error.code).toBe('host_not_allowed');
+    } finally {
+      await gw.close();
+    }
+  });
+
+  it('reaches an INTERNAL_HOSTS host on its private address, from any run, and no other port of it', async () => {
+    const gw = await startEgress(
+      {
+        ...deps,
+        logger,
+        config: {
+          ...deps.config,
+          EGRESS_ALLOW_PRIVATE: false,
+          INTERNAL_HOSTS: [`localhost:${echoPort}`],
+        },
+      },
+      { http: 0, proxy: 0 },
+    );
+    try {
+      const { token } = await activeRun();
+      const c = await rawConnect(gw.proxyPort, `localhost:${echoPort}`, token);
+      expect(c.status).toBe(200);
+      c.socket.destroy();
+      expect(
+        (await rawConnect(gw.proxyPort, 'localhost:1', token)).status,
+      ).toBe(403);
     } finally {
       await gw.close();
     }
@@ -869,7 +967,9 @@ function openTunnel(
   token: string,
 ): Promise<{ status: 'open'; ws: WebSocket } | { status: number }> {
   return new Promise((resolve) => {
-    const ws = new WebSocket(wsUrl(), { headers: { authorization: `Bearer ${token}` } });
+    const ws = new WebSocket(wsUrl(), {
+      headers: { authorization: `Bearer ${token}` },
+    });
     ws.once('open', () => resolve({ status: 'open', ws }));
     ws.once('unexpected-response', (_req, res) => {
       resolve({ status: res.statusCode ?? 0 });
@@ -897,11 +997,15 @@ function serveAsMain(ws: WebSocket, seen: SeenFrame[] = []): SeenFrame[] {
   ws.on('message', async (data) => {
     const frame = JSON.parse(String(data)) as SeenFrame;
     seen.push(frame);
-    if (frame.type === 'probe') return ws.send(JSON.stringify({ id: frame.id, type: 'probe_ok' }));
+    if (frame.type === 'probe')
+      return ws.send(JSON.stringify({ id: frame.id, type: 'probe_ok' }));
     if (frame.type !== 'request') return;
     const res = await fetch(`${deps.fakes.anthropic.url}${frame.path}`, {
       method: frame.method,
-      headers: { ...(frame.headers as Record<string, string>), authorization: `Bearer ${FAKE_LOGIN}` },
+      headers: {
+        ...(frame.headers as Record<string, string>),
+        authorization: `Bearer ${FAKE_LOGIN}`,
+      },
       body: Buffer.from(frame.bodyB64 ?? '', 'base64'),
     });
     ws.send(
@@ -913,7 +1017,13 @@ function serveAsMain(ws: WebSocket, seen: SeenFrame[] = []): SeenFrame[] {
       }),
     );
     for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>)
-      ws.send(JSON.stringify({ id: frame.id, type: 'chunk', dataB64: Buffer.from(chunk).toString('base64') }));
+      ws.send(
+        JSON.stringify({
+          id: frame.id,
+          type: 'chunk',
+          dataB64: Buffer.from(chunk).toString('base64'),
+        }),
+      );
     ws.send(JSON.stringify({ id: frame.id, type: 'end' }));
   });
   return seen;
@@ -963,7 +1073,10 @@ describe('the login relay', () => {
     // Anthropic got the login, which only the main sandbox added.
     const reqs = deps.fakes.anthropic.requests.slice(before);
     expect(reqs).toHaveLength(1);
-    expect(reqs[0]).toMatchObject({ path: '/v1/messages', authToken: FAKE_LOGIN });
+    expect(reqs[0]).toMatchObject({
+      path: '/v1/messages',
+      authToken: FAKE_LOGIN,
+    });
     // The tunnel got the call without the slice's token, auth headers or cookies.
     const req = seen.find((f) => f.type === 'request')!;
     expect(req).toMatchObject({ method: 'POST', path: '/v1/messages' });
@@ -980,14 +1093,18 @@ describe('the login relay', () => {
     const r = await relayRun();
     const res = await callAsSlice(r.slice.token);
     expect(res.status).toBe(503);
-    expect(await res.json()).toMatchObject({ error: { code: 'relay_unavailable' } });
+    expect(await res.json()).toMatchObject({
+      error: { code: 'relay_unavailable' },
+    });
   });
 
   it('a second tunnel replaces the first, which is closed', async () => {
     const r = await relayRun();
     const first = await openTunnel(r.main.token);
     if (first.status !== 'open') throw new Error('refused');
-    const closed = new Promise<number>((res) => first.ws.once('close', (code) => res(code)));
+    const closed = new Promise<number>((res) =>
+      first.ws.once('close', (code) => res(code)),
+    );
     const firstSeen = serveAsMain(first.ws);
     const second = await openTunnel(r.main.token);
     if (second.status !== 'open') throw new Error('refused');
@@ -1012,7 +1129,9 @@ describe('the login relay', () => {
     const url = `${http()}/relay/v1/probe?runId=${r.run.id}`;
     expect((await fetch(url)).status).toBe(404);
     const signed = await fetch(url, {
-      headers: { [RELAY_PROBE_HEADER]: relayProbeSignature(deps.config, r.run.id) },
+      headers: {
+        [RELAY_PROBE_HEADER]: relayProbeSignature(deps.config, r.run.id),
+      },
     });
     expect(await signed.json()).toEqual({ ok: true });
     t.ws.terminate();
@@ -1031,7 +1150,10 @@ describe('the login relay', () => {
 
 describe('AI provider limits', () => {
   /** What the upstream stub answers next. */
-  let next: { status: number; headers: Record<string, string> } = { status: 200, headers: {} };
+  let next: { status: number; headers: Record<string, string> } = {
+    status: 200,
+    headers: {},
+  };
   let stub: Server;
   let gw: Egress;
   const base = () => `http://127.0.0.1:${gw.httpPort}`;
@@ -1040,14 +1162,30 @@ describe('AI provider limits', () => {
     stub = createHttpServer((req, res) => {
       req.resume();
       req.on('end', () => {
-        res.writeHead(next.status, { 'content-type': 'application/json', ...next.headers });
-        res.end(JSON.stringify({ type: 'error', error: { type: 'rate_limit_error', message: 'limit' } }));
+        res.writeHead(next.status, {
+          'content-type': 'application/json',
+          ...next.headers,
+        });
+        res.end(
+          JSON.stringify({
+            type: 'error',
+            error: { type: 'rate_limit_error', message: 'limit' },
+          }),
+        );
       });
     });
     await new Promise<void>((r) => stub.listen(0, '127.0.0.1', r));
     const url = `http://127.0.0.1:${(stub.address() as AddressInfo).port}`;
     gw = await startEgress(
-      { ...deps, logger, config: { ...deps.config, ANTHROPIC_API_URL: url, OPENAI_API_URL: `${url}/v1` } },
+      {
+        ...deps,
+        logger,
+        config: {
+          ...deps.config,
+          ANTHROPIC_API_URL: url,
+          OPENAI_API_URL: `${url}/v1`,
+        },
+      },
       { http: 0, proxy: 0 },
     );
   });
@@ -1057,7 +1195,12 @@ describe('AI provider limits', () => {
   });
 
   const resetOf = async (runId: string) =>
-    (await deps.db.select({ at: runs.aiResetsAt }).from(runs).where(eq(runs.id, runId)))[0]!.at;
+    (
+      await deps.db
+        .select({ at: runs.aiResetsAt })
+        .from(runs)
+        .where(eq(runs.id, runId))
+    )[0]!.at;
 
   async function answer(
     token: string,
@@ -1069,7 +1212,8 @@ describe('AI provider limits', () => {
     const res = await call(token, base());
     expect(res.status).toBe(status);
     // Streamed to the client as it is: the headers too.
-    for (const [k, v] of Object.entries(headers)) expect(res.headers.get(k)).toBe(v);
+    for (const [k, v] of Object.entries(headers))
+      expect(res.headers.get(k)).toBe(v);
     await res.text();
   }
 
@@ -1077,10 +1221,16 @@ describe('AI provider limits', () => {
     const { run, token } = await activeRun();
     const reset = Math.floor(deps.clock.now().getTime() / 1000) + 3600;
     const from = logLines.length;
-    await answer(token, 429, { 'anthropic-ratelimit-unified-reset': String(reset) });
-    await vi.waitFor(async () => expect(await resetOf(run.id)).toEqual(new Date(reset * 1000)));
+    await answer(token, 429, {
+      'anthropic-ratelimit-unified-reset': String(reset),
+    });
+    await vi.waitFor(async () =>
+      expect(await resetOf(run.id)).toEqual(new Date(reset * 1000)),
+    );
     await vi.waitFor(() => {
-      const line = logLines.slice(from).find((l) => l.includes('"msg":"egress anthropic"'));
+      const line = logLines
+        .slice(from)
+        .find((l) => l.includes('"msg":"egress anthropic"'));
       expect(line).toBeDefined();
       expect(JSON.parse(line!)).toMatchObject({
         status: 429,
@@ -1099,7 +1249,9 @@ describe('AI provider limits', () => {
       expect(await resetOf(run.id)).toEqual(new Date(now.getTime() + 120_000)),
     );
     const past = Math.floor(now.getTime() / 1000) - 600;
-    await answer(token, 503, { 'anthropic-ratelimit-unified-reset': String(past) });
+    await answer(token, 503, {
+      'anthropic-ratelimit-unified-reset': String(past),
+    });
     await vi.waitFor(async () => expect(await resetOf(run.id)).toEqual(now));
     await answer(token, 429, { 'retry-after': '30' });
     await vi.waitFor(async () =>
@@ -1110,7 +1262,9 @@ describe('AI provider limits', () => {
   it('records nothing on a 200 or a 400', async () => {
     const { run, token } = await activeRun();
     await answer(token, 200, { 'retry-after': '60' });
-    await answer(token, 400, { 'anthropic-ratelimit-unified-reset': '4102444800' });
+    await answer(token, 400, {
+      'anthropic-ratelimit-unified-reset': '4102444800',
+    });
     // Nor does a 429 without a reset header.
     await answer(token, 429, {});
     expect(await resetOf(run.id)).toBeNull();
@@ -1119,7 +1273,12 @@ describe('AI provider limits', () => {
   it('reads x-ratelimit-reset-requests on the OpenAI route', async () => {
     const { run, token } = await codexRun();
     const now = deps.clock.now();
-    await answer(token, 429, { 'x-ratelimit-reset-requests': '6m0s' }, callModels);
+    await answer(
+      token,
+      429,
+      { 'x-ratelimit-reset-requests': '6m0s' },
+      callModels,
+    );
     await vi.waitFor(async () =>
       expect(await resetOf(run.id)).toEqual(new Date(now.getTime() + 360_000)),
     );

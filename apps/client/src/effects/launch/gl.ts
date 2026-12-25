@@ -35,7 +35,7 @@ export function createProgram(
     const why = (gl.getAttachedShaders(p) ?? [])
       .map((s) => gl.getShaderInfoLog(s))
       .join('\n');
-    console.warn('landing: a shader did not link', why);
+    console.warn('launch: a shader did not link', why);
     return null;
   }
   const found = new Map<string, WebGLUniformLocation | null>();

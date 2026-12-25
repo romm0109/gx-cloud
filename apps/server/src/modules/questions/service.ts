@@ -31,7 +31,7 @@ import { sendCommand } from '../runs/commands.js';
 import { moveRun } from '../runs/state.js';
 import { countAgain } from '../runs/ai-wait.js';
 import { scheduleSlices } from '../sandboxes/slice-jobs.js';
-import type { PlanLimits } from '../usage/limits.js';
+import type { RunLimits } from '../usage/limits.js';
 
 /**
  * Questions (PRD 6.6, 7.9): the runner opens them with `question_opened`, the user answers
@@ -42,7 +42,7 @@ type RunRow = typeof runs.$inferSelect;
 type QuestionRow = typeof questions.$inferSelect;
 type QuestionOpened = Extract<RunnerEvent, { type: 'question_opened' }>;
 
-const DEFAULT_ANSWER_WINDOW_MS = 3 * 3600_000;
+const DEFAULT_ANSWER_WINDOW_MS = 24 * 3600_000;
 
 /* ---------------- Errors ---------------- */
 
@@ -279,7 +279,7 @@ export async function openQuestion(
 
   const now = deps.clock.now();
   const windowMs =
-    (run.limits as Partial<PlanLimits>).answerWindowMs ??
+    (run.limits as Partial<RunLimits>).answerWindowMs ??
     DEFAULT_ANSWER_WINDOW_MS;
   const prompt = r(event.prompt);
   const [row] = await tx
@@ -368,7 +368,7 @@ async function openReasked(
   const qApiId = toApiId('q', q.id);
   const now = deps.clock.now();
   const windowMs =
-    (run.limits as Partial<PlanLimits>).answerWindowMs ??
+    (run.limits as Partial<RunLimits>).answerWindowMs ??
     DEFAULT_ANSWER_WINDOW_MS;
   const runApiId = toApiId('run', run.id);
   // Only the first time: the `input_needed` notification is deduped per question, so it is the
@@ -414,7 +414,7 @@ async function reopenWithdrawn(
   const qApiId = toApiId('q', q.id);
   const now = deps.clock.now();
   const windowMs =
-    (run.limits as Partial<PlanLimits>).answerWindowMs ??
+    (run.limits as Partial<RunLimits>).answerWindowMs ??
     DEFAULT_ANSWER_WINDOW_MS;
   await tx
     .update(questions)

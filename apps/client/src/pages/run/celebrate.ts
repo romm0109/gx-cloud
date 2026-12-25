@@ -1,6 +1,6 @@
 // A run that finishes while you watch it: a short burst of light from its graph. Once per run, and
 // never over a click: the canvas lets the pointer through.
-import { prefersReducedMotion } from '../landing/motion';
+import { prefersReducedMotion } from '../../effects/motion';
 
 const SECONDS = 1.7;
 const SPARKS = 190;

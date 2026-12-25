@@ -18,9 +18,8 @@ import type { RunStatus } from '@graph-execution-cloud/contracts';
 import { and, eq, isNull } from 'drizzle-orm';
 import { headBranchFor } from '../src/modules/runs/service.js';
 import { sliceBranchFor } from '../src/modules/runs/tasks.js';
-import { PLAN_LIMITS } from '../src/modules/usage/limits.js';
+import { RUN_LIMITS } from '../src/modules/usage/limits.js';
 import type { TestDeps } from './helpers.js';
-import { seedGrant } from './usage.js';
 
 /**
  * A run on one repo (`acme-sliced-<n>/api`) with its slices, their tasks and each slice's code on
@@ -139,7 +138,6 @@ export async function seedSlicedRun(
     .values({ email: `sliced-${n}-${Date.now()}@test.dev`, passwordHash: 'x' })
     .returning();
   // Plenty of granted hours, so a counting run isn't stopped for lack of balance.
-  await seedGrant(deps, user!.id, 1000 * 3_600_000);
   const enc = deps.crypto.encrypt(gh.token);
   await deps.db.insert(githubConnections).values({
     userId: user!.id,
@@ -165,7 +163,7 @@ export async function seedSlicedRun(
       taskApproval: false,
       strongModel: 'claude-opus-5-5',
       lightModel: 'claude-sonnet-5-5',
-      limits: PLAN_LIMITS.free,
+      limits: RUN_LIMITS,
       status: opts.status ?? 'opening_prs',
     })
     .returning();

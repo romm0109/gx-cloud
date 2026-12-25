@@ -66,11 +66,12 @@ export const reposRoutes: FastifyPluginAsync<{ deps: Deps }> = async (
     return repo;
   });
 
-  app.get<{ Params: { owner: string; name: string } }>(
-    '/repos/by-name/:owner/:name',
+  // The whole rest of the path is the name: GitLab projects can be in nested groups.
+  app.get<{ Params: { '*': string } }>(
+    '/repos/by-name/*',
     async (req, reply): Promise<RepoDto> => {
       const user = await requireUser(req, reply);
-      return getRepoByName(deps.db, user.id, req.params.owner, req.params.name);
+      return getRepoByName(deps.db, user.id, req.params['*']);
     },
   );
 

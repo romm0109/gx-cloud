@@ -172,7 +172,7 @@ async function seedFinishedRun(userId: string) {
     decidedBy: 'arbiter',
     action: 'drop_tasks',
     summary: 'Dropped task 3',
-    reasoning: 'No answer in 3 hours.',
+    reasoning: 'No answer in 24 hours.',
     createdAt: at(36),
   });
 
@@ -298,7 +298,7 @@ describe('GET /api/v1/runs/:runId/metrics', () => {
 
     // Arbitration: the expired question's decision is a time-out, the retry is gx's own.
     expect(m.arbitration.decisions).toEqual([
-      expect.objectContaining({ decidedBy: 'timeout', action: 'drop_tasks', reasoning: 'No answer in 3 hours.' }),
+      expect.objectContaining({ decidedBy: 'timeout', action: 'drop_tasks', reasoning: 'No answer in 24 hours.' }),
     ]);
     expect(m.arbitration.questions[0]).toMatchObject({ status: 'expired', blocksTaskSeqs: [3] });
     expect(m.arbitration.escalations[0]).toMatchObject({ taskSeq: 3, category: 'spec', status: 'dropped' });
@@ -307,7 +307,7 @@ describe('GET /api/v1/runs/:runId/metrics', () => {
     ]);
     expect(m.arbitration.stops).toEqual([
       { kind: 'task_not_done', taskSeq: 2, sliceSeq: 2, decidedBy: 'runner', reason: 'still fails', at: at(37).toISOString() },
-      { kind: 'task_dropped', taskSeq: 3, sliceSeq: 2, decidedBy: 'timeout', reason: 'No answer in 3 hours.', at: at(36).toISOString() },
+      { kind: 'task_dropped', taskSeq: 3, sliceSeq: 2, decidedBy: 'timeout', reason: 'No answer in 24 hours.', at: at(36).toISOString() },
       { kind: 'slice_failed', taskSeq: null, sliceSeq: 2, decidedBy: 'runner', reason: "Task 2 didn't finish.", at: at(38).toISOString() },
     ]);
 

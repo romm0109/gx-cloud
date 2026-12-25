@@ -1,9 +1,7 @@
 import {
   githubConnections,
-  hourGrants,
   notifications,
   runs,
-  trialClaims,
   userIdentities,
   users,
   withTx,
@@ -114,7 +112,7 @@ describe('connecting GitHub', () => {
 
     const location = await callback(cookie, await authorize(url, gh.login));
     expect(location).toBe(
-      'http://app.test/settings?github_trial=granted#github',
+      'http://app.test/settings#github',
     );
     expect(location).not.toContain(gh.token);
 
@@ -236,7 +234,7 @@ describe('connecting GitHub', () => {
     const gh = seedGitHubUser();
     const { cookie } = await signUpAndLogIn(app, deps);
     expect(await connect(cookie, gh.login, 'onboarding')).toBe(
-      'http://app.test/onboarding?github_trial=granted',
+      'http://app.test/onboarding',
     );
   });
 
@@ -306,50 +304,6 @@ describe('connecting GitHub', () => {
       'http://app.test/settings?github_error=github_unavailable#github',
     );
     expect(await rowFor(userId)).toBeUndefined();
-  });
-
-  it('a fresh connect grants the trial; a reconnect of the own claim says nothing', async () => {
-    const gh = seedGitHubUser();
-    const { cookie, userId } = await signUpAndLogIn(app, deps, {
-      grantHours: 0,
-    });
-    expect(await connect(cookie, gh.login)).toBe(
-      'http://app.test/settings?github_trial=granted#github',
-    );
-    const grants = await deps.db
-      .select()
-      .from(hourGrants)
-      .where(eq(hourGrants.userId, userId));
-    expect(grants).toHaveLength(1);
-    expect(grants[0]).toMatchObject({ kind: 'trial', ms: 36_000_000 });
-    expect(await connect(cookie, gh.login)).toBe(
-      'http://app.test/settings#github',
-    );
-    expect(
-      await deps.db
-        .select()
-        .from(hourGrants)
-        .where(eq(hourGrants.userId, userId)),
-    ).toHaveLength(1);
-  });
-
-  it('a GitHub id whose claim belongs to a deleted account → already_claimed, no grant', async () => {
-    const gh = seedGitHubUser();
-    await deps.db
-      .insert(trialClaims)
-      .values({ githubUserId: gh.id, userId: null });
-    const { cookie, userId } = await signUpAndLogIn(app, deps, {
-      grantHours: 0,
-    });
-    expect(await connect(cookie, gh.login)).toBe(
-      'http://app.test/settings?github_trial=already_claimed#github',
-    );
-    expect(
-      await deps.db
-        .select()
-        .from(hourGrants)
-        .where(eq(hourGrants.userId, userId)),
-    ).toHaveLength(0);
   });
 
   it('one gx account per GitHub account: a second link → already_linked', async () => {

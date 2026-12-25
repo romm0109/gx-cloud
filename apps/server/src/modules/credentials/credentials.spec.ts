@@ -168,6 +168,29 @@ describe('PUT /api/v1/credentials/anthropic', () => {
     expect(await getAnthropicApiKey(deps.db, userId, deps.crypto)).toBe(second);
   });
 
+  it('takes a key of any format when the server has its own AI model', async () => {
+    const own = await buildApp({
+      ...deps,
+      config: { ...deps.config, AI_MODEL: 'local-model' },
+    });
+    await own.ready();
+    try {
+      const { cookie } = await signUpAndLogIn(app, deps);
+      const check = vi
+        .spyOn(deps.anthropic, 'checkKey')
+        .mockResolvedValue('valid');
+      const res = await put(own, cookie, 'team-key-1234');
+      check.mockRestore();
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toMatchObject({ hint: '…1234', status: 'valid' });
+      expect(
+        (await put(own, cookie, 'two words')).statusCode,
+      ).toBeGreaterThanOrEqual(400);
+    } finally {
+      await own.close();
+    }
+  });
+
   it('needs a session', async () => {
     const res = await app.inject({
       method: 'PUT',
@@ -399,8 +422,12 @@ describe('PUT /api/v1/credentials/openai', () => {
     });
     expect(res.statusCode).toBe(401);
     expect(
-      (await app.inject({ method: 'DELETE', url: '/api/v1/credentials/openai' }))
-        .statusCode,
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: '/api/v1/credentials/openai',
+        })
+      ).statusCode,
     ).toBe(401);
   });
 });

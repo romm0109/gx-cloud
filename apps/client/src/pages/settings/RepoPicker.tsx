@@ -1,3 +1,4 @@
+import { gitHostText } from '@graph-execution-cloud/contracts';
 import type { GitHubRepoChoiceDto } from '@graph-execution-cloud/contracts';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useScrollLock } from '../../layout/scrollLock';
@@ -140,7 +141,10 @@ export function RepoPicker({ onClose }: { onClose: () => void }) {
         {error && <InlineError>{error}</InlineError>}
         {gh.error && <InlineError>{gh.error.message}</InlineError>}
         {gh.isLoading && (
-          <Skeleton lines={4} label="Loading your GitHub repos" />
+          <Skeleton
+            lines={4}
+            label={gitHostText('Loading your GitHub repos')}
+          />
         )}
         {gh.data && (
           <ul
@@ -159,7 +163,7 @@ export function RepoPicker({ onClose }: { onClose: () => void }) {
               >
                 {query.trim()
                   ? `No repos match “${query.trim()}”.`
-                  : 'No repos on your GitHub account.'}
+                  : gitHostText('No repos on your GitHub account.')}
               </li>
             )}
             {items.map((r) => {

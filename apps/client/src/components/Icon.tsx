@@ -1,3 +1,4 @@
+import { gitHost } from '@graph-execution-cloud/contracts';
 // Stroke icons used across the design (24×24 viewBox, currentColor).
 const PATHS = {
   alert: 'M12 7v6M12 16.5v.5M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0',
@@ -26,8 +27,11 @@ const PATHS = {
   scale: 'M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z',
   key: 'M14.5 9.5a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0M13 13l7 7M17 17l2-2',
   plug: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4',
+  // The git host's mark (`GIT_HOST`): GitLab's, or GitHub's.
   github:
-    'M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2c2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2a4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6c-.6.6-.6 1.2-.5 2V21',
+    gitHost().kind === 'gitlab'
+      ? 'M12 21L3 14L5.5 4.5L8.3 11h7.4l2.8-6.5L21 14z'
+      : 'M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2c2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2a4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6c-.6.6-.6 1.2-.5 2V21',
   chevronDown: 'M6 9l6 6 6-6',
   chevronRight: 'M9 6l6 6-6 6',
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
@@ -102,7 +106,11 @@ export function Logo({ size = 22 }: { size?: number }) {
       <circle cx="7" cy="7.5" r="2" fill="var(--logo-fg)" />
       <circle cx="15" cy="7.5" r="2" fill="var(--logo-fg)" />
       <circle cx="11" cy="15" r="2" fill="var(--logo-fg)" />
-      <path d="M7 9.5 10 13.3M15 9.5 12 13.3" stroke="var(--logo-fg)" strokeWidth="1.4" />
+      <path
+        d="M7 9.5 10 13.3M15 9.5 12 13.3"
+        stroke="var(--logo-fg)"
+        strokeWidth="1.4"
+      />
     </svg>
   );
 }

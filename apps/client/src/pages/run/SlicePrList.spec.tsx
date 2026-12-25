@@ -29,7 +29,6 @@ const run = (): Run => ({
   end: {
     reason: null,
     detail: null,
-    refunded: false,
     notDone: [],
     dropped: [],
   },

@@ -1,29 +1,14 @@
 # What sandbox pods may do, and what the server may do with them. The pods themselves are created
 # by the server (apps/server/src/providers/sandbox/openshift.ts).
 
-# The pods' identity: no role is bound to it, and no token is mounted.
+# The pods' identity: no role is bound to it, and no token is mounted. They run under OpenShift's
+# default policy (`restricted-v2`), as the random user ID it gives the project.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: gx-sandbox
   namespace: gx-sandboxes
 automountServiceAccountToken: false
----
-# The runner image's files belong to UID 1000, so its pods can't run as the random UID OpenShift
-# gives by default. `nonroot-v2` lets them pick a UID, and still refuses root and privileges.
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: gx-sandbox-nonroot
-  namespace: gx-sandboxes
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: system:openshift:scc:nonroot-v2
-subjects:
-  - kind: ServiceAccount
-    name: gx-sandbox
-    namespace: gx-sandboxes
 ---
 # The server starts, reads and deletes pods in this project only.
 apiVersion: rbac.authorization.k8s.io/v1
@@ -32,10 +17,10 @@ metadata:
   name: gx-sandbox-manager
   namespace: gx-sandboxes
 rules:
-  - apiGroups: [""]
+  - apiGroups: ['']
     resources: [pods]
     verbs: [create, get, list, delete]
-  - apiGroups: [""]
+  - apiGroups: ['']
     resources: [pods/log]
     verbs: [get]
 ---
@@ -101,4 +86,4 @@ metadata:
   namespace: gx-sandboxes
 spec:
   hard:
-    pods: "25"
+    pods: '25'

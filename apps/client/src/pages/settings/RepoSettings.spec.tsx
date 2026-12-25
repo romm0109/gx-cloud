@@ -35,7 +35,7 @@ const REPO: RepoDto = {
 const render = () =>
   renderWithProviders(<RepoSettingsPage />, {
     route: '/settings/repos/acme/api',
-    path: '/settings/repos/:owner/:repo',
+    path: '/settings/repos/*',
   });
 
 describe('RepoSettingsPage', () => {
