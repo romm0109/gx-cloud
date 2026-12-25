@@ -24,8 +24,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Deps } from '../src/deps.js';
 import { createSandbox } from '../src/modules/sandboxes/jobs.js';
 import { hashToken, newAgentToken, newRunToken } from '../src/modules/sandboxes/service.js';
-import { seedGrant } from './usage.js';
-import { PLAN_LIMITS } from '../src/modules/usage/limits.js';
+import { RUN_LIMITS } from '../src/modules/usage/limits.js';
 import {
   createApiKey,
   mcpCall,
@@ -61,7 +60,6 @@ export async function seedRun(
     .values({ email: `seed-${tag}-${n}@test.dev`, passwordHash: 'x' })
     .returning();
   // Plenty of granted hours, so a counting run isn't stopped for lack of balance.
-  await seedGrant(deps, user!.id, 1000 * 3_600_000);
   const gh = deps.crypto.encrypt(githubToken);
   await deps.db.insert(githubConnections).values({
     userId: user!.id,
@@ -115,7 +113,7 @@ export async function seedRun(
       strongModel:
         opts.provider === 'codex' ? 'gpt-6.2-sol' : 'claude-opus-5-5',
       lightModel: opts.provider === 'codex' ? 'gpt-6-luna' : 'claude-sonnet-5-5',
-      limits: PLAN_LIMITS.free,
+      limits: RUN_LIMITS,
       status: opts.status ?? 'starting',
     })
     .returning();

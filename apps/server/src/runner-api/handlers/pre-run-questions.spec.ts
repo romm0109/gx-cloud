@@ -16,7 +16,6 @@ import {
   type TestDeps,
 } from '../../../test/helpers.js';
 import { seedRun, seedSandbox } from '../../../test/runs.js';
-import { seedGrant } from '../../../test/usage.js';
 import { buildApp } from '../../app.js';
 import {
   answerQuestions,
@@ -214,7 +213,6 @@ describe('pre-run questions', () => {
     const apiId = toApiId('run', r.run.id);
     await cancelRun(deps, r.user.id, apiId);
     expect((await runOf(r.run.id)).status).toBe('cancelled');
-    await seedGrant(deps, r.user.id, 36_000_000);
     deps.clock.advance(30 * 60_000);
     // The seeded user's token isn't one the fake GitHub gave out, and a resume checks it.
     const getUser = vi

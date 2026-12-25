@@ -3,7 +3,10 @@ import type {
   OutgoingHttpHeaders,
   ServerResponse,
 } from 'node:http';
-import { PROVIDER_LABELS, type Provider } from '@graph-execution-cloud/contracts';
+import {
+  PROVIDER_LABELS,
+  type Provider,
+} from '@graph-execution-cloud/contracts';
 import {
   getAnthropicApiKey,
   getOpenAIApiKey,
@@ -11,13 +14,18 @@ import {
   markOpenAIKeyInvalid,
 } from '../modules/credentials/service.js';
 import { usesLoginRelay } from '../modules/sandboxes/slice-mode.js';
-import { AI_LIMIT_STATUSES, recordAiReset, resetFromHeaders } from './ai-reset.js';
+import {
+  AI_LIMIT_STATUSES,
+  recordAiReset,
+  resetFromHeaders,
+} from './ai-reset.js';
 import { EgressError, requireRun, type EgressDeps } from './auth.js';
 import { forward, HOP_BY_HOP } from './forward.js';
 import { RelayUnavailableError, type RelayAnswer } from './relay.js';
 
 /** The answer when a Claude subscription run's slice or demo sandbox calls with no tunnel open. */
-export const RELAY_UNAVAILABLE_MESSAGE = 'The run’s login relay is not connected.';
+export const RELAY_UNAVAILABLE_MESSAGE =
+  'The run’s login relay is not connected.';
 /** The largest request body relayed (one frame holds all of it). */
 const MAX_RELAYED_BODY_BYTES = 32 * 1024 * 1024;
 
@@ -122,8 +130,18 @@ async function handleLlm(
   }
   route.setKey(headers, apiKey);
 
+  // An endpoint with a model of its own: it checks `Authorization`, and knows only that model.
+  let body: Buffer | undefined;
+  if (route === ANTHROPIC && deps.config.AI_MODEL) {
+    headers.authorization = `Bearer ${apiKey}`;
+    if (req.method === 'POST') {
+      body = withModel(await readBody(req), deps.config.AI_MODEL);
+      headers['content-length'] = body.length;
+    }
+  }
+
   let resetsAt: Date | null = null;
-  const status = await forward(req, res, target, headers, (s, upHeaders) => {
+  const onStatus: Parameters<typeof forward>[4] = (s, upHeaders) => {
     if (AI_LIMIT_STATUSES.has(s)) {
       const now = deps.clock.now();
       resetsAt = resetFromHeaders(upHeaders, now);
@@ -137,14 +155,25 @@ async function handleLlm(
       }
     }
     if (s === 401) {
-      route.markInvalid(deps.db, run.userId).catch((err: unknown) =>
-        deps.logger.error(
-          { runId: run.id, err: (err as Error).message },
-          `egress: marking the ${route.company} key invalid failed`,
-        ),
-      );
+      route
+        .markInvalid(deps.db, run.userId)
+        .catch((err: unknown) =>
+          deps.logger.error(
+            { runId: run.id, err: (err as Error).message },
+            `egress: marking the ${route.company} key invalid failed`,
+          ),
+        );
     }
-  });
+  };
+  const status = await forward(
+    req,
+    res,
+    target,
+    headers,
+    onStatus,
+    undefined,
+    body,
+  );
   deps.logger.info(
     {
       runId: run.id,
@@ -158,6 +187,29 @@ async function handleLlm(
   );
 }
 
+/** The request with its `model` replaced. A body that isn't a JSON object goes on as it is. */
+export function withModel(body: Buffer, model: string): Buffer {
+  try {
+    const json = JSON.parse(body.toString('utf8')) as unknown;
+    if (json && typeof json === 'object' && 'model' in json) {
+      const out: Record<string, unknown> = { ...json, model };
+      // Effort is for Claude models only, and a strict server refuses fields it doesn't know.
+      if (out.output_config && typeof out.output_config === 'object') {
+        const { effort: _effort, ...rest } = out.output_config as Record<
+          string,
+          unknown
+        >;
+        if (Object.keys(rest).length) out.output_config = rest;
+        else delete out.output_config;
+      }
+      return Buffer.from(JSON.stringify(out));
+    }
+  } catch {
+    /* the endpoint answers it */
+  }
+  return body;
+}
+
 function readBody(req: IncomingMessage): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -165,7 +217,13 @@ function readBody(req: IncomingMessage): Promise<Buffer> {
     req.on('data', (c: Buffer) => {
       size += c.length;
       if (size > MAX_RELAYED_BODY_BYTES) {
-        reject(new EgressError(413, 'body_too_large', 'The request body is too large.'));
+        reject(
+          new EgressError(
+            413,
+            'body_too_large',
+            'The request body is too large.',
+          ),
+        );
         req.destroy();
         return;
       }

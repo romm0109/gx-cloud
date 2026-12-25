@@ -95,29 +95,7 @@ describe('RunsListPage', () => {
         status: 200,
         body: { runs: [RUNNING, DONE] },
       }),
-      'GET /api/v1/usage/balance': () => ({
-        status: 200,
-        body: {
-          grantedMs: 28_800_000,
-          usedMs: 23_400_000,
-          leftMs: 5_400_000,
-          trial: 'none',
-          onTrial: false,
-          activeRuns: [],
-        },
-      }),
     });
-  });
-
-  it('shows the hours balance meter with the time left', async () => {
-    renderWithProviders(<RunsListPage />, { route: '/runs', path: '/runs' });
-    const meter = await screen.findByRole('meter', {
-      name: 'Working hours left',
-    });
-    expect(meter).toHaveAttribute('aria-valuetext', '1 h 30 min left');
-    expect(screen.getByText('1 h 30 min left')).toBeInTheDocument();
-    expect(screen.queryByText(/Resets at/)).toBeNull();
-    expect(screen.queryByText(/runs left today/)).toBeNull();
   });
 
   it('shows the fetched runs and the "Needs your input" marker', async () => {
@@ -158,17 +136,6 @@ describe('RunsListPage', () => {
         status: 200,
         body: { runs: [QUEUED, DONE] },
       }),
-      'GET /api/v1/usage/balance': () => ({
-        status: 200,
-        body: {
-          grantedMs: 28_800_000,
-          usedMs: 0,
-          leftMs: 28_800_000,
-          trial: 'none',
-          onTrial: false,
-          activeRuns: [],
-        },
-      }),
     });
     renderWithProviders(<RunsListPage />, { route: '/runs', path: '/runs' });
     const row = (
@@ -189,17 +156,6 @@ describe('RunsListPage', () => {
       'GET /api/v1/runs': () => ({
         status: 200,
         body: { runs: [{ ...RUNNING, provider: 'codex' }, DONE] },
-      }),
-      'GET /api/v1/usage/balance': () => ({
-        status: 200,
-        body: {
-          grantedMs: 28_800_000,
-          usedMs: 0,
-          leftMs: 28_800_000,
-          trial: 'none',
-          onTrial: false,
-          activeRuns: [],
-        },
       }),
     });
     renderWithProviders(<RunsListPage />, { route: '/runs', path: '/runs' });
@@ -289,17 +245,6 @@ describe('RunsListPage layouts', () => {
     'GET /api/v1/runs': () => ({
       status: 200,
       body: { runs: [RUNNING, DONE] },
-    }),
-    'GET /api/v1/usage/balance': () => ({
-      status: 200,
-      body: {
-        grantedMs: 28_800_000,
-        usedMs: 0,
-        leftMs: 28_800_000,
-        trial: 'none',
-        onTrial: false,
-        activeRuns: [],
-      },
     }),
   };
 

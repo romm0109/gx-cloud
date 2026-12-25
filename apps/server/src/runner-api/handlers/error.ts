@@ -1,3 +1,4 @@
+import { gitHostText } from '@graph-execution-cloud/contracts';
 import { runs, slices, tasks } from '@graph-execution-cloud/db';
 import { redact, toApiId } from '@graph-execution-cloud/shared';
 import { and, eq } from 'drizzle-orm';
@@ -5,7 +6,10 @@ import { opsAlert } from '../../lib/ops-alert.js';
 import { notify } from '../../modules/notifications/service.js';
 import { githubWaitFor } from '../../modules/prs/repo-access-lost.js';
 import { endRun } from '../../modules/runs/service.js';
-import { demoAttemptOver, skippedDemo } from '../../modules/sandboxes/demo-jobs.js';
+import {
+  demoAttemptOver,
+  skippedDemo,
+} from '../../modules/sandboxes/demo-jobs.js';
 import { recoverRun } from '../../modules/sandboxes/recovery.js';
 import type { EventHandler } from './index.js';
 import { findTask, runSecretValues } from './task-row.js';
@@ -14,10 +18,15 @@ import { findTask, runSecretValues } from './task-row.js';
  * The failed command and its output from the runner's setup error
  * (`<repo>: \`<command>\` failed. Add …` then the output); the whole cause as output otherwise.
  */
-function setupFailure(cause: string): { setupCommand?: string; logTail: string } {
+function setupFailure(cause: string): {
+  setupCommand?: string;
+  logTail: string;
+} {
   const [first = '', ...rest] = cause.split('\n');
   const m = /`([^`]+)` failed\./.exec(first);
-  return m ? { setupCommand: m[1]!, logTail: rest.join('\n') } : { logTail: cause };
+  return m
+    ? { setupCommand: m[1]!, logTail: rest.join('\n') }
+    : { logTail: cause };
 }
 
 /**
@@ -78,8 +87,15 @@ export const error: EventHandler<'error'> = async (ctx, event) => {
       kind: event.kind,
       cause,
     });
-    const detail = [...redact(event.cause, await runSecretValues(ctx))].slice(0, 500).join('');
-    await demoAttemptOver(tx, deps, ctx.sandbox, skippedDemo('app_not_started', detail));
+    const detail = [...redact(event.cause, await runSecretValues(ctx))]
+      .slice(0, 500)
+      .join('');
+    await demoAttemptOver(
+      tx,
+      deps,
+      ctx.sandbox,
+      skippedDemo('app_not_started', detail),
+    );
     return;
   }
   if (event.kind === 'user') {
@@ -159,13 +175,19 @@ async function cloneBlockedByGitHub(
   ctx: Parameters<EventHandler<'error'>>[0],
 ): Promise<boolean> {
   const { tx, deps } = ctx;
-  const [run] = await tx.select().from(runs).where(eq(runs.id, ctx.run.id)).for('update');
+  const [run] = await tx
+    .select()
+    .from(runs)
+    .where(eq(runs.id, ctx.run.id))
+    .for('update');
   const wait = run && (await githubWaitFor(tx, run));
   if (!run || !wait) return false;
   const repo = wait.lost?.repo;
   deps.logger.info(
     { runId: run.id, job: ctx.sandbox.job, repo },
-    repo ? 'the clone failed: we lost access to the repo' : 'the clone failed: GitHub isn’t connected',
+    repo
+      ? 'the clone failed: we lost access to the repo'
+      : 'the clone failed: GitHub isn’t connected',
   );
   if (ctx.sandbox.job !== 'main') return true;
   if (!repo) {
@@ -174,14 +196,18 @@ async function cloneBlockedByGitHub(
       kind: 'run_failed',
       runId: run.id,
       dedupeKey: `run_failed:${run.id}`,
-      text: `${run.title}: the run failed because GitHub was disconnected. Reconnect GitHub, then start it again. Its hours are refunded.`,
+      text: `${run.title}: the run failed because GitHub was disconnected. Reconnect GitHub, then start it again.`,
       href: `/runs/${toApiId('run', run.id)}`,
     });
     await endRun(tx, deps, run.id, {
       status: 'failed',
       endReason: 'github_revoked',
       endDetail: GITHUB_LOST_BEFORE_START,
-      patch: { githubBlockedAt: null, endKind: 'user', endCause: 'GitHub was disconnected.' },
+      patch: {
+        githubBlockedAt: null,
+        endKind: 'user',
+        endCause: gitHostText('GitHub was disconnected.'),
+      },
     });
     return true;
   }
@@ -191,7 +217,11 @@ async function cloneBlockedByGitHub(
     endDetail: `${repoAccessLostBeforeStart(repo)} You weren't charged.`,
     // The repo went away on the user's side, not ours. Nothing waits for the access any more:
     // the run page shows no hold.
-    patch: { githubBlockedAt: null, endKind: 'user', endCause: `Lost access to ${repo}.` },
+    patch: {
+      githubBlockedAt: null,
+      endKind: 'user',
+      endCause: `Lost access to ${repo}.`,
+    },
   });
   return true;
 }

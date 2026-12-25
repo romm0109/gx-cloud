@@ -19,12 +19,9 @@ export function openaiKeyHint(apiKey: string): string {
   return `sk-…${apiKey.slice(-4)}`;
 }
 
+/** The server checks the format: with an AI model of its own, a key can look like anything. */
 export const SaveAnthropicKeyBody = z.object({
-  apiKey: z
-    .string()
-    .trim()
-    .max(512)
-    .refine((v) => ANTHROPIC_KEY_RE.test(v)),
+  apiKey: z.string().trim().min(1).max(512),
 });
 export type SaveAnthropicKeyBody = z.infer<typeof SaveAnthropicKeyBody>;
 

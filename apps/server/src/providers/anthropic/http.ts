@@ -11,7 +11,10 @@ const unavailable = () =>
 export class HttpAnthropicClient implements AnthropicClient {
   private readonly base: string;
 
-  constructor(config: { ANTHROPIC_API_URL: string }) {
+  private readonly ownModel: boolean;
+
+  constructor(config: { ANTHROPIC_API_URL: string; AI_MODEL?: string }) {
+    this.ownModel = Boolean(config.AI_MODEL);
     this.base = config.ANTHROPIC_API_URL.replace(/\/$/, '');
   }
 
@@ -20,14 +23,20 @@ export class HttpAnthropicClient implements AnthropicClient {
     let res: Response;
     try {
       res = await fetch(`${this.base}/v1/models?limit=1`, {
-        headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+        headers: {
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          ...(this.ownModel ? { authorization: `Bearer ${apiKey}` } : {}),
+        },
         signal: AbortSignal.timeout(10_000),
       });
     } catch {
       throw unavailable();
     }
     await res.body?.cancel().catch(() => {});
-    if (res.status === 200) return 'valid';
+    // A server of the organization's own may have no model list: its first real call checks the key.
+    if (res.status === 200 || (this.ownModel && res.status === 404))
+      return 'valid';
     if (res.status === 401 || res.status === 403) return 'invalid';
     throw unavailable();
   }

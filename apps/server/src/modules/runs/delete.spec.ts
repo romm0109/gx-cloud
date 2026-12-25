@@ -4,7 +4,6 @@ import {
   tasks,
   usageDays,
   usageLedger,
-  withTx,
 } from '@graph-execution-cloud/db';
 import { toApiId } from '@graph-execution-cloud/shared';
 import { eq } from 'drizzle-orm';
@@ -18,7 +17,6 @@ import {
 import { seedFullRun, storedKeys } from '../../../test/purge-fixtures.js';
 import { buildApp } from '../../app.js';
 import { destroySandbox } from '../sandboxes/jobs.js';
-import { addGrant, balanceOf } from '../usage/balance.js';
 
 let deps: TestDeps;
 let app: FastifyInstance;
@@ -96,14 +94,10 @@ describe('DELETE /api/v1/runs/:runId', () => {
   describe('hours', () => {
     const H = 3_600_000;
 
-    /** A 10 h grant (starts the balance), then 2 h of working time on the run, recorded after it. */
+    /** 2 h of working time on the run. */
     async function withUsage(
       r: Awaited<ReturnType<typeof ownedRun>>,
-      refunded = false,
     ) {
-      await withTx(deps.db, (tx) =>
-        addGrant(tx, r.userId, { kind: 'admin', ms: 10 * H }, TEST_START_TIME),
-      );
       const recordedAt = new Date(TEST_START_TIME.getTime() + 60_000);
       await deps.db.insert(usageDays).values({
         userId: r.userId,
@@ -112,9 +106,6 @@ describe('DELETE /api/v1/runs/:runId', () => {
         ms: 2 * H,
         createdAt: recordedAt,
         updatedAt: recordedAt,
-        ...(refunded
-          ? { refundReason: 'sign_in_timeout', refundedAt: recordedAt }
-          : {}),
       });
       return recordedAt;
     }
@@ -123,12 +114,8 @@ describe('DELETE /api/v1/runs/:runId', () => {
       const r = await ownedRun('done');
       const recordedAt = await withUsage(r);
       const now = new Date(recordedAt.getTime() + 60_000);
-      const before = await balanceOf(deps.db, r.userId, now);
-      expect(before.usedMs).toBe(2 * H);
-
       expect((await del(r.cookie, r.apiId)).statusCode).toBe(204);
 
-      expect(await balanceOf(deps.db, r.userId, now)).toEqual(before);
       const kept = await deps.db
         .select({ runId: usageDays.runId, ms: usageDays.ms })
         .from(usageDays)
@@ -147,27 +134,10 @@ describe('DELETE /api/v1/runs/:runId', () => {
           runId: null,
           runTitle: null,
           ms: 2 * H,
-          refunded: false,
         }),
       ]);
     });
 
-    it("a refunded run's hours stay refunded after it is deleted", async () => {
-      const r = await ownedRun('failed');
-      const recordedAt = await withUsage(r, true);
-      const now = new Date(recordedAt.getTime() + 60_000);
-      const before = await balanceOf(deps.db, r.userId, now);
-      expect(before.usedMs).toBe(0);
-
-      expect((await del(r.cookie, r.apiId)).statusCode).toBe(204);
-
-      expect(await balanceOf(deps.db, r.userId, now)).toEqual(before);
-      const kept = await deps.db
-        .select({ runId: usageDays.runId, refundedAt: usageDays.refundedAt })
-        .from(usageDays)
-        .where(eq(usageDays.userId, r.userId));
-      expect(kept).toEqual([{ runId: null, refundedAt: recordedAt }]);
-    });
   });
 
   it('a sandbox not yet destroyed is still destroyed after the delete', async () => {

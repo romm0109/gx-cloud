@@ -44,8 +44,8 @@ spec:
             initialDelaySeconds: 120
             timeoutSeconds: 10
           resources:
-            requests: { cpu: 100m, memory: 512Mi }
-            limits: { memory: 1Gi }
+            requests: { cpu: 250m, memory: 1Gi }
+            limits: { cpu: '1', memory: 1Gi }
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: { drop: [ALL] }

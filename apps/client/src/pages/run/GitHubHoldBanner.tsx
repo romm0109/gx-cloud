@@ -1,3 +1,4 @@
+import { gitHostName, gitHostText } from '@graph-execution-cloud/contracts';
 // The GitHub banner (run-retry PRD §7.13): publishing waits because GitHub access was revoked,
 // or because we lost access to one of the run's repos (R4.5).
 import { Link } from 'react-router';
@@ -8,10 +9,13 @@ import type { Run } from '../../data/types';
 /** A run that ended (the 7-day hold too): **Try again** still publishes, until the purge. */
 const ENDED: readonly string[] = ['done', 'partial', 'cancelled', 'failed'];
 
-export const GITHUB_RETRYING_TEXT = 'GitHub is having trouble, retrying';
+export const GITHUB_RETRYING_TEXT = gitHostText(
+  'GitHub is having trouble, retrying',
+);
 
-export const GITHUB_HOLD_TEXT =
-  "GitHub access was revoked, so the pull requests can't be opened. Reconnect GitHub, and they'll open by themselves.";
+export const GITHUB_HOLD_TEXT = gitHostText(
+  "GitHub access was revoked, so the pull requests can't be opened. Reconnect GitHub, and they'll open by themselves.",
+);
 
 /** `26 November 2026`, in the browser's time zone. */
 function holdDate(iso: string): string {
@@ -42,7 +46,7 @@ export function GitHubHoldBanner({
       return (
         <section
           role="status"
-          aria-label="GitHub status"
+          aria-label={gitHostText('GitHub status')}
           className={['banner-need', className].filter(Boolean).join(' ')}
           style={{ minWidth: 0 }}
         >
@@ -74,7 +78,7 @@ export function GitHubHoldBanner({
 
   return (
     <section
-      aria-label="GitHub access"
+      aria-label={gitHostText('GitHub access')}
       aria-live="polite"
       className={['banner-need', className].filter(Boolean).join(' ')}
       style={{ minWidth: 0 }}
@@ -96,7 +100,7 @@ export function GitHubHoldBanner({
       </p>
       <div className="row wrap" style={{ gap: 8 }}>
         <Link to="/settings#github" className="btn btn-need">
-          Reconnect GitHub
+          Reconnect {gitHostName()}
         </Link>
       </div>
     </section>
@@ -121,7 +125,7 @@ function RepoAccessLost({
   const retry = useRetryGitHub(runId);
   return (
     <section
-      aria-label="GitHub access"
+      aria-label={gitHostText('GitHub access')}
       aria-live="polite"
       className={['banner-need', className].filter(Boolean).join(' ')}
       style={{ minWidth: 0 }}
@@ -146,7 +150,11 @@ function RepoAccessLost({
           </span>
         )}
         {retry.error && (
-          <span role="alert" className="alert alert-err" style={{ display: 'block', marginTop: 8 }}>
+          <span
+            role="alert"
+            className="alert alert-err"
+            style={{ display: 'block', marginTop: 8 }}
+          >
             {retry.error.message}
           </span>
         )}

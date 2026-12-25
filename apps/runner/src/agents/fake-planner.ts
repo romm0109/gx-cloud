@@ -1,7 +1,21 @@
 import { log } from '../log.js';
-import { JOINT, planResult, sliceProblems, type PlannerReply } from './real-planner.js';
-import { scenarioClarify, scenarioPhaseDelay, type FakeScenario } from './scenario.js';
-import type { DraftQuestion, Planner, PlannedTestCase, PlanResult } from './types.js';
+import {
+  JOINT,
+  planResult,
+  sliceProblems,
+  type PlannerReply,
+} from './real-planner.js';
+import {
+  scenarioClarify,
+  scenarioPhaseDelay,
+  type FakeScenario,
+} from './scenario.js';
+import type {
+  DraftQuestion,
+  Planner,
+  PlannedTestCase,
+  PlanResult,
+} from './types.js';
 
 type PlanInput = Parameters<Planner['plan']>[0];
 
@@ -24,12 +38,15 @@ export function prdSections(prd: string): { title: string; spec: string }[] {
 }
 
 /** The sections every PRD has (the server's heading precheck): background, not work to plan. */
-const REQUIRED_HEADINGS = /^(problem|goals|non-goals|out of scope|user stories|requirements|success criteria|acceptance criteria|test plan|test scenarios|e2e tests)$/i;
+const REQUIRED_HEADINGS =
+  /^(problem|goals|non-goals|out of scope|user stories|requirements|success criteria|acceptance criteria|test plan|test scenarios|e2e tests)$/i;
 
 /** The PRD's sections that are work: the required ones only describe it (all of them, when nothing else is left). */
 function workSections(prd: string): { title: string; spec: string }[] {
   const all = prdSections(prd);
-  const work = all.filter((s) => !REQUIRED_HEADINGS.test(s.title.replace(/^[\d.\s]+/, '').trim()));
+  const work = all.filter(
+    (s) => !REQUIRED_HEADINGS.test(s.title.replace(/^[\d.\s]+/, '').trim()),
+  );
   return work.length > 0 ? work : all;
 }
 
@@ -41,19 +58,30 @@ const TEST_PLAN_HEADING = /^(test plan|test scenarios|e2e tests)$/i;
  * the steps, an `Expected: …` line the expected result), or the whole section as one scenario.
  * None without the section.
  */
-export function prdTestScenarios(prd: string): { title: string; steps: string[]; expected: string }[] {
-  const section = prdSections(prd).find((s) => TEST_PLAN_HEADING.test(s.title.replace(/^[\d.\s]+/, '').trim()));
+export function prdTestScenarios(
+  prd: string,
+): { title: string; steps: string[]; expected: string }[] {
+  const section = prdSections(prd).find((s) =>
+    TEST_PLAN_HEADING.test(s.title.replace(/^[\d.\s]+/, '').trim()),
+  );
   if (!section || !section.spec) return [];
   // Text before the first `###` (or the whole section without one) is its own scenario.
-  const groups: { title: string; lines: string[] }[] = [{ title: 'The test plan', lines: [] }];
+  const groups: { title: string; lines: string[] }[] = [
+    { title: 'The test plan', lines: [] },
+  ];
   for (const line of section.spec.split('\n')) {
-    if (line.startsWith('### ')) groups.push({ title: line.slice(4).trim() || 'The test plan', lines: [] });
+    if (line.startsWith('### '))
+      groups.push({
+        title: line.slice(4).trim() || 'The test plan',
+        lines: [],
+      });
     else groups.at(-1)!.lines.push(line);
   }
   return groups
     .filter((g, i) => i > 0 || g.lines.some((l) => l.trim()))
     .map((g) => {
-      const expectedOf = (l: string) => /^\s*(?:[-*]\s+)?\**expected\**:\**\s*(.+)$/i.exec(l)?.[1]?.trim();
+      const expectedOf = (l: string) =>
+        /^\s*(?:[-*]\s+)?\**expected\**:\**\s*(.+)$/i.exec(l)?.[1]?.trim();
       const expected = g.lines.map(expectedOf).find(Boolean);
       const steps = g.lines
         .filter((l) => !expectedOf(l))
@@ -61,7 +89,8 @@ export function prdTestScenarios(prd: string): { title: string; steps: string[];
         .filter(Boolean);
       return {
         title: g.title,
-        steps: steps.length > 0 ? steps : [`Follow the PRD's test plan: ${g.title}`],
+        steps:
+          steps.length > 0 ? steps : [`Follow the PRD's test plan: ${g.title}`],
         expected: expected ?? 'It works as the PRD describes',
       };
     });
@@ -151,7 +180,10 @@ export class FakePlanner implements Planner {
    */
   private testCases(prd: string, repos: PlanInput['repos']): PlannedTestCase[] {
     if (this.scenario?.testCases === false) return [];
-    const targets: (string | null)[] = repos.length > 1 ? [...repos.map((r) => r.runRepoId), null] : [repos[0]!.runRepoId];
+    const targets: (string | null)[] =
+      repos.length > 1
+        ? [...repos.map((r) => r.runRepoId), null]
+        : [repos[0]!.runRepoId];
     return prdTestScenarios(prd).map((s, i) => ({
       id: `TP-${i + 1}`,
       title: s.title,
@@ -181,7 +213,11 @@ export class FakePlanner implements Planner {
       problem = sliceProblems(reply);
       if (!problem) return planResult(reply, input.repos, true);
       this.rejected.push(problem);
-      log.warn('the agent’s reply doesn’t match its schema', { agent: 'planner', attempt: i + 1, problem });
+      log.warn('the agent’s reply doesn’t match its schema', {
+        agent: 'planner',
+        attempt: i + 1,
+        problem,
+      });
     }
     throw new Error(`The planner agent's reply was invalid twice: ${problem}`);
   }
@@ -209,9 +245,18 @@ export class FakePlanner implements Planner {
       }));
       if (feedback) {
         const k = tasks.length + 1;
-        tasks.push({ seq: k, repo: names[(k - 1) % names.length]!, title: feedbackTitle(feedback), spec: feedback, dependsOn: this.dependsOn(k).map(Number), slice: 1 });
+        tasks.push({
+          seq: k,
+          repo: names[(k - 1) % names.length]!,
+          title: feedbackTitle(feedback),
+          spec: feedback,
+          dependsOn: this.dependsOn(k).map(Number),
+          slice: 1,
+        });
       }
-      const repoName = new Map(input.repos.map((r) => [r.runRepoId, r.fullName]));
+      const repoName = new Map(
+        input.repos.map((r) => [r.runRepoId, r.fullName]),
+      );
       const testCases = this.testCases(input.prd, input.repos).map((c) => ({
         id: c.id,
         title: c.title,
@@ -222,7 +267,15 @@ export class FakePlanner implements Planner {
       }));
       const title = /^# (.+)$/m.exec(input.prd)?.[1]?.trim() || 'The feature';
       return {
-        slices: [{ seq: 1, title, summary: 'Everything the PRD asks for.', parent: null, prdExcerpt: input.prd }],
+        slices: [
+          {
+            seq: 1,
+            title,
+            summary: 'Everything the PRD asks for.',
+            parent: null,
+            prdExcerpt: input.prd,
+          },
+        ],
         tasks,
         testCases,
       };
@@ -230,8 +283,11 @@ export class FakePlanner implements Planner {
 
     const repoOf = (r: string | number): string => {
       if (typeof r === 'number') return names[r % names.length]!;
-      const found = names.find((n) => n === r || n.split('/')[1] === r);
-      if (!found) throw new Error(`The scenario's slice names the repo "${r}", which isn't one of: ${names.join(', ')}`);
+      const found = names.find((n) => n === r || n.split('/').pop() === r);
+      if (!found)
+        throw new Error(
+          `The scenario's slice names the repo "${r}", which isn't one of: ${names.join(', ')}`,
+        );
       return found;
     };
     const tasks: PlannerReply['tasks'] = [];
@@ -244,8 +300,19 @@ export class FakePlanner implements Planner {
         const repo = repos[j % repos.length]!;
         const sameRepo = own.filter((t) => t.repo === repo);
         const dep = this.scenario?.chain ? sameRepo.at(-1) : sameRepo[0];
-        const section = sections[seq - 1] ?? { title: `Task ${seq}`, spec: `Part ${seq} of the PRD.` };
-        const task = { seq, repo, title: section.title, spec: withDecided(section.spec), dependsOn: dep ? [dep.seq] : [], slice: sl.seq, ...(sl.files?.[j] ? { files: sl.files[j] } : {}) };
+        const section = sections[seq - 1] ?? {
+          title: `Task ${seq}`,
+          spec: `Part ${seq} of the PRD.`,
+        };
+        const task = {
+          seq,
+          repo,
+          title: section.title,
+          spec: withDecided(section.spec),
+          dependsOn: dep ? [dep.seq] : [],
+          slice: sl.seq,
+          ...(sl.files?.[j] ? { files: sl.files[j] } : {}),
+        };
         own.push(task);
         tasks.push(task);
       }
@@ -263,7 +330,14 @@ export class FakePlanner implements Planner {
       }
     }
     if (feedback) {
-      tasks.push({ seq: tasks.length + 1, repo: names[0]!, title: feedbackTitle(feedback), spec: feedback, dependsOn: [], slice: wanted[0]!.seq });
+      tasks.push({
+        seq: tasks.length + 1,
+        repo: names[0]!,
+        title: feedbackTitle(feedback),
+        spec: feedback,
+        dependsOn: [],
+        slice: wanted[0]!.seq,
+      });
     }
     return {
       slices: wanted.map((sl) => ({
@@ -280,9 +354,19 @@ export class FakePlanner implements Planner {
   }
 
   /** The one-slice plan's tasks (before feedback): one per section, or `scenario.tasks`. */
-  private plannedTasksUnsliced(input: PlanInput, sections: { title: string; spec: string }[]): { title: string; spec: string }[] {
+  private plannedTasksUnsliced(
+    input: PlanInput,
+    sections: { title: string; spec: string }[],
+  ): { title: string; spec: string }[] {
     const wanted = Math.max(0, this.scenario?.tasks ?? sections.length);
-    return Array.from({ length: wanted }, (_, i) => sections[i] ?? { title: `Task ${i + 1}`, spec: `Part ${i + 1} of the PRD.` });
+    return Array.from(
+      { length: wanted },
+      (_, i) =>
+        sections[i] ?? {
+          title: `Task ${i + 1}`,
+          spec: `Part ${i + 1} of the PRD.`,
+        },
+    );
   }
 
   /** Task `k`'s dependencies: none for the root, else task 1 (or the one before, with `scenario.chain`). */
@@ -313,12 +397,22 @@ export function breakSlices(
       } else slices[0]!.parent = slices[0]!.seq;
       break;
     case 'emptySlice':
-      slices.push({ seq: nextSeq, title: 'Nothing yet', summary: '', parent: null });
+      slices.push({
+        seq: nextSeq,
+        title: 'Nothing yet',
+        summary: '',
+        parent: null,
+      });
       break;
     case 'siblingDependency': {
       // A new root slice whose task depends on the first task, in a slice that isn't its ancestor.
       const first = copy.tasks[0]!;
-      slices.push({ seq: nextSeq, title: 'Sibling', summary: '', parent: null });
+      slices.push({
+        seq: nextSeq,
+        title: 'Sibling',
+        summary: '',
+        parent: null,
+      });
       copy.tasks.push({
         seq: Math.max(...copy.tasks.map((t) => t.seq)) + 1,
         repo: first.repo,

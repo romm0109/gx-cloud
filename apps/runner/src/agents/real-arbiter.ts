@@ -370,7 +370,7 @@ export class RealArbiter implements Arbiter {
       evidence: input.evidence,
       options,
       recommendationReason: second
-        ? `${d.reasoning} The fix passes are spent, so the review can only accept the cases or stop; if nobody answers in 3 hours, it stops.`
+        ? `${d.reasoning} The fix passes are spent, so the review can only accept the cases or stop; if nobody answers in 24 hours, it stops.`
         : `${d.reasoning} This run's autonomy (${input.autonomy}) doesn't let the arbiter do this alone.`,
     };
   }

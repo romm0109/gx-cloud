@@ -127,7 +127,11 @@ export function cliEnv(
   const env: NodeJS.ProcessEnv = {};
   for (const [k, v] of Object.entries(opts.extraEnv ?? {}))
     if (!allow.includes(k) && !k.startsWith(dropPrefix)) env[k] = v;
-  for (const k of allow) if (src[k]) env[k] = src[k];
+  // The operator's own variables (the server's `SANDBOX_ENV` and CA), named in `GX_PASS_ENV`.
+  const passed = (src.GX_PASS_ENV ?? '')
+    .split(',')
+    .filter((k) => k && !k.startsWith(dropPrefix));
+  for (const k of [...allow, ...passed]) if (src[k]) env[k] = src[k];
   if (opts.home) env.HOME = opts.home;
   return env;
 }

@@ -55,8 +55,8 @@ oc apply -k deploy/openshift/setup
 ```
 
 This creates both projects, the image builds, the sandboxes' network rules, and the server's
-permission to manage pods in `gx-sandboxes` only. It needs an admin because it lets sandbox pods run
-as the runner image's own non-root user (the `nonroot-v2` security context constraint).
+permission to manage pods in `gx-sandboxes` only. It needs an admin because it creates projects and
+gives permissions in them. Every pod runs under OpenShift's default policy (`restricted-v2`).
 
 ### 2. Create a GitHub OAuth App
 
@@ -78,14 +78,12 @@ Keep its client ID and a new client secret for the next steps.
 ### 3. Fill in the settings
 
 Edit [`app/config.env`](app/config.env): at least `APP_URL`, `GITHUB_CLIENT_ID`, and the email
-settings. The file explains each one. Four to decide on:
+settings. The file explains each one. Three to decide on:
 
 - **Email.** With Resend, set `EMAIL_FROM` to an address on a domain you verified there. Without it,
   see [Without an email service](#without-an-email-service).
 - **Who can sign up.** Set `SIGNUP_APPROVAL_EMAIL` unless everyone who can open the address may use
   your cluster.
-- **Working hours.** An account gets `TRIAL_HOURS` once, when it connects GitHub. Raising it later
-  doesn't change accounts that already have theirs.
 - **Isolation.** See [How sandboxes are isolated](#how-sandboxes-are-isolated).
 
 ### 4. Create the secrets
@@ -170,6 +168,28 @@ address. The routes use the router's default certificate, which doesn't cover yo
 to every route in `app/routes.yaml`
 ([OpenShift docs](https://docs.redhat.com/en/documentation/openshift_container_platform/)).
 
+### GitLab, your own AI model, and a network without internet
+
+The same app runs inside an organization that has its own GitLab, model server and package registry.
+Set these in `app/config.env` ([`docs/deployment.md`](../../docs/deployment.md) explains each):
+
+| Setting | For example |
+| --- | --- |
+| `GIT_HOST`, `GITLAB_URL`, `GITLAB_CLIENT_ID` | `gitlab`, `https://gitlab.example.com`, the application's ID. The secret, `GITLAB_CLIENT_SECRET`, goes in `secrets/server.env`. |
+| `ANTHROPIC_API_URL`, `AI_MODEL` | A server that speaks Anthropic's Messages API, and the model's name on it. Each user saves a key for it. |
+| `INTERNAL_HOSTS` | `npm.example.com,pypi.example.com:8443`: hosts sandboxes may reach although their addresses are private. |
+| `SANDBOX_ENV` | `{"npm_config_registry":"https://npm.example.com/"}` |
+| `OPENSHIFT_SANDBOX_CA_CONFIGMAP` | A ConfigMap in `gx-sandboxes` with your CA certificates in `ca-bundle.crt`. |
+
+In GitLab, create the application with the scope `api` and the callback URL
+`<APP_URL>/api/v1/github/callback` (the path says `github` for both). GitLab users' primary email
+must be confirmed.
+
+The server needs your CA too: mount the certificates in its pod and set `NODE_EXTRA_CA_CERTS` and
+`GIT_SSL_CAINFO` to the file. Models other than Claude are not tested or supported by Claude Code's
+makers: expect weaker results, and try a small run first. Runtime versions that are not in the
+sandbox image (Node 22, Python 3.12, Java 21, Ruby 3.4) can't be downloaded without internet.
+
 ## How sandboxes are isolated
 
 Agents run code from your repos in the sandboxes. This is what stands between that code and the rest
@@ -230,7 +250,7 @@ storage: they go through the server's proxy, so it needs a public HTTPS address.
 | The runner build is evicted or runs out of space | Its node has too little free disk (about 40 GB). |
 | `gx-postgres-0` stays `Pending` | There is no default storage class (`oc get storageclass`). |
 | The migrations fail with `Refusing to start in production` | A setting or secret is missing. The message names it. |
-| The server's log says `unable to validate against any security context constraint` | Step 1 wasn't applied by a cluster admin. |
+| The server's log says `unable to validate against any security context constraint` | Something in the cluster changes the sandbox pods, or `gx-sandboxes` lost its default policy. `restricted-v2` is enough for them. |
 | A sandbox pod stays `Pending` | No node has room. `oc describe pod <pod> -n gx-sandboxes` says what is missing. Lower the sizes in `config.env`. |
 | Runs say the sandbox didn't say hello | The sandbox image took too long to pull, or the network rules block the server. Look at the pod's events. |
 | GitHub says the redirect URI doesn't match | The OAuth App's callback URL isn't `<APP_URL>/api/v1/github/callback`. |

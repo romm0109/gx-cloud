@@ -85,7 +85,7 @@ describe('POST /runner/v1/hello', () => {
       taskApproval: false,
       limits: {
         agentsAtOnce: 3,
-        answerWindowMs: 10_800_000,
+        answerWindowMs: 86_400_000,
       },
       restore: null,
       gateway: {
@@ -136,7 +136,7 @@ describe('POST /runner/v1/hello', () => {
     expect(res.statusCode).toBe(200);
     expect(RunnerConfig.parse(res.json()).limits).toEqual({
       agentsAtOnce: 3,
-      answerWindowMs: 10_800_000,
+      answerWindowMs: 86_400_000,
     });
   });
 

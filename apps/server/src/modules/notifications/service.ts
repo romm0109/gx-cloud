@@ -1,4 +1,5 @@
 import {
+  gitHostText,
   NEEDS_YOU_KINDS,
   type ListNotificationsResponse,
   type NotificationDto,
@@ -92,7 +93,10 @@ export async function closeNotifications(
   if (input.runId) conditions.push(eq(notifications.runId, input.runId));
   if (input.exceptRunIds && input.exceptRunIds.length > 0)
     conditions.push(
-      or(isNull(notifications.runId), notInArray(notifications.runId, input.exceptRunIds))!,
+      or(
+        isNull(notifications.runId),
+        notInArray(notifications.runId, input.exceptRunIds),
+      )!,
     );
   await tx
     .update(notifications)
@@ -132,7 +136,7 @@ export async function notify(
       userId: input.userId,
       kind: input.kind,
       dedupeKey: input.dedupeKey,
-      text: input.text,
+      text: gitHostText(input.text),
       href: input.href,
       runId: input.runId ?? null,
       questionId: input.questionId ?? null,

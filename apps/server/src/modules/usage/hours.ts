@@ -1,11 +1,10 @@
 import {
   ACTIVE_RUN_STATUSES,
-  type HoursBalanceView,
+  type ActiveRunUsage,
 } from '@graph-execution-cloud/contracts';
 import {
   runs,
   usageDays,
-  users,
   type Db,
   type Tx,
 } from '@graph-execution-cloud/db';
@@ -16,18 +15,16 @@ import {
   eq,
   inArray,
   isNotNull,
-  isNull,
   sql,
 } from 'drizzle-orm';
 import type { Deps } from '../../deps.js';
-import { balanceOf } from './balance.js';
+import { computeUsedMs } from '../runs/compute.js';
 import { getRunSummary } from '../runs/service.js';
 import { startOfUtcDay, utcDay } from './limits.js';
 
 /**
  * Working hours (`usage_days`): how long each run worked on each UTC day. Every end of a
- * working stretch (`closeStretch`) records it here; `balanceOf` adds the stretches still
- * counting. A refunded run's rows carry the refund and don't count.
+ * working stretch (`closeStretch`) records it here.
  */
 
 const DAY_MS = 86_400_000;
@@ -95,14 +92,14 @@ export async function recordStretch(
   }
 }
 
-/** The user's active runs, newest first, with what the balance needs. */
+/** The user's active runs, newest first. */
 function activeRunsOf(tx: Tx | Db, userId: string) {
   return tx
     .select({
       id: runs.id,
       title: runs.title,
+      computeUsedMs: runs.computeUsedMs,
       computeCountingSince: runs.computeCountingSince,
-      hoursRefundedAt: runs.hoursRefundedAt,
     })
     .from(runs)
     .where(
@@ -114,81 +111,29 @@ function activeRunsOf(tx: Tx | Db, userId: string) {
     .orderBy(desc(runs.createdAt), desc(runs.id));
 }
 
-/**
- * Each run's non-refunded ms since `since` (rows created at or after it, as `balanceOf` counts),
- * plus the live stretch of a counting run from `max(counting since, since)`.
- */
-async function msByRun(
-  tx: Tx | Db,
-  userId: string,
-  since: Date | null,
-): Promise<Map<string, number>> {
-  if (!since) return new Map();
-  const rows = await tx
-    .select({ runId: usageDays.runId, ms: sql<string>`sum(${usageDays.ms})` })
-    .from(usageDays)
-    .where(
-      and(
-        eq(usageDays.userId, userId),
-        isNull(usageDays.refundedAt),
-        sql`${usageDays.createdAt} >= ${since}`,
-      ),
-    )
-    .groupBy(usageDays.runId);
-  return new Map(
-    rows.flatMap((r) => (r.runId ? [[r.runId, Number(r.ms)] as const] : [])),
-  );
-}
-
-/** `GET /api/v1/usage/balance`: the hour balance and the user's active runs, newest first. */
-export async function hoursBalanceView(
+/** The user's active runs, newest first, each with its working time so far. */
+export async function activeRunUsage(
   deps: Pick<Deps, 'db' | 'config' | 'clock'>,
   userId: string,
-): Promise<HoursBalanceView> {
+): Promise<ActiveRunUsage[]> {
   const db: Db = deps.db;
   const now = deps.clock.now();
-  const [balance, active, [user]] = await Promise.all([
-    balanceOf(db, userId, now),
-    activeRunsOf(db, userId),
-    db
-      .select({ since: users.balanceSince })
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1),
-  ]);
-  const since = user?.since ?? null;
-  const recorded = await msByRun(db, userId, since);
+  const active = await activeRunsOf(db, userId);
   const summaries = await Promise.all(
     active.map((r) => getRunSummary(deps, r.id)),
   );
-  return {
-    grantedMs: balance.grantedMs,
-    usedMs: balance.usedMs,
-    leftMs: Math.max(0, balance.leftMs),
-    trial: balance.trial,
-    onTrial: balance.onlyTrial,
-    activeRuns: active.flatMap((run, i) => {
-      const summary = summaries[i];
-      if (!summary) return [];
-      const live =
-        since && run.computeCountingSince && !run.hoursRefundedAt
-          ? Math.max(
-              0,
-              now.getTime() -
-                Math.max(run.computeCountingSince.getTime(), since.getTime()),
-            )
-          : 0;
-      return [
-        {
-          id: toApiId('run', run.id),
-          title: run.title,
-          status: summary.status,
-          needsInput: summary.needsInput,
-          paused: summary.paused,
-          counting: run.computeCountingSince !== null,
-          usedMs: (recorded.get(run.id) ?? 0) + live,
-        },
-      ];
-    }),
-  };
+  return active.flatMap((run, i) => {
+    const summary = summaries[i];
+    if (!summary) return [];
+    return [
+      {
+        id: toApiId('run', run.id),
+        title: run.title,
+        status: summary.status,
+        needsInput: summary.needsInput,
+        paused: summary.paused,
+        usedMs: computeUsedMs(run, now),
+      },
+    ];
+  });
 }

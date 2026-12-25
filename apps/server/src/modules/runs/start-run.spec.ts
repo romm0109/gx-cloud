@@ -1,7 +1,6 @@
 import {
   agentCredentials,
   githubConnections,
-  notifications,
   repoReviewers,
   questions,
   repos,
@@ -15,7 +14,7 @@ import {
   users,
   withTx,
 } from '@graph-execution-cloud/db';
-import { CONTACT_EMAIL, fromApiId } from '@graph-execution-cloud/shared';
+import { fromApiId } from '@graph-execution-cloud/shared';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -28,15 +27,13 @@ import {
   type TestDeps,
 } from '../../../test/helpers.js';
 import { seedRun, seedSandbox } from '../../../test/runs.js';
-import { isHoursRefunded, refundOf, seedHours } from '../../../test/usage.js';
+import { isHoursRefunded, refundOf } from '../../../test/usage.js';
 import { buildApp } from '../../app.js';
 import { putSecret } from '../repos/service.js';
 import { grantSandboxes } from '../sandboxes/admission.js';
 import { sandboxSpec } from '../sandboxes/jobs.js';
 import { watchdog } from '../deadlines/watchdog.js';
-import { addGrant } from '../usage/balance.js';
-import { limitsFor } from '../usage/limits.js';
-import { checkStartInTx, endRun, getRunSummary } from './service.js';
+import { endRun, getRunSummary } from './service.js';
 
 let deps: TestDeps;
 let app: FastifyInstance;
@@ -55,7 +52,6 @@ afterAll(async () => {
 
 beforeEach(() => deps.clock.set(TEST_START_TIME));
 
-const HOUR = 3600_000;
 
 /** A PRD with every required section, so it passes the PRD precheck. */
 const PRD = [
@@ -89,7 +85,6 @@ async function setup(
     verified?: boolean;
     github?: boolean;
     anthropicKey?: boolean;
-    grantHours?: number;
   } = {},
 ) {
   const id = ++n;
@@ -108,7 +103,6 @@ async function setup(
   });
   const { cookie, userId, email } = await signUpAndLogIn(app, deps, {
     verified: opts.verified,
-    grantHours: opts.grantHours,
   });
   const { key } = await createApiKey(app, cookie);
   if (opts.github !== false) {
@@ -238,7 +232,7 @@ describe('start_run', () => {
       prdText: PRD,
       provider: 'claude',
     });
-    expect(row!.limits).toMatchObject({ activeRuns: 3, reposPerRun: 7 });
+    expect(row!.limits).toEqual({ agentsAtOnce: 3, answerWindowMs: 24 * 3_600_000 });
 
     const rr = await deps.db
       .select()
@@ -533,17 +527,14 @@ describe('start_run refusals', () => {
     );
   });
 
-  it('too_many_repos', async () => {
+  it('takes more than 7 repos', async () => {
     const u = await setup();
     const many = Array.from({ length: 8 }, (_, i) => ({
       fullName: `${u.owner}/r${i}`,
     }));
-    await expectRefused(
-      u,
-      { repos: many },
-      'too_many_repos',
-      'A run can use at most 7 repos. You gave 8.',
-    );
+    // None of them is connected: the first check that fails is no longer their number.
+    const res = await start(u, { repos: many });
+    expect(res.error).toMatchObject({ code: 'repo_not_connected' });
   });
 
   it('refuses duplicate repos as invalid input', async () => {
@@ -695,200 +686,18 @@ describe('start_run refusals', () => {
     );
   });
 
-  /** Records `ms` of working time today for `u`, on an ended run of theirs. */
-  async function usedHours(u: U, ms: number) {
-    const { run } = await seedRun(deps, { status: 'done' });
-    await deps.db
-      .update(runs)
-      .set({ userId: u.userId })
-      .where(eq(runs.id, run.id));
-    await seedHours(deps, { userId: u.userId, id: run.id }, ms);
-  }
-  const limitNotes = (u: U) =>
-    deps.db
-      .select()
-      .from(notifications)
-      .where(
-        and(
-          eq(notifications.userId, u.userId),
-          eq(notifications.kind, 'no_balance'),
-        ),
-      );
-  /** Gives `u` a grant of `ms` (a user set up with `grantHours: 0` has none). */
-  const grant = (u: U, ms: number, kind: 'trial' | 'admin' = 'admin') =>
-    withTx(deps.db, (tx) => addGrant(tx, u.userId, { kind, ms }, deps.clock.now()));
-  /** `checkStartInTx` for `u` as it is in the database, rolled back. */
-  const checkDirect = (u: U, opts: { acceptLowHours?: boolean } = {}) =>
-    withTx(deps.db, async (tx) => {
-      const [user] = await tx.select().from(users).where(eq(users.id, u.userId));
-      await checkStartInTx(tx, user!, limitsFor(user!.plan), deps.clock.now(), opts);
-    });
-
-  it('no_hours with no grant: 429 with the Connect GitHub message, one no_balance notification', async () => {
-    const u = await setup({ grantHours: 0 });
-    const res = await start(u);
-    expect(res.error).toMatchObject({
-      code: 'no_hours',
-      message: 'Connect GitHub to get your 10 free working hours.',
-      details: { leftMs: 0, contactEmail: CONTACT_EMAIL, trial: 'none' },
-    });
-    await expect(checkDirect(u)).rejects.toMatchObject({
-      status: 429,
-      code: 'no_hours',
-    });
-    expect(await counts(u.userId)).toEqual({ runs: 0, ledger: 0 });
-    expect(await limitNotes(u)).toEqual([
-      expect.objectContaining({
-        text: `You have no working hours left. Need more hours? Email ${CONTACT_EMAIL}.`,
-        href: '/usage',
-      }),
-    ]);
-    // A second refused start, with the same latest grant, sends no second notification.
-    expect((await start(u)).error).toMatchObject({ code: 'no_hours' });
-    expect(await limitNotes(u)).toHaveLength(1);
-  });
-
-  it('no_hours with the grants used up: 429 with the email message; a refund gives the hours back', async () => {
-    const u = await setup({ grantHours: 0 });
-    await grant(u, 8 * HOUR, 'trial');
-    const a = await startOk(u);
-    await seedHours(deps, { userId: u.userId, id: fromApiId('run', a.id) }, 8 * HOUR);
-
-    const res = await start(u);
-    expect(res.error).toMatchObject({
-      code: 'no_hours',
-      message: `You have no working hours left. Need more hours? Email ${CONTACT_EMAIL}.`,
-      details: { leftMs: 0, contactEmail: CONTACT_EMAIL, trial: 'active' },
-    });
-    expect(await counts(u.userId)).toEqual({ runs: 1, ledger: 0 });
-    expect(await limitNotes(u)).toHaveLength(1);
-
-    // A run that failed on our side gives its hours back.
-    expect(
-      (await end(fromApiId('run', a.id), 'failed', 'internal_error')).refunded,
-    ).toBe(true);
-    await startOk(u);
-  });
-
-  it('the internal plan starts without any grant', async () => {
-    const u = await setup({ grantHours: 0 });
-    await deps.db.update(users).set({ plan: 'internal' }).where(eq(users.id, u.userId));
-    await startOk(u);
-  });
-
-  it('low_hours with 30 min left: 409 with leftMs and the active runs, no resetsAt, no notification; acceptLowHours starts it', async () => {
-    const u = await setup({ grantHours: 0 });
-    await grant(u, 8 * HOUR);
-    const a = await startOk(u);
-    await usedHours(u, 8 * HOUR - 30 * 60_000);
-
-    const res = await start(u);
-    expect(res.error).toEqual({
-      code: 'low_hours',
-      message:
-        'You have 30 min of working time left. If it runs out, the run saves its work and stops, and you can resume it when you have more hours. Ask the user, and if they want to go ahead call start_run again with acceptLowHours: true.',
-      details: {
-        leftMs: 30 * 60_000,
-        activeRuns: [{ runId: a.id, title: 'Add audit log', counting: false }],
-      },
-    });
-    await expect(checkDirect(u)).rejects.toMatchObject({
-      status: 409,
-      code: 'low_hours',
-    });
-    expect(await counts(u.userId)).toEqual({ runs: 2, ledger: 0 });
-    expect(await limitNotes(u)).toEqual([]);
-
-    const ok = await startOk(u, { acceptLowHours: true });
-    expect(ok.status).toBe('starting');
-    expect(await counts(u.userId)).toEqual({ runs: 3, ledger: 0 });
-  });
-
-  it('exactly 1 h left starts without acceptLowHours', async () => {
-    const u = await setup({ grantHours: 0 });
-    await grant(u, 8 * HOUR);
-    await usedHours(u, 7 * HOUR);
-    await startOk(u);
-  });
-
-  it('active_run_limit: a Free user can have 3 active runs; the 4th is refused', async () => {
+  it('starts as many runs at once as the user asks for', async () => {
     const u = await setup();
-    const a = await startOk(u);
-    const b = await startOk(u);
-    const c = await startOk(u);
-    const res = await start(u);
-    expect(res.error).toMatchObject({
-      code: 'active_run_limit',
-      message:
-        "You have 3 active runs, the Free plan's limit. Cancel one or wait for one to end before starting another.",
-      details: { runId: a.id, runIds: [a.id, b.id, c.id], activeRuns: 3 },
-    });
-    expect(await counts(u.userId)).toEqual({ runs: 3, ledger: 0 });
+    const results = await Promise.all(Array.from({ length: 6 }, () => start(u)));
+    expect(results.filter((r) => r.error)).toEqual([]);
+    expect(await counts(u.userId)).toEqual({ runs: 6, ledger: 0 });
   });
 
   it('a start writes no usage_ledger row', async () => {
     const u = await setup();
     await startOk(u);
-    await startOk(u, { acceptLowHours: true });
+    await startOk(u);
     expect(await counts(u.userId)).toEqual({ runs: 2, ledger: 0 });
-  });
-
-  describe('plans', () => {
-    const setPlan = (u: U, plan: string) =>
-      deps.db.update(users).set({ plan }).where(eq(users.id, u.userId));
-    const limitsOf = async (runId: string) =>
-      (
-        await deps.db
-          .select()
-          .from(runs)
-          .where(eq(runs.id, fromApiId('run', runId)))
-      )[0]!.limits as Record<string, number>;
-
-    it('a retired Pro plan reads as Free: 3 active runs; the 4th fails with active_run_limit', async () => {
-      const u = await setup();
-      await setPlan(u, 'pro');
-      const a = await startOk(u);
-      const b = await startOk(u);
-      const c = await startOk(u);
-      expect(await limitsOf(a.id)).toMatchObject({ activeRuns: 3 });
-
-      const res = await start(u);
-      expect(res.error).toMatchObject({
-        code: 'active_run_limit',
-        message:
-          "You have 3 active runs, the Free plan's limit. Cancel one or wait for one to end before starting another.",
-        details: { runIds: [a.id, b.id, c.id], activeRuns: 3 },
-      });
-      expect(await counts(u.userId)).toEqual({ runs: 3, ledger: 0 });
-
-      // Ending one frees a slot.
-      await end(fromApiId('run', a.id), 'done');
-      await startOk(u);
-    });
-
-    it('an unknown plan gets the Free limits', async () => {
-      const u = await setup();
-      await setPlan(u, 'enterprise');
-      const a = await startOk(u);
-      expect(await limitsOf(a.id)).toMatchObject({ activeRuns: 3 });
-      await startOk(u);
-      await startOk(u);
-      expect((await start(u)).error).toMatchObject({
-        code: 'active_run_limit',
-      });
-    });
-  });
-
-  it('parallel Free starts with one active slot left: exactly one succeeds', async () => {
-    const u = await setup();
-    await startOk(u);
-    await startOk(u);
-    const results = await Promise.all([start(u), start(u), start(u)]);
-    const ok = results.filter((r) => !r.error);
-    expect(ok).toHaveLength(1);
-    for (const r of results.filter((x) => x.error))
-      expect(r.error!.code).toBe('active_run_limit');
-    expect(await counts(u.userId)).toEqual({ runs: 3, ledger: 0 });
   });
 
   it('requires a valid API key', async () => {
@@ -1393,9 +1202,6 @@ describe('start_run over the sandbox cap (R5)', () => {
       queuePosition: 1,
     });
     expect(await detail(u, queued.id)).toMatchObject({ status: 'queued', queuePosition: 1 });
-
-    // A queued run holds the user's run slot: the Free plan's 4th run is refused.
-    expect((await start(u)).error).toMatchObject({ code: 'active_run_limit' });
 
     // One sandbox is destroyed; the grant moves the queued run on and starts its step clock.
     deps.clock.advance(5 * 60_000);

@@ -73,7 +73,7 @@ Every move goes through `moveRun` and the `RUN_TRANSITIONS` table (`apps/server/
 
 When a run ends, a task that was still being worked on shows as "Not done" and a slice still being built as "Stopped". Their rows keep their state, so a resume can go on from them.
 
-A run stopped because the account ran out of working hours ends `cancelled` with reason `out_of_hours` and end kind `none`; the old `compute_limit` end reason still has end kind `work`. A run that ended without a failure has end kind `none`. Every end with a reason or a kind stores a plain-text cause (`runs.end_cause`; by default the end message). `get_run_status` returns the kind and cause as `end.kind` and `end.cause`.
+Old runs may have the end reasons `out_of_hours` (end kind `none`) or `compute_limit` (end kind `work`), from when accounts had a limit on working hours; no new run ends that way. A run that ended without a failure has end kind `none`. Every end with a reason or a kind stores a plain-text cause (`runs.end_cause`; by default the end message). `get_run_status` returns the kind and cause as `end.kind` and `end.cause`.
 
 There is no Retry, no Continue and no Retry publishing. Only a cancelled run can be resumed.
 
@@ -92,9 +92,8 @@ The `watchdog` job runs every minute (Graphile crontab). Its parts are each isol
 | `signing_in` with no link | 10 min after hello (`SIGN_IN_LINK_DUE_MS`) | ours: the sandbox is replaced, then `failed` |
 | `setting_up` | 60 min | ours (`step_deadline`) |
 | `planning` | 45 min (time with an open question is `waiting_for_you`, not planning; the 45 min start again with the answer) | ours (`step_deadline`) |
-| an open question | the plan's answer window, 3 h by default | the recommended option is applied, recorded as an arbiter decision ("No answer in 3 hours.") |
+| an open question | the answer window, 24 h | the recommended option is applied, recorded as an arbiter decision ("No answer in 24 hours.") |
 | the plan approval | the same window | `cancelled`, `approval_expired`, refunded |
-| `running` | the account's hour balance (`balanceOf`, `modules/usage/balance.ts`: hours granted in `hour_grants` minus the hours used in `usage_days`; `modules/deadlines/compute.ts`); one `low_balance` notification under 1 hour left. Not checked on the `internal` plan. | every working run of the user stops (`stopRunForHours`): it saves its work and ends `cancelled`, `out_of_hours`, charged; one `no_balance` notification. A run that starts building with nothing left (it was planning or waiting for you when another run used the hours up) stops the same way. It can be resumed for 30 days. |
 | `running`: no progress | 20 min with no task, check, merge or slice event | ours (`no_progress`): the building sandboxes are replaced |
 | `recovering` | 20 min | ours (`step_deadline`); then `failed` |
 | `opening_prs` | 6 h | `failed` (or `partial` with a published PR), refunded, `opening_prs_deadline`. Skipped while every publish left is `retrying`: that retry has its own 6 h. |
@@ -241,7 +240,7 @@ Any other error is retried 5 times (`PUBLISH_SLICE_ATTEMPTS`); then that repo is
 | Already `opening_prs` | The publishes go on; the run ends `cancelled` after them. | Yes, with merged work |
 | `waiting_for_github` | `cancelled` at once; nothing more is published. PRs already open stay. | No |
 
-**Resume** (`POST /api/v1/runs/:runId/resume`, MCP `resume_run`, the **Resume run** button; `modules/runs/resume.ts`). It is allowed when the run was cancelled by you, because the AI provider stayed unavailable (`ai_unavailable`) or because you ran out of hours (`out_of_hours`); less than 7 days ago (`RESUME_WINDOW_MS`), or 30 days for `out_of_hours` (`OUT_OF_HOURS_RESUME_WINDOW_MS`); and has saved work (a run or slice checkpoint, or a published slice). It is also refused like a start: `active_run_limit`, `no_hours`, `low_hours` unless `acceptLowHours`, `github_not_connected` or `github_revoked`, and, for a run that uses your API key, `claude_access_missing` or `codex_access_missing` when there is no valid key. The run stays cancelled and can be resumed once that is fixed. When the cancel gave the run's hours back, today's are used again on a resume, and the hour checks count them. Otherwise it answers `409 not_resumable` with exactly one of:
+**Resume** (`POST /api/v1/runs/:runId/resume`, MCP `resume_run`, the **Resume run** button; `modules/runs/resume.ts`). It is allowed when the run was cancelled by you or because the AI provider stayed unavailable (`ai_unavailable`) (or, for old runs, `out_of_hours`); less than 7 days ago (`RESUME_WINDOW_MS`), or 30 days for `out_of_hours` (`OUT_OF_HOURS_RESUME_WINDOW_MS`); and has saved work (a run or slice checkpoint, or a published slice). It is also refused like a start: `github_not_connected` or `github_revoked`, and, for a run that uses your API key, `claude_access_missing` or `codex_access_missing` when there is no valid key. The run stays cancelled and can be resumed once that is fixed. Otherwise it answers `409 not_resumable` with exactly one of:
 
 - "This run isn't cancelled." (not `cancelled`, or ended for another reason);
 - "This run was cancelled more than 7 days ago." (30 days for `out_of_hours`);
@@ -267,9 +266,6 @@ There are 13 kinds (`NOTIFICATION_KINDS`, `packages/db/src/schema/enums.ts`). Tw
 | `run_partial` | The run ended partly done. | No |
 | `run_failed` | The run failed. | No |
 | `daily_limit` | Not sent any more (the old daily limit). | No |
-| `low_balance` | A working run's user has less than 1 hour left, once per latest grant. | No |
-| `no_balance` | The hours ran out: a working run saved its work and stopped, or a start was refused with `no_hours`. | No |
-| `hours_added` | An operator added hours and a run stopped for hours can now be resumed. | No |
 
 A user cancel sends none, and a cancelled run sends no `pr_ready`.
 
@@ -284,14 +280,13 @@ Mark all read closes every other kind and leaves needs-you items open.
 
 ## Payment
 
-There are no payments. Each account has an hour balance: the hours granted to it (`hour_grants`: a 10-hour free trial once per GitHub account, `TRIAL_HOURS`, and hours an operator adds with `apps/server/scripts/grant-hours.ts`) minus the hours its runs used (`usage_days`). A run uses hours only while it is `running` and a slice builds; waiting for you, for a sandbox slot or for the AI provider uses none. Time lost to our own failures uses none either: when a sandbox is lost, hours count only up to its last report, and when the server was down, a run whose sandboxes couldn't report for more than `DEAD_SANDBOX_AFTER_SECONDS` counts up to their last report and again from the server's start (`skipDowntime`, `modules/runs/downtime.ts`). A start or a resume is refused with `no_hours` when nothing is left, and with `low_hours` under 1 hour unless the agent passes `acceptLowHours`. The `internal` plan has no balance checks.
+There are no payments, plans or limits per user. The Usage page shows how long each run worked per day (`usage_days`). A run's time counts only while it is `running` and a slice builds; waiting for you, for a sandbox slot or for the AI provider doesn't count. Time lost to our own failures doesn't either: when a sandbox is lost, time counts only up to its last report, and when the server was down, a run whose sandboxes couldn't report for more than `DEAD_SANDBOX_AFTER_SECONDS` counts up to their last report and again from the server's start (`skipDowntime`, `modules/runs/downtime.ts`).
 
-A run's hours are given back when it delivered nothing (`isRefunded`, `apps/server/src/modules/usage/service.ts`):
+A run that delivered nothing is marked refunded (`isRefunded`, `apps/server/src/modules/usage/service.ts`). This is only a label for the metrics and `get_run_status`; it gives nothing back, because nothing is limited:
 
 - **Refunded:** any run whose `end_kind` is `ours`, even when it ends `partial`; every `failed` run; `cancelled` or `partial` with no merged task; `sign_in_timeout`; `approval_expired`; `github_revoked`; `repo_access_lost`; a cancel while `waiting_for_github`.
-- **Charged:** `out_of_hours`, always; `done`; `partial` with merged work (`work` or `compute_limit`); `cancelled` with merged work.
+- **Not refunded:** `done`; `partial` with merged work; `cancelled` with merged work.
 
-A recovery or a resume adds no charge of its own; the hours a resumed run then builds for are counted as usual.
 
 ## What you can do, step by step
 
@@ -315,7 +310,7 @@ The MCP server offers exactly 9 tools: `whoami`, `start_run`, `get_run_status`, 
 
 `start_run` takes optional `slicePrs` (boolean) and `prSize` (`bigger` / `smaller`). Pass them only when the user asks; otherwise the account settings apply.
 
-`get_run_status` returns the run summary (`status`, `refunded`, `compute: { usedMs, limitMs, counting, warning }`, …) plus:
+`get_run_status` returns the run summary (`status`, `refunded`, `compute: { usedMs, counting }`, …) plus:
 
 | Field | What it is |
 | --- | --- |

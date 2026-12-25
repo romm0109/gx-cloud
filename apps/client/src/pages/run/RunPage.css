@@ -790,13 +790,3 @@ button.ts-line {
 .run-side-fit.run-side-pinned > .task-panel {
   top: 40px;
 }
-/* The account's daily hours sit beside the run's compute but apart from it: they're shared by all runs. */
-.run-daily-hours {
-  padding-left: 16px;
-  border-left: 1px solid var(--border);
-}
-.run-mobile .run-daily-hours {
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}

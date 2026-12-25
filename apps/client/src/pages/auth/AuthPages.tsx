@@ -8,7 +8,10 @@ import {
   type ReactNode,
 } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { authErrorMessage } from '@graph-execution-cloud/contracts';
+import {
+  gitHostName,
+  authErrorMessage,
+} from '@graph-execution-cloud/contracts';
 import {
   providerStartUrl,
   useAuthMethods,
@@ -135,7 +138,6 @@ function IconTile({
   );
 }
 
-
 /**
  * A same-site path (`/x`), or null. Never `//host`, nor what browsers read as that: `/\host`, or
  * with a tab or line break after the first slash.
@@ -206,7 +208,7 @@ export function ProviderButtons({
         href={providerStartUrl('github', intent, next)}
       >
         <Icon name="github" size={17} />
-        Continue with GitHub
+        Continue with {gitHostName()}
       </a>
       <p className="auth-provider-terms">
         By continuing you accept the <Link to="/terms">Terms of Service</Link>{' '}
@@ -572,7 +574,10 @@ export function SignUpEmailPage() {
         noValidate
       >
         <h1 id={`${ids}-h`}>One more step</h1>
-        <p>GitHub didn&apos;t share a verified email. Which email should gx use?</p>
+        <p>
+          {gitHostName()} didn&apos;t share a verified email. Which email should
+          gx use?
+        </p>
         <Field
           id={`${ids}-e`}
           label="Email"
@@ -593,7 +598,7 @@ export function SignUpEmailPage() {
             className="btn auth-provider"
             href={providerStartUrl('github', 'signup')}
           >
-            Continue with GitHub
+            Continue with {gitHostName()}
           </a>
         )}
         <button
@@ -744,8 +749,8 @@ export function VerifyEmailPage() {
           {result.waiting ? (
             <p className="fg2">
               <strong style={{ color: 'var(--fg)' }}>{verified}</strong> is
-              verified. gx Cloud is invite-only for now: your account is
-              waiting for approval, and we'll email you as soon as it's ready.
+              verified. gx Cloud is invite-only for now: your account is waiting
+              for approval, and we'll email you as soon as it's ready.
             </p>
           ) : (
             <p className="fg2">

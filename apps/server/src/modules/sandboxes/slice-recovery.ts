@@ -389,7 +389,7 @@ export async function settleSlicedRun(
     kind: 'run_failed',
     runId,
     dedupeKey: `run_failed:${runId}`,
-    text: `${run.title}: the run failed because of a problem on our side. Its hours are refunded.`,
+    text: `${run.title}: the run failed because of a problem on our side.`,
     href: `/runs/${toApiId('run', runId)}`,
   });
 }

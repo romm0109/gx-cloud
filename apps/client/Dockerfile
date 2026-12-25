@@ -12,7 +12,9 @@ COPY graph-execution-2.0.8.tgz ./
 COPY apps/client/package.json apps/client/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/shared/package.json packages/shared/
-RUN pnpm install --frozen-lockfile --filter "@graph-execution-cloud/client..."
+# --ignore-scripts: the engine package brings node-pty, which would need a C++ compiler. The page
+# doesn't use it.
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter "@graph-execution-cloud/client..."
 COPY apps/client apps/client
 COPY packages/contracts packages/contracts
 COPY packages/shared packages/shared

@@ -1,5 +1,6 @@
 // Reusable components from docs/design/claude-design-brief.md §7 (see screens/Components.dc.html).
 import {
+  gitHostName,
   PROVIDER_LABELS,
   type Provider,
 } from '@graph-execution-cloud/contracts';
@@ -77,8 +78,7 @@ export function StatusPill({
 }
 
 /**
- * The compute a run has used so far: a plain line, no limit (a run has none of its own; the
- * account's daily working hours bound it). Muted while compute isn't counting.
+ * The compute a run has used so far: a plain line, no limit. Muted while compute isn't counting.
  */
 export function RunCompute({
   usedMin,
@@ -417,7 +417,7 @@ export function EvidenceBlock({
             href="#"
             onClick={(e) => e.preventDefault()}
           >
-            Open on GitHub
+            Open on {gitHostName()}
           </a>
         )}
       </figcaption>

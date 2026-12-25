@@ -1,6 +1,7 @@
 // Status rules: docs/design/dashboard/README.md#status-rules
 import type { IconName } from '../components/Icon';
 import {
+  gitHostText,
   RUN_STATUS_LABELS,
   type SliceState,
 } from '@graph-execution-cloud/contracts';
@@ -19,8 +20,16 @@ export interface StatusLook {
 const RUN: Record<RunStatus, StatusLook> = {
   queued: { label: RUN_STATUS_LABELS.queued, tone: 'neu', icon: 'dash' },
   starting: { label: RUN_STATUS_LABELS.starting, tone: 'neu', icon: 'dash' },
-  signing_in: { label: RUN_STATUS_LABELS.signing_in, tone: 'need', icon: 'lock' },
-  setting_up: { label: RUN_STATUS_LABELS.setting_up, tone: 'prog', icon: 'run' },
+  signing_in: {
+    label: RUN_STATUS_LABELS.signing_in,
+    tone: 'need',
+    icon: 'lock',
+  },
+  setting_up: {
+    label: RUN_STATUS_LABELS.setting_up,
+    tone: 'prog',
+    icon: 'run',
+  },
   planning: { label: RUN_STATUS_LABELS.planning, tone: 'prog', icon: 'run' },
   waiting_for_you: {
     label: RUN_STATUS_LABELS.waiting_for_you,
@@ -28,12 +37,28 @@ const RUN: Record<RunStatus, StatusLook> = {
     icon: 'need',
   },
   running: { label: RUN_STATUS_LABELS.running, tone: 'prog', icon: 'run' },
-  recovering: { label: RUN_STATUS_LABELS.recovering, tone: 'warn', icon: 'recover' },
-  opening_prs: { label: RUN_STATUS_LABELS.opening_prs, tone: 'prog', icon: 'run' },
+  recovering: {
+    label: RUN_STATUS_LABELS.recovering,
+    tone: 'warn',
+    icon: 'recover',
+  },
+  opening_prs: {
+    label: RUN_STATUS_LABELS.opening_prs,
+    tone: 'prog',
+    icon: 'run',
+  },
   // Neither active nor ended: the user reconnects GitHub to publish (run-retry PRD §7.10).
-  waiting_for_github: { label: RUN_STATUS_LABELS.waiting_for_github, tone: 'need', icon: 'need' },
+  waiting_for_github: {
+    label: gitHostText(RUN_STATUS_LABELS.waiting_for_github),
+    tone: 'need',
+    icon: 'need',
+  },
   done: { label: RUN_STATUS_LABELS.done, tone: 'ok', icon: 'check' },
-  partial: { label: RUN_STATUS_LABELS.partial, tone: 'warn', icon: 'halfCircle' },
+  partial: {
+    label: RUN_STATUS_LABELS.partial,
+    tone: 'warn',
+    icon: 'halfCircle',
+  },
   cancelled: { label: RUN_STATUS_LABELS.cancelled, tone: 'neu', icon: 'dash' },
   failed: { label: RUN_STATUS_LABELS.failed, tone: 'err', icon: 'x' },
 };
@@ -139,7 +164,11 @@ export function runLook(
   now: number = Date.now(),
 ): StatusLook {
   if (
-    isOutOfHours({ status: run.status, endReason: run.endReason, end: run.end }) &&
+    isOutOfHours({
+      status: run.status,
+      endReason: run.endReason,
+      end: run.end,
+    }) &&
     outOfHoursResumable(run, now)
   )
     return OUT_OF_HOURS_CAN_RESUME;
@@ -170,7 +199,11 @@ const SLICE: Record<SliceState, StatusLook> = {
 };
 
 /** A slice that was still being built when its run ended (a resume builds it on). */
-export const SLICE_STOPPED: StatusLook = { label: 'Stopped', tone: 'neu', icon: 'dash' };
+export const SLICE_STOPPED: StatusLook = {
+  label: 'Stopped',
+  tone: 'neu',
+  icon: 'dash',
+};
 const BUILDING: readonly SliceState[] = ['running', 'testing', 'recovering'];
 
 /** A slice's state badge on a sliced run; a state this dashboard doesn't know reads as words. */
@@ -201,7 +234,9 @@ export const WAITING_FOR_SANDBOX = 'Waiting for a free sandbox';
  * A queued run's waiting text: how many runs are ahead of it (`queuePosition` is 1-based, so 1
  * means none ahead), or just that it waits when the place isn't known (a run list summary).
  */
-export function queueWaitText(queuePosition: number | null | undefined): string {
+export function queueWaitText(
+  queuePosition: number | null | undefined,
+): string {
   if (queuePosition == null) return WAITING_FOR_SANDBOX;
   return `${WAITING_FOR_SANDBOX}: ${Math.max(0, queuePosition - 1)} ahead of you`;
 }
@@ -235,7 +270,9 @@ export function prCount(run: Pick<Run, 'tasks' | 'slices'>): number | null {
 }
 
 /** The run header's PR label: "One PR" or "N stacked PRs"; null before a plan. */
-export function prCountLabel(run: Pick<Run, 'tasks' | 'slices'>): string | null {
+export function prCountLabel(
+  run: Pick<Run, 'tasks' | 'slices'>,
+): string | null {
   const n = prCount(run);
   if (n === null) return null;
   return n === 1 ? 'One PR' : `${n} stacked PRs`;
@@ -366,7 +403,7 @@ export function currentPhase(
     case 'done':
       return { index: phases.length };
     case 'waiting_for_github':
-      return { index: at('prs'), label: 'Waiting for GitHub' };
+      return { index: at('prs'), label: gitHostText('Waiting for GitHub') };
     case 'failed':
       return {
         index: run.tasks.length ? at('running') : at('setup'),

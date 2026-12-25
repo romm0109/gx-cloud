@@ -62,7 +62,7 @@ Several options of the same kind get `:` and a short name after the action: `con
 
 - Write the options for this case: read the findings, the evidence and the code, find the cause, and offer the real ways forward. The user picks one; they shouldn't have to work out the fix themselves. If the cause is outside the code under review (the test setup, a fake, the environment), say so and offer the option that deals with it.
 - On a second `@review` (review escalation 2) the fix passes are spent: offer only `waive_cases` and `stop_review` options.
-- The recommended option applies if nobody answers in 3 hours, and accepting a case needs a person, so never recommend a `waive_cases` option. If you think accepting is right, say so in `recommendationReason` and recommend the next best option (`stop_review` on `@review`, so nothing is accepted without the user).
+- The recommended option applies if nobody answers in 24 hours, and accepting a case needs a person, so never recommend a `waive_cases` option. If you think accepting is right, say so in `recommendationReason` and recommend the next best option (`stop_review` on `@review`, so nothing is accepted without the user).
 - `prompt` is the question in your own words, in one short sentence (see Writing a question). `reason` says in one plain sentence what happened. Don't paste the engine's reason, its questions or its report: the user sees your words, not the engine's.
 - `recommendationReason` says why this option fits this case, not a general rule.
 
@@ -125,4 +125,4 @@ Or a question for the user:
 
 The question has 2 to 4 options with distinct ids, and exactly one is `recommended`.
 
-If the user doesn't answer in 3 hours, the recommended option applies, and no task is dropped by an unanswered question. So recommend an option you would stand behind without an answer.
+If the user doesn't answer in 24 hours, the recommended option applies, and no task is dropped by an unanswered question. So recommend an option you would stand behind without an answer.

@@ -10,6 +10,7 @@ export * from './push.js';
 export * from './slack.js';
 export * from './providers.js';
 export * from './settings.js';
+export * from './git-host.js';
 export * from './github.js';
 export * from './repos.js';
 export * from './reviewers.js';

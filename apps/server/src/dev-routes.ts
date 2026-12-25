@@ -7,7 +7,6 @@ import { AppError } from './lib/errors.js';
 import { isAdvanceable } from './lib/clock.js';
 import { watchdog } from './modules/deadlines/watchdog.js';
 import { parse } from './lib/validate.js';
-import { PLANS } from './modules/usage/limits.js';
 import { queueGrant } from './modules/sandboxes/admission.js';
 
 /**
@@ -21,8 +20,8 @@ import { queueGrant } from './modules/sandboxes/admission.js';
  * - `POST /_gx/hang-sandbox {runId, job, sliceSeq?}` stops it (SIGSTOP): alive but silent, which
  *   the server doesn't know about (unlike the provider's `pause`);
  * - `GET /_gx/clock` answers `deps.clock`'s now (the e2e suite carries it over a restart);
- * - `POST /_gx/plan {email, plan}` puts the account on a plan, e.g. `internal` (never refused for hours)
- *   so a clock moved by days doesn't run a working run out of hours;
+ * - `POST /_gx/plan {email, plan}` sets the account's `plan`, which limits nothing any more (the
+ *   e2e suite still calls it);
  * - `POST /_gx/watchdog` runs one watchdog round now (deadlines, sandboxes, steps, due publish
  *   retries), as the crontab does every minute, so a moved clock takes effect without waiting.
  */
@@ -93,7 +92,7 @@ export const devRoutes: FastifyPluginAsync<{ deps: Deps }> = async (
 
   app.post('/_gx/plan', async (req) => {
     const { email, plan } = parse(
-      z.object({ email: z.string().min(1), plan: z.enum(PLANS) }),
+      z.object({ email: z.string().min(1), plan: z.enum(['free', 'internal']) }),
       req.body,
     );
     const [user] = await deps.db

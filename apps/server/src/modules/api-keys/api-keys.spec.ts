@@ -101,31 +101,11 @@ describe('API keys', () => {
     ]);
   });
 
-  it('refuses the 11th key with 409 api_key_limit', async () => {
+  it('gives a user as many keys as they ask for', async () => {
     const { cookie } = await signUpAndLogIn(app, deps);
-    for (let i = 0; i < 10; i++)
+    for (let i = 0; i < 12; i++)
       await createApiKey(app, cookie, { name: `k${i}`, expiresIn: 'never' });
-    const res = await create(cookie, {
-      name: 'one too many',
-      expiresIn: 'never',
-    });
-    expect(res.statusCode).toBe(409);
-    expect(res.json().error).toEqual({
-      code: 'api_key_limit',
-      message:
-        'You can have at most 10 API keys. Revoke one you no longer use.',
-    });
-  });
-
-  it('keeps the limit when keys are created at the same time', async () => {
-    const { cookie } = await signUpAndLogIn(app, deps);
-    const all = await Promise.all(
-      Array.from({ length: 14 }, (_, i) =>
-        create(cookie, { name: `k${i}`, expiresIn: 'never' }),
-      ),
-    );
-    expect(all.filter((r) => r.statusCode === 201)).toHaveLength(10);
-    expect(all.filter((r) => r.statusCode === 409)).toHaveLength(4);
+    expect((await list(cookie)).json().items).toHaveLength(12);
   });
 
   it('sets the expiry: 30d, 90d and a date at the end of that day (UTC)', async () => {

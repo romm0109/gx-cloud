@@ -1,5 +1,11 @@
 import { execFile, spawn } from 'node:child_process';
 import { redact } from '@graph-execution-cloud/shared';
+import {
+  currentGitToken,
+  gitBasicAuth,
+  holdGitToken,
+  unpackGitToken,
+} from '../../lib/git-token.js';
 
 /**
  * Thin wrappers over the git CLI for `publish_slice`. Always `execFile` with an argument list,
@@ -52,7 +58,8 @@ export function gitHttpStatus(err: unknown): number | null {
   const m = /The requested URL returned error: (\d{3})/.exec(err.message);
   if (m) return Number(m[1]);
   // GitHub's own wording when the repo is gone (or hidden) and when the token can't push.
-  if (/Repository not found|repository '[^']*' not found/i.test(err.message)) return 404;
+  if (/Repository not found|repository '[^']*' not found/i.test(err.message))
+    return 404;
   if (/Permission to \S+ denied/i.test(err.message)) return 403;
   if (
     /Could not resolve host|Connection refused|Connection timed out|Failed to connect|RPC failed; HTTP 5\d\d/i.test(
@@ -86,15 +93,16 @@ export function gitEnv(
     GIT_CONFIG_NOSYSTEM: '1',
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_COUNT: '0',
+    // The CA of a git host inside an organization (deploy/openshift, `CA_CONFIGMAP`).
+    ...(process.env.GIT_SSL_CAINFO
+      ? { GIT_SSL_CAINFO: process.env.GIT_SSL_CAINFO }
+      : {}),
     ...opts.env,
   };
   if (opts.token) {
-    const basic = Buffer.from(`x-access-token:${opts.token}`).toString(
-      'base64',
-    );
     env.GIT_CONFIG_COUNT = '1';
     env.GIT_CONFIG_KEY_0 = 'http.extraHeader';
-    env.GIT_CONFIG_VALUE_0 = `Authorization: Basic ${basic}`;
+    env.GIT_CONFIG_VALUE_0 = `Authorization: Basic ${gitBasicAuth(opts.token)}`;
   }
   return env;
 }
@@ -103,7 +111,8 @@ function hidden(opts: GitRunOptions): string[] {
   if (!opts.token) return [];
   return [
     opts.token,
-    Buffer.from(`x-access-token:${opts.token}`).toString('base64'),
+    unpackGitToken(currentGitToken(opts.token)).access,
+    gitBasicAuth(opts.token),
   ];
 }
 
@@ -117,7 +126,8 @@ export function git(
   args: string[],
   opts: GitRunOptions,
 ): Promise<string | Buffer> {
-  return new Promise((resolve, reject) => {
+  const release = opts.token ? holdGitToken(opts.token) : () => {};
+  return new Promise<string | Buffer>((resolve, reject) => {
     const child = spawn('git', args, {
       cwd: opts.cwd,
       env: gitEnv(opts),
@@ -143,7 +153,7 @@ export function git(
     });
     child.stdin.on('error', () => {});
     child.stdin.end(opts.input ?? '');
-  });
+  }).finally(release);
 }
 
 /** Like `git`, but resolves null instead of throwing. */
@@ -332,22 +342,22 @@ export async function commitTree(
   },
 ): Promise<string> {
   const date = `${Math.floor(input.date.getTime() / 1000)} +0000`;
-  const parents = [input.parent, ...(input.moreParents ?? [])].flatMap((p) => ['-p', p]);
-  const out = await git(
-    ['commit-tree', input.tree, ...parents, '-F', '-'],
-    {
-      cwd,
-      input: input.message,
-      env: {
-        GIT_AUTHOR_NAME: input.author.name,
-        GIT_AUTHOR_EMAIL: input.author.email,
-        GIT_AUTHOR_DATE: date,
-        GIT_COMMITTER_NAME: input.committer.name,
-        GIT_COMMITTER_EMAIL: input.committer.email,
-        GIT_COMMITTER_DATE: date,
-      },
+  const parents = [input.parent, ...(input.moreParents ?? [])].flatMap((p) => [
+    '-p',
+    p,
+  ]);
+  const out = await git(['commit-tree', input.tree, ...parents, '-F', '-'], {
+    cwd,
+    input: input.message,
+    env: {
+      GIT_AUTHOR_NAME: input.author.name,
+      GIT_AUTHOR_EMAIL: input.author.email,
+      GIT_AUTHOR_DATE: date,
+      GIT_COMMITTER_NAME: input.committer.name,
+      GIT_COMMITTER_EMAIL: input.committer.email,
+      GIT_COMMITTER_DATE: date,
     },
-  );
+  });
   return out.trim();
 }
 

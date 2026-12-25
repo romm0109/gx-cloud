@@ -107,9 +107,21 @@ const EnvSchema = z.object({
   GOOGLE_MODE: z.enum(['off', 'fake', 'real']).default('fake'),
   GOOGLE_CLIENT_ID: z.string().default(GOOGLE_DEV_CLIENT_ID),
   GOOGLE_CLIENT_SECRET: z.string().default(GOOGLE_DEV_CLIENT_SECRET),
+  /** Where the repos are. `gitlab`: a GitLab server at `GITLAB_URL`, instead of GitHub. */
+  GIT_HOST: z.enum(['github', 'gitlab']).default('github'),
+  GITLAB_URL: url().default('https://gitlab.com'),
+  /** The GitLab OAuth application, with the `api` scope and GitHub's callback URL. */
+  GITLAB_CLIENT_ID: z.string().default(''),
+  GITLAB_CLIENT_SECRET: z.string().default(''),
   GITHUB_API_URL: url().default('https://api.github.com'),
   GITHUB_WEB_URL: url().default('https://github.com'),
   ANTHROPIC_API_URL: url().default('https://api.anthropic.com'),
+  /**
+   * The model every Claude run uses, whatever the user picked: for an `ANTHROPIC_API_URL` that
+   * serves a model of its own (an internal server that speaks Anthropic's Messages API). Keys then
+   * have no fixed format, and Claude subscriptions are off.
+   */
+  AI_MODEL: optional(),
   /** The OpenAI API the gateway forwards Codex runs' calls to. */
   OPENAI_API_URL: url().default('https://api.openai.com/v1'),
   SANDBOX_PROVIDER: z.enum(['local', 'docker', 'openshift']).default('local'),
@@ -161,8 +173,6 @@ const EnvSchema = z.object({
   MAX_RECOVERIES: z.coerce.number().int().min(0).default(2),
   /** At most this many sandboxes (creating, running or paused) exist at once (R5); `0`: no cap. */
   MAX_SANDBOXES: z.coerce.number().int().min(0).default(20),
-  /** The free trial's working hours, granted when a GitHub account connects first. */
-  TRIAL_HOURS: z.coerce.number().min(0).default(10),
   /**
    * At most this many slice sandboxes run at once in one run; `0`: no cap. Config only for now:
    * the cost model assumes 3, and slice scheduling does not read it yet.
@@ -189,6 +199,26 @@ const EnvSchema = z.object({
    * in its own VM, which production requires unless `ALLOW_UNSAFE_SANDBOXES=true`. Unset: plain pods.
    */
   OPENSHIFT_SANDBOX_RUNTIME_CLASS: optional(),
+  /**
+   * A ConfigMap in the sandboxes' project with the organization's CA certificates
+   * (`ca-bundle.crt`). Sandboxes then trust them.
+   */
+  OPENSHIFT_SANDBOX_CA_CONFIGMAP: optional(),
+  /** More variables for every sandbox, as a JSON object of strings, e.g. `{"npm_config_registry":"https://…"}`. No secrets: any code in a sandbox can read them. */
+  SANDBOX_ENV: optional().transform((raw, ctx) => {
+    if (raw === undefined) return {};
+    try {
+      return z
+        .record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/), z.string())
+        .parse(JSON.parse(raw));
+    } catch {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'must be a JSON object of strings.',
+      });
+      return z.NEVER;
+    }
+  }),
   OBJECT_STORE: z.enum(['fs', 's3']).default('fs'),
   STORAGE_DIR: z.string().default('.data/storage'),
   /**
@@ -212,6 +242,20 @@ const EnvSchema = z.object({
   EGRESS_PROXY_PUBLIC_URL: optional().pipe(url().optional()),
   /** Lets the CONNECT proxy reach private addresses (tests and local dev only). */
   EGRESS_ALLOW_PRIVATE: bool('false'),
+  /**
+   * Hosts inside the organization that every sandbox may reach, although their addresses are private:
+   * `host` or `host:port`, comma-separated (an internal package registry). Any code in a sandbox
+   * can reach them.
+   */
+  INTERNAL_HOSTS: z
+    .string()
+    .default('')
+    .transform((s) =>
+      s
+        .split(',')
+        .map((h) => h.trim().toLowerCase())
+        .filter(Boolean),
+    ),
   VAPID_PUBLIC_KEY: optional(),
   VAPID_PRIVATE_KEY: optional(),
   VAPID_SUBJECT: z.string().default('mailto:support@gx.localhost'),
@@ -329,6 +373,15 @@ export function generateOidcJwksJson(): string {
 /** The names of every environment variable the server reads. */
 export const CONFIG_KEYS = Object.keys(EnvSchema.shape) as Array<keyof Env>;
 
+/** The git host's website, without a trailing slash. */
+export const gitWebUrl = (
+  c: Pick<Config, 'GIT_HOST' | 'GITHUB_WEB_URL' | 'GITLAB_URL'>,
+): string =>
+  (c.GIT_HOST === 'gitlab' ? c.GITLAB_URL : c.GITHUB_WEB_URL).replace(
+    /\/+$/,
+    '',
+  );
+
 /** `APP_URL` plus `CORS_ORIGINS`, as origins (no trailing slash). */
 export function corsOrigins(
   config: Pick<Config, 'APP_URL' | 'CORS_ORIGINS'>,
@@ -363,29 +416,43 @@ export function productionProblems(e: Env): string[] {
     add('ENGINE=fake runs fake agents instead of real ones: set ENGINE=real.');
   if (e.GITHUB_MODE === 'fake')
     add('GITHUB_MODE=fake talks to a fake GitHub: set GITHUB_MODE=real.');
+  if (e.GIT_HOST === 'gitlab') {
+    for (const key of ['GITLAB_CLIENT_ID', 'GITLAB_CLIENT_SECRET'] as const)
+      if (!e[key]) add(`${key} is required when GIT_HOST=gitlab.`);
+  }
   for (const [key, dev, what] of [
     ['GITHUB_CLIENT_ID', GITHUB_DEV_CLIENT_ID, 'client ID'],
     ['GITHUB_CLIENT_SECRET', GITHUB_DEV_CLIENT_SECRET, 'client secret'],
   ] as const) {
-    if (!e[key] || e[key] === dev)
-      add(`${key} is the development value: set the GitHub OAuth app's ${what}.`);
+    if (e.GIT_HOST === 'github' && (!e[key] || e[key] === dev))
+      add(
+        `${key} is the development value: set the GitHub OAuth app's ${what}.`,
+      );
   }
   if (e.EMAIL_MODE === 'console' && !e.ALLOW_CONSOLE_EMAIL)
     add(
       'EMAIL_MODE=console writes emails to a local file and sends none: set EMAIL_MODE=resend, or ALLOW_CONSOLE_EMAIL=true on a private self-hosted server.',
     );
   if (e.GOOGLE_MODE === 'fake')
-    add('GOOGLE_MODE=fake accepts forged identities: set GOOGLE_MODE=off or real.');
+    add(
+      'GOOGLE_MODE=fake accepts forged identities: set GOOGLE_MODE=off or real.',
+    );
   if (e.EGRESS_ALLOW_PRIVATE)
-    add('EGRESS_ALLOW_PRIVATE=true lets sandboxes reach private addresses (tests and local dev only): unset it.');
+    add(
+      'EGRESS_ALLOW_PRIVATE=true lets sandboxes reach private addresses (tests and local dev only): unset it.',
+    );
   if (e.LOCAL_SANDBOX_PAUSE === 'none')
-    add('LOCAL_SANDBOX_PAUSE=none is for development and tests only: unset it.');
+    add(
+      'LOCAL_SANDBOX_PAUSE=none is for development and tests only: unset it.',
+    );
   if (e.CLAUDE_CODE_OAUTH_TOKEN)
     add(
       'CLAUDE_CODE_OAUTH_TOKEN gives every Claude subscription run one stored login (local development only): unset it.',
     );
   if (e.SANDBOX_PROVIDER === 'docker' && !e.DOCKER_HOST)
-    add('DOCKER_HOST is required when SANDBOX_PROVIDER=docker (the self-hosted Docker host).');
+    add(
+      'DOCKER_HOST is required when SANDBOX_PROVIDER=docker (the self-hosted Docker host).',
+    );
 
   const missing = missingProductionCapabilities(sandboxCapabilities(e));
   if (missing.length > 0 && !e.ALLOW_UNSAFE_SANDBOXES)
@@ -515,7 +582,7 @@ export function loadConfig(
     }
     if (!e.S3_ENDPOINT && e.S3_REGION === 'auto') {
       throw new ConfigError(
-        'Set S3_REGION to the bucket\'s AWS region when S3_ENDPOINT is unset (auto is only for R2).',
+        "Set S3_REGION to the bucket's AWS region when S3_ENDPOINT is unset (auto is only for R2).",
       );
     }
   }

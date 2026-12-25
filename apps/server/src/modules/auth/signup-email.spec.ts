@@ -1,4 +1,4 @@
-import { githubConnections, trialClaims } from '@graph-execution-cloud/db';
+import { githubConnections } from '@graph-execution-cloud/db';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -84,7 +84,7 @@ const emailJobs = async (template: string) =>
   ).rows.filter((r) => r.payload.template === template);
 
 describe('POST /api/v1/auth/signup/email', () => {
-  it('creates the account, connects GitHub, grants the trial and queues the verify email', async () => {
+  it('creates the account, connects GitHub and queues the verify email', async () => {
     const { gh, jar } = await pendingFlow();
     const email = freshEmail();
     const res = await postEmail(email, jar);
@@ -104,13 +104,6 @@ describe('POST /api/v1/auth/signup/email', () => {
       .from(githubConnections)
       .where(eq(githubConnections.githubUserId, gh.id));
     expect(conn).toMatchObject({ status: 'active', githubLogin: gh.login });
-    const claims = await deps.db
-      .select()
-      .from(trialClaims)
-      .where(eq(trialClaims.githubUserId, gh.id));
-    expect(claims).toHaveLength(1);
-    expect(claims[0]!.userId).toBe(conn!.userId);
-
     const pending = res.cookies.find((c) => c.name === 'gx_pending_signup');
     expect(pending?.value ?? '').toBe('');
     expect(res.cookies.find((c) => c.name === 'gx_session')?.value).toBeTruthy();

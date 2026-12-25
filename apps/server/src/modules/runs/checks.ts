@@ -21,7 +21,8 @@ import {
   handleGitHubRevoked,
   isGitHubAuthError,
 } from '../github/revocation.js';
-import { limitsFor, type PlanLimits } from '../usage/limits.js';
+import { connectionToken } from '../github/service.js';
+import { RUN_LIMITS, type RunLimits } from '../usage/limits.js';
 import {
   effectiveProvider,
   providerUnavailable,
@@ -53,7 +54,7 @@ export interface CheckedStart {
   slicePrs: boolean;
   /** Stored as given even when `slicePrs` is false (the planner ignores it then). */
   prSize: PrSize;
-  limits: PlanLimits;
+  limits: RunLimits;
   repos: CheckedRepo[];
 }
 
@@ -105,7 +106,7 @@ async function githubTokenForRun(deps: Deps, userId: string): Promise<string> {
     .limit(1);
   if (!conn) throw githubNotConnectedForRun(deps);
   if (conn.status === 'revoked') throw githubRevokedForRun(deps);
-  return deps.crypto.decrypt(conn.ciphertext, conn.encryptionKeyVersion);
+  return connectionToken(conn, deps.crypto);
 }
 
 /** Whether the user has a valid API key of the provider's company. */
@@ -141,7 +142,9 @@ export async function checkResumeAccess(
     await deps.github.getUser(token);
   } catch (err) {
     if (!isGitHubAuthError(err)) throw err;
-    await deps.db.transaction((tx) => handleGitHubRevoked(tx, deps, run.userId));
+    await deps.db.transaction((tx) =>
+      handleGitHubRevoked(tx, deps, run.userId),
+    );
     throw githubRevokedForRun(deps);
   }
   if (
@@ -216,15 +219,6 @@ export async function checkStart(
   const provider = effectiveProvider(deps.config, user, input.provider);
   if (provider === 'codex' && !deps.config.FEATURE_CODEX)
     throw providerUnavailable();
-
-  const limits = limitsFor(user.plan);
-  if (input.repos.length > limits.reposPerRun) {
-    throw new AppError(
-      400,
-      'too_many_repos',
-      `A run can use at most ${limits.reposPerRun} repos. You gave ${input.repos.length}.`,
-    );
-  }
 
   const token = await githubTokenForRun(deps, user.id);
 
@@ -337,6 +331,17 @@ export async function checkStart(
   const accessMode: RunAccessMode =
     input.accessMode ?? (hasKey ? 'api_key' : 'subscription');
   if (accessMode === 'api_key' && !hasKey) throw accessMissing(deps, provider);
+  // A server with a model of its own has no subscription to sign in to.
+  if (
+    deps.config.AI_MODEL &&
+    provider === 'claude' &&
+    accessMode === 'subscription'
+  )
+    throw new AppError(
+      400,
+      'claude_access_missing',
+      `Add your key for this server's AI model at ${appUrl(deps)}/settings, then start the run.`,
+    );
 
   return {
     title: runTitle(input.prd, input.prdPath),
@@ -347,7 +352,7 @@ export async function checkStart(
     taskApproval: input.taskApproval ?? user.defaultTaskApproval,
     slicePrs: input.slicePrs ?? user.slicePrs,
     prSize: input.prSize ?? user.prSize,
-    limits,
+    limits: RUN_LIMITS,
     repos: checkedRepos,
   };
 }

@@ -14,7 +14,6 @@ import {
 import { SignupReviewPage } from './pages/auth/Approval';
 import { PrivacyPage, TermsPage } from './pages/legal/LegalPages';
 import { ConnectExpiredPage, ConnectPage } from './pages/connect/ConnectPage';
-import { HomePage } from './pages/landing/HomePage';
 import { HomeRedirect } from './pages/HomeRedirect';
 import { OnboardingPage } from './pages/Onboarding';
 import { OnboardingLayout } from './pages/OnboardingLayout';
@@ -31,18 +30,16 @@ import { NotFoundPage } from './pages/NotFound';
 import { ErrorPage } from './pages/ErrorPage';
 
 const routes: RouteObject[] = [
-  // Landing page for everyone, logged in or not.
-  { path: '/', element: <HomePage /> },
-  // The app's home: onboarding until it is done, then the runs. Login and the landing page's
-  // logged-in links come here.
-  {
-    path: '/home',
+  // The app's home: onboarding until it is done, then the runs. A logged-out visitor goes to
+  // /login, which links to sign up. `/home` is where a login ends.
+  ...['/', '/home'].map((path) => ({
+    path,
     element: (
       <RequireAuth>
         <HomeRedirect />
       </RequireAuth>
     ),
-  },
+  })),
   // Auth (no app bar)
   { path: '/signup', element: <SignUpPage /> },
   { path: '/signup/email', element: <SignUpEmailPage /> },
@@ -96,11 +93,14 @@ const routes: RouteObject[] = [
           { path: '/runs', element: <RunsListPage /> },
           { path: '/runs/:runId', element: <RunPage /> },
           { path: '/runs/:runId/tasks/:seq', element: <TaskScreen /> },
-          { path: '/runs/:runId/questions/:questionId', element: <QuestionPage /> },
+          {
+            path: '/runs/:runId/questions/:questionId',
+            element: <QuestionPage />,
+          },
           { path: '/notifications', element: <NotificationsPage /> },
           { path: '/usage', element: <UsagePage /> },
           { path: '/settings', element: <SettingsPage /> },
-          { path: '/settings/repos/:owner/:repo', element: <RepoSettingsPage /> },
+          { path: '/settings/repos/*', element: <RepoSettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

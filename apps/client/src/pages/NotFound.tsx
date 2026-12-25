@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router';
-import { launch } from './landing/launch/launch';
+import { launch } from '../effects/launch/launch';
 import '../styles/showcase.css';
 import './NotFound.css';
 

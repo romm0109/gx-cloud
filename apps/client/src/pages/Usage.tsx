@@ -1,8 +1,4 @@
-import type {
-  HourGrantView,
-  UsageEntry,
-  UsageView,
-} from '@graph-execution-cloud/contracts';
+import type { UsageEntry } from '@graph-execution-cloud/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useUsage, useUsageEntries } from '../api/usage';
@@ -12,48 +8,8 @@ import {
   formatMinutes,
   runStatusLook,
 } from '../data/status';
-import { HoursBalanceMeter } from '../components/HoursBalanceMeter';
 import { StatusPill } from '../components/ui';
-import { moreHoursMailto } from '../lib/contact';
 import './Usage.css';
-
-/** Each refund reason in words (PRD 7.16). */
-export const REFUND_REASON_TEXT: Record<string, string> = {
-  ours: 'a problem on our side',
-  internal_error: 'a problem on our side',
-  sign_in_timeout: 'sign-in timed out',
-  user_cancelled: 'cancelled before any task finished',
-  setup_failed: 'your repo doesn’t install or build here',
-  github_revoked: 'GitHub access wasn’t reconnected',
-  approval_expired: 'the plan wasn’t approved in time',
-  prd_incomplete: 'PRD incomplete',
-  ai_unavailable: 'the AI provider couldn’t be reached',
-  repo_access_lost: 'access to the repo was lost',
-  out_of_hours: 'Out of working hours',
-};
-
-function limitRows(l: UsageView['limits']): [string, string][] {
-  return [
-    ['Runs at once', String(l.activeRuns)],
-    ['Repos per run', String(l.reposPerRun)],
-    ['Agents at once', String(l.agentsAtOnce)],
-    ['Time to answer questions', formatMinutes(l.answerWindowMinutes)],
-  ];
-}
-
-export const HOURS_RULES =
-  "Hours count only while a run is building. Waiting for you, setup and opening PRs don't count. Runs that fail on our side are refunded. If your hours run out, the run saves its work and you can resume it within 30 days. Hours never expire.";
-
-/** `+10 h`, `−5 h` (a real minus sign), `+1 h 30 min`. */
-function signedHours(hours: number): string {
-  const text = formatMinutes(Math.round(Math.abs(hours) * 60));
-  return `${hours < 0 ? '−' : '+'}${text}`;
-}
-
-function grantLabel(g: HourGrantView): string {
-  if (g.kind === 'trial') return 'Free trial';
-  return g.hours < 0 ? 'Removed by gx' : 'Added by gx';
-}
 
 export function UsagePage() {
   const { data, isLoading, error } = useUsage();
@@ -71,27 +27,17 @@ export function UsagePage() {
       </div>
     );
   }
-  const active = data.hours.activeRuns;
+  const active = data.activeRuns;
   return (
     <div className="page rail-narrow usage">
-      <div className="row wrap" style={{ alignItems: 'baseline', gap: 12 }}>
-        <h1 className="page-title grow">Usage</h1>
-        <span className="fg2" style={{ fontSize: 13.5 }}>
-          {data.hours.onTrial
-            ? `Free trial · ${formatMinutes(Math.round(data.hours.grantedMs / 60_000))}`
-            : 'Working hours'}
-        </span>
-      </div>
+      <h1 className="page-title">Usage</h1>
 
-      <section aria-labelledby="u-balance" className="usage-balance">
-        <h2 id="u-balance" className="sr-only">
-          Balance
-        </h2>
-        <HoursBalanceMeter hours={data.hours} />
-        <p className="fg2" style={{ margin: 0, fontSize: 13.5 }}>
-          Need more hours? Email{' '}
-          <a href={moreHoursMailto(data.contactEmail)}>{data.contactEmail}</a>
-        </p>
+      <section
+        aria-labelledby="u-active"
+        className="usage-part"
+        style={{ marginTop: 32 }}
+      >
+        <h2 id="u-active">Active runs</h2>
         {active.length === 0 ? (
           <p className="fg2" style={{ margin: 0, fontSize: 15 }}>
             No active run
@@ -126,7 +72,9 @@ export function UsagePage() {
                   {run.title}
                 </Link>
                 <StatusPill
-                  look={run.needsInput ? NEEDS_INPUT : runStatusLook(run.status)}
+                  look={
+                    run.needsInput ? NEEDS_INPUT : runStatusLook(run.status)
+                  }
                   small
                 />
                 {run.paused && <StatusPill look={PAUSED} small />}
@@ -137,55 +85,6 @@ export function UsagePage() {
             ))}
           </ul>
         )}
-      </section>
-
-      <section aria-labelledby="u-rules" className="usage-part">
-        <h2 id="u-rules">
-          How hours count
-        </h2>
-        <p className="usage-rules fg2">{HOURS_RULES}</p>
-      </section>
-
-      <section aria-labelledby="u-grants" className="usage-part">
-        <h2 id="u-grants">
-          Hours added
-        </h2>
-        {data.grants.length === 0 ? (
-          <p className="fg2" style={{ margin: 0, fontSize: 14 }}>
-            No hours added yet.
-          </p>
-        ) : (
-          <ul
-            aria-label="Hours added"
-            style={{
-              listStyle: 'none',
-              margin: 0,
-              padding: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-            }}
-          >
-            {data.grants.map((g) => (
-              <li key={g.id} style={{ fontSize: 14 }}>
-                <span>{`${grantLabel(g)} · ${signedHours(g.hours)}`}</span>
-                {g.reason && <span className="fg2"> · {g.reason}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section aria-labelledby="u-limits" className="usage-part">
-        <h2 id="u-limits">Plan limits</h2>
-        <dl className="usage-limits">
-          {limitRows(data.limits).map(([k, v]) => (
-            <div key={k}>
-              <dt className="fg3">{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
       </section>
 
       <Ledger latest={data.entries} hasMore={data.hasMoreEntries} />
@@ -308,13 +207,8 @@ function Ledger({
   );
 }
 
-/**
- * `{run title} · {day} · {h min}`; a refunded row: `… · {reason ? `0 min · refunded: ${reason}` : '0 min · refunded'}`.
- * A deleted run's row reads `Deleted run`, with no link.
- */
+/** `{run title} · {day} · {h min}`. A deleted run's row reads `Deleted run`, with no link. */
 function EntryLine({ entry }: { entry: UsageEntry }) {
-  const reason =
-    entry.reason && (REFUND_REASON_TEXT[entry.reason] ?? entry.reason);
   return (
     <>
       {entry.runId ? (
@@ -323,15 +217,9 @@ function EntryLine({ entry }: { entry: UsageEntry }) {
         <span>Deleted run</span>
       )}
       <span className="fg2"> · {entry.day} · </span>
-      {entry.refunded ? (
-        <span className="mono" style={{ color: 'var(--ok)' }}>
-          {reason ? `0 min · refunded: ${reason}` : '0 min · refunded'}
-        </span>
-      ) : (
-        <span className="mono">
-          {formatMinutes(Math.round(entry.ms / 60_000))}
-        </span>
-      )}
+      <span className="mono">
+        {formatMinutes(Math.round(entry.ms / 60_000))}
+      </span>
     </>
   );
 }

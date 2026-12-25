@@ -7,7 +7,6 @@ import {
 import {
   githubConnections,
   runs,
-  trialClaims,
   type Db,
   type Tx,
 } from '@graph-execution-cloud/db';
@@ -18,7 +17,6 @@ import { getProcessCrypto, type Crypto } from '../../lib/crypto.js';
 import { AppError } from '../../lib/errors.js';
 import { assertCanDisconnectGitHub } from '../auth/identities.js';
 import { closeNotifications } from '../notifications/service.js';
-import { claimTrial } from '../usage/balance.js';
 
 /**
  * The user's GitHub connection through our classic OAuth App (data model §4).
@@ -105,14 +103,9 @@ export function returnUrl(
   deps: Pick<Deps, 'config'>,
   returnTo: GitHubReturnTo,
   error?: GitHubErrorCode,
-  trial?: 'granted' | 'already_claimed',
 ): string {
   const app = deps.config.APP_URL.replace(/\/$/, '');
-  const params = [
-    ...(error ? [`github_error=${error}`] : []),
-    ...(trial ? [`github_trial=${trial}`] : []),
-  ];
-  const query = params.length > 0 ? `?${params.join('&')}` : '';
+  const query = error ? `?github_error=${error}` : '';
   return returnTo === 'onboarding'
     ? `${app}/onboarding${query}`
     : `${app}/settings${query}#github`;
@@ -128,12 +121,12 @@ export async function startConnect(
 }
 
 /**
- * Stores the user's GitHub connection (token encrypted), claims the free trial, closes the
+ * Stores the user's GitHub connection (token encrypted), closes the
  * "Needs you" GitHub items and queues `resume_publishing`. Shared by the Settings connect flow
- * and GitHub sign-in. Returns the trial outcome: `undefined` for a reconnect of the user's own claim.
+ * and GitHub sign-in.
  */
 export async function saveConnection(
-  deps: Pick<Deps, 'crypto' | 'jobs' | 'config'>,
+  deps: Pick<Deps, 'crypto' | 'jobs'>,
   tx: Tx,
   userId: string,
   input: {
@@ -142,10 +135,9 @@ export async function saveConnection(
     scopes: string[];
     now: Date;
   },
-): Promise<'granted' | 'already_claimed' | undefined> {
+): Promise<void> {
   const { ghUser, token, scopes, now } = input;
   const { ciphertext, keyVersion } = deps.crypto.encrypt(token);
-  let trial: 'granted' | 'already_claimed' | undefined;
   const values = {
     githubUserId: ghUser.id,
     githubLogin: ghUser.login,
@@ -160,23 +152,16 @@ export async function saveConnection(
     .insert(githubConnections)
     .values({ userId, createdAt: now, ...values })
     .onConflictDoUpdate({ target: githubConnections.userId, set: values });
-  // The free trial, once per GitHub account. A claim of this user's own (a reconnect) says nothing.
-  const claimed = await claimTrial(tx, deps, userId, ghUser.id, now);
-  if (claimed === 'granted') trial = 'granted';
-  else {
-    const [claim] = await tx
-      .select({ userId: trialClaims.userId })
-      .from(trialClaims)
-      .where(eq(trialClaims.githubUserId, ghUser.id));
-    if (claim?.userId !== userId) trial = 'already_claimed';
-  }
   // Reconnected: the user's "Needs you" GitHub items close, but not those of runs held because
   // we lost access to a repo (R4.5): reconnecting doesn't give it back.
   const lostRepoRuns = await tx
     .select({ id: runs.id })
     .from(runs)
     .where(
-      and(eq(runs.userId, userId), eq(runs.githubHoldReason, 'repo_access_lost')),
+      and(
+        eq(runs.userId, userId),
+        eq(runs.githubHoldReason, 'repo_access_lost'),
+      ),
     );
   await closeNotifications(tx, {
     userId,
@@ -191,7 +176,6 @@ export async function saveConnection(
     { userId },
     { jobKey: `resume_publishing:${userId}` },
   );
-  return trial;
 }
 
 /**
@@ -239,7 +223,6 @@ export async function finishConnect(
   }
 
   const now = deps.clock.now();
-  let trial: 'granted' | 'already_claimed' | undefined;
   const linkedElsewhere = await deps.db
     .transaction(async (tx) => {
       const [other] = await tx
@@ -253,7 +236,7 @@ export async function finishConnect(
         )
         .limit(1);
       if (other) return true;
-      trial = await saveConnection(deps, tx, userId, {
+      await saveConnection(deps, tx, userId, {
         ghUser,
         token,
         scopes,
@@ -272,7 +255,7 @@ export async function finishConnect(
       throw err;
     });
   if (linkedElsewhere) return returnUrl(deps, returnTo, 'already_linked');
-  return returnUrl(deps, returnTo, undefined, trial);
+  return returnUrl(deps, returnTo);
 }
 
 async function findRow(
@@ -325,6 +308,27 @@ export async function disconnect(deps: Deps, userId: string): Promise<void> {
   });
 }
 
+/** Returns a token that still lasts, for the one that is stored. */
+export type TokenRefresher = (
+  userId: string,
+  stored: string,
+) => Promise<string>;
+let refresher: TokenRefresher | null = null;
+
+/** Set by `createDeps` where tokens expire (GitLab), for helpers whose callers only hold a `db`. */
+export function setTokenRefresher(r: TokenRefresher | null): void {
+  refresher = r;
+}
+
+/** The connection's decrypted token, renewed first when it is about to expire. */
+export async function connectionToken(
+  row: Pick<ConnectionRow, 'userId' | 'ciphertext' | 'encryptionKeyVersion'>,
+  crypto: Crypto,
+): Promise<string> {
+  const token = crypto.decrypt(row.ciphertext, row.encryptionKeyVersion);
+  return refresher ? refresher(row.userId, token) : token;
+}
+
 /** Decrypted token of an active connection. Throws 409 github_not_connected / github_revoked. */
 export async function getGitHubToken(
   db: Db | Tx,
@@ -334,7 +338,7 @@ export async function getGitHubToken(
   const row = await findRow(db, userId);
   if (!row) throw githubNotConnected();
   if (row.status !== 'active') throw githubRevoked();
-  return crypto.decrypt(row.ciphertext, row.encryptionKeyVersion);
+  return connectionToken(row, crypto);
 }
 
 /**

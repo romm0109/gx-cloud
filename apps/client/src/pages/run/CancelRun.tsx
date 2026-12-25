@@ -15,23 +15,22 @@ export function cancelConfirmText(
       <>
         Cancel this run? The finished work is published, the unfinished work
         as a draft PR on <span className="mono">{run.branch}</span>. The run
-        ends Cancelled, the working hours it used still count, and it can be
-        resumed for 7 days.
+        ends Cancelled, and it can be resumed for 7 days.
       </>
     );
   }
   if (!started) {
     return (
       <>
-        Cancel this run? Nothing has started, so there's no PR and it won't use
-        any of your working hours. The run ends Cancelled.
+        Cancel this run? Nothing has started, so there's no PR. The run ends
+        Cancelled.
       </>
     );
   }
   return (
     <>
       Cancel this run? No task has finished, so there's no PR. The run ends
-      Cancelled and you get back the working hours it used.
+      Cancelled.
     </>
   );
 }

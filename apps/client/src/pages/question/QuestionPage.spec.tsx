@@ -2,7 +2,6 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { mockFetch, renderWithProviders } from '../../test/render';
 import { QuestionPage } from './QuestionPage';
 import { withActions } from '../../test/actions';
-import { USAGE_BALANCE_KEY } from '../../api/usage';
 
 const RUN_ID = 'run_0192f0000000700000000000000000c3';
 const Q_ID = 'q_0192f0000000700000000000000000a1';
@@ -553,79 +552,5 @@ describe('QuestionPage', () => {
         text: 'Add a README task',
       });
     });
-  });
-});
-
-describe('QuestionPage with no working hours left', () => {
-  const hoursRoute = (leftMs: number) => () => ({
-    status: 200,
-    body: {
-      grantedMs: 28_800_000,
-      usedMs: 28_800_000 - leftMs,
-      leftMs,
-      trial: 'active',
-      onTrial: false,
-      activeRuns: [],
-    },
-  });
-  const BANNER =
-    'No working hours left. Answering will end this run as Partly done; finished work is still published.';
-
-  it('warns above the form at leftMs 0', async () => {
-    mockFetch({
-      [`GET /api/v1/questions/${Q_ID}`]: getRoute,
-      'GET /api/v1/usage/balance': hoursRoute(0),
-    });
-    render();
-    const banner = await screen.findByText(BANNER);
-    expect(banner.closest('[role="status"]')).toHaveClass('q-note-warn');
-    expect(
-      screen.getByRole('heading', { name: 'Where should refunds be stored?' }),
-    ).toBeInTheDocument();
-  });
-
-  it('shows no warning while hours are left', async () => {
-    mockFetch({
-      [`GET /api/v1/questions/${Q_ID}`]: getRoute,
-      'GET /api/v1/usage/balance': hoursRoute(60_000),
-    });
-    const { queryClient } = render();
-    await screen.findByRole('heading', {
-      name: 'Where should refunds be stored?',
-    });
-    await waitFor(() =>
-      expect(queryClient.getQueryData(USAGE_BALANCE_KEY)).toBeDefined(),
-    );
-    expect(screen.queryByText(BANNER)).toBeNull();
-  });
-
-  it('shows no warning once the question is answered', async () => {
-    mockFetch({
-      [`GET /api/v1/questions/${Q_ID}`]: () => ({
-        status: 200,
-        body: {
-          question: question({
-            status: 'answered',
-            answer: {
-              optionId: 'column',
-              text: null,
-              via: 'web',
-              at: new Date().toISOString(),
-            },
-          }),
-          run: { id: RUN_ID, title: 'Checkout flow', status: 'running' },
-          openQuestionIds: [],
-        },
-      }),
-      'GET /api/v1/usage/balance': hoursRoute(0),
-    });
-    const { queryClient } = render();
-    await waitFor(() =>
-      expect(queryClient.getQueryData(USAGE_BALANCE_KEY)).toBeDefined(),
-    );
-    await waitFor(() =>
-      expect(screen.queryByText('Loading question…')).toBeNull(),
-    );
-    expect(screen.queryByText(BANNER)).toBeNull();
   });
 });

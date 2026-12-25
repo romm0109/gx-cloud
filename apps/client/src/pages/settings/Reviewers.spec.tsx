@@ -61,7 +61,7 @@ function setup(items: ReviewerDto[], extra: Record<string, MockRoute> = {}) {
   });
   const result = renderWithProviders(<RepoSettingsPage />, {
     route: '/settings/repos/acme/api',
-    path: '/settings/repos/:owner/:repo',
+    path: '/settings/repos/*',
   });
   return { fetchMock, ...result };
 }
@@ -257,7 +257,7 @@ describe('Reviewers card', () => {
     });
     renderWithProviders(<RepoSettingsPage />, {
       route: '/settings/repos/acme/api#reviewers',
-      path: '/settings/repos/:owner/:repo',
+      path: '/settings/repos/*',
     });
     await waitFor(() => expect(scroll).toHaveBeenCalled());
     const card = scroll.mock.contexts.at(-1) as HTMLElement;

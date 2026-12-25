@@ -1,5 +1,7 @@
 // §6.2 Onboarding (first login). Design: docs/design/dashboard/screens/Onboarding.dc.html
 import {
+  gitHostName,
+  gitHostText,
   ANTHROPIC_KEY_RE,
   GITHUB_ERROR_MESSAGES,
   type GitHubErrorCode,
@@ -12,10 +14,10 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { isGitHubTrialCode, TrialNote, type GitHubTrialCode } from './githubTrial';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useCreateApiKey } from '../api/api-keys';
 import { useCredentials, useSaveAnthropicKey } from '../api/credentials';
+import { ownModel } from '../api/server-info';
 import { githubConnectUrl } from '../api/github';
 import {
   getClaudeChoice,
@@ -26,7 +28,10 @@ import {
 } from '../api/onboarding';
 import { Icon } from '../components/Icon';
 import { CopyField, InlineError, Rich, Skeleton } from '../components/ui';
-import { KEY_PLACEHOLDER, START_RUN_PROVIDER_NOTE } from '../data/agentSnippets';
+import {
+  KEY_PLACEHOLDER,
+  START_RUN_PROVIDER_NOTE,
+} from '../data/agentSnippets';
 import { RepoPicker } from './settings/RepoPicker';
 import { AgentSetupSnippets } from './settings/Sections';
 import '../styles/showcase.css';
@@ -161,7 +166,6 @@ export function OnboardingPage() {
   const [anthropicKey, setAnthropicKey] = useState('');
   const [anthropicErr, setAnthropicErr] = useState<string | null>(null);
   const [callbackError, setCallbackError] = useState('');
-  const [trial, setTrial] = useState<GitHubTrialCode | null>(null);
   const [picking, setPicking] = useState(false);
   const chooseRef = useRef<HTMLButtonElement>(null);
 
@@ -179,18 +183,11 @@ export function OnboardingPage() {
   // The GitHub OAuth callback lands here with ?github_error=…: show it once, then clean the URL.
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    const trialCode = params.get('github_trial');
     const code = params.get('github_error');
-    if (isGitHubTrialCode(trialCode)) setTrial(trialCode);
-    if (code === null) {
-      if (trialCode !== null) {
-        void navigate({ search: '', hash: location.hash }, { replace: true });
-      }
-      return;
-    }
+    if (code === null) return;
     setCallbackError(
       GITHUB_ERROR_CODES.includes(code as GitHubErrorCode)
-        ? GITHUB_ERROR_MESSAGES[code as GitHubErrorCode]
+        ? gitHostText(GITHUB_ERROR_MESSAGES[code as GitHubErrorCode])
         : GITHUB_ERROR_MESSAGES.github_unavailable,
     );
     void navigate({ search: '', hash: location.hash }, { replace: true });
@@ -238,11 +235,16 @@ export function OnboardingPage() {
     setChoice(v);
   };
 
+  // The server has one model of its own: a key for it, and no subscription to choose.
+  const model = ownModel();
+
   const saveAnthropicKey = () => {
     const value = anthropicKey.trim();
-    if (!ANTHROPIC_KEY_RE.test(value)) {
+    if (model ? !value : !ANTHROPIC_KEY_RE.test(value)) {
       setAnthropicErr(
-        'That doesn’t look like an Anthropic API key. It starts with sk-ant-.',
+        model
+          ? 'Enter the key.'
+          : 'That doesn’t look like an Anthropic API key. It starts with sk-ant-.',
       );
       return;
     }
@@ -273,8 +275,9 @@ export function OnboardingPage() {
   const gh = data.github;
   const keySaved = data.claudeAccess === 'api_key';
   const savedKey = credentials.data?.anthropic ?? null;
-  const selectedAccess =
-    access ?? (keySaved ? 'api' : choice === 'subscription' ? 'sub' : null);
+  const selectedAccess = model
+    ? 'api'
+    : (access ?? (keySaved ? 'api' : choice === 'subscription' ? 'sub' : null));
   const githubDone = gh.connected && !gh.revoked && gh.repoCount > 0;
   const hasKey = newKey !== null || data.apiKeys.count > 0;
   // An agent that connected by signing in needs no key (the server's `done` says the same).
@@ -335,34 +338,29 @@ export function OnboardingPage() {
         {/* 1. GitHub */}
         <Step
           n={1}
-          title="Connect GitHub"
+          title={gitHostText('Connect GitHub')}
           state={stateOf(0)}
           status={githubDone && <Done />}
           inline={githubDone}
         >
           {callbackError && <InlineError>{callbackError}</InlineError>}
-          {trial && (
-            <p className="ob-desc" role="status">
-              <TrialNote code={trial} />
-            </p>
-          )}
           {!gh.connected ? (
             <>
               <p className="ob-desc">
-                Sign in with GitHub and choose the repos gx Cloud may use. We
-                only push to each run's own branch.
+                Sign in with {gitHostName()} and choose the repos gx Cloud may
+                use. We only push to each run's own branch.
               </p>
               <a
                 href={connectUrl}
                 className="btn btn-primary"
                 style={{ alignSelf: 'flex-start' }}
               >
-                <Icon name="github" size={16} /> Connect GitHub
+                <Icon name="github" size={16} /> Connect {gitHostName()}
               </a>
             </>
           ) : gh.revoked ? (
             <InlineError action={<a href={connectUrl}>Reconnect</a>}>
-              GitHub access was revoked.
+              {gitHostName()} access was revoked.
             </InlineError>
           ) : gh.repoCount === 0 ? (
             <>
@@ -436,11 +434,7 @@ export function OnboardingPage() {
               )}
               <button
                 type="button"
-                className={
-                  stateOf(1) === 'current'
-                    ? 'btn btn-primary'
-                    : 'btn'
-                }
+                className={stateOf(1) === 'current' ? 'btn btn-primary' : 'btn'}
                 style={{ alignSelf: 'flex-start' }}
                 onClick={createApiKey}
                 disabled={createKey.isPending}
@@ -538,7 +532,7 @@ export function OnboardingPage() {
         {/* 4. Claude access (optional) */}
         <Step
           n={4}
-          title="Choose how runs use Claude"
+          title={model ? 'Add your AI key' : 'Choose how runs use Claude'}
           state={stateOf(3)}
           status={
             keySaved ? (
@@ -558,66 +552,71 @@ export function OnboardingPage() {
         >
           {savedKey?.status === 'invalid' && (
             <InlineError>
-              Anthropic rejected your saved key. Save a new one, or use your
-              subscription.
+              {model
+                ? 'Your saved key was rejected. Save a new one.'
+                : 'Anthropic rejected your saved key. Save a new one, or use your subscription.'}
             </InlineError>
           )}
-          <fieldset className="ob-options">
-            <legend className="sr-only">How runs use Claude</legend>
-            <label
-              className={`ob-option${selectedAccess === 'api' ? ' is-on' : ''}`}
-            >
-              <input
-                type="radio"
-                name="access"
-                checked={selectedAccess === 'api'}
-                onChange={() => {
-                  setAccess('api');
-                  if (!keySaved) chooseClaude(null);
-                }}
-              />
-              <span>
-                <span style={{ display: 'block', fontWeight: 600 }}>
-                  Anthropic API key
+          {!model && (
+            <fieldset className="ob-options">
+              <legend className="sr-only">How runs use Claude</legend>
+              <label
+                className={`ob-option${selectedAccess === 'api' ? ' is-on' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="access"
+                  checked={selectedAccess === 'api'}
+                  onChange={() => {
+                    setAccess('api');
+                    if (!keySaved) chooseClaude(null);
+                  }}
+                />
+                <span>
+                  <span style={{ display: 'block', fontWeight: 600 }}>
+                    Anthropic API key
+                  </span>
+                  <span className="fg2" style={{ fontSize: 13 }}>
+                    Runs bill your API account. Nothing to do at run start.
+                  </span>
                 </span>
-                <span className="fg2" style={{ fontSize: 13 }}>
-                  Runs bill your API account. Nothing to do at run start.
+              </label>
+              <label
+                className={`ob-option${selectedAccess === 'sub' ? ' is-on' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="access"
+                  checked={selectedAccess === 'sub'}
+                  onChange={() => {
+                    setAccess('sub');
+                    chooseClaude('subscription');
+                  }}
+                />
+                <span>
+                  <span style={{ display: 'block', fontWeight: 600 }}>
+                    Use my subscription
+                  </span>
+                  <span className="fg2" style={{ fontSize: 13 }}>
+                    You sign in with your Claude subscription once at the start
+                    of each run.
+                  </span>
                 </span>
-              </span>
-            </label>
-            <label
-              className={`ob-option${selectedAccess === 'sub' ? ' is-on' : ''}`}
-            >
-              <input
-                type="radio"
-                name="access"
-                checked={selectedAccess === 'sub'}
-                onChange={() => {
-                  setAccess('sub');
-                  chooseClaude('subscription');
-                }}
-              />
-              <span>
-                <span style={{ display: 'block', fontWeight: 600 }}>
-                  Use my subscription
-                </span>
-                <span className="fg2" style={{ fontSize: 13 }}>
-                  You sign in with your Claude subscription once at the start of
-                  each run.
-                </span>
-              </span>
-            </label>
-          </fieldset>
+              </label>
+            </fieldset>
+          )}
           {selectedAccess === 'api' && !keySaved && (
             <div className="field">
-              <label htmlFor="ob-ant-key">Anthropic API key</label>
+              <label htmlFor="ob-ant-key">
+                {model ? `Key for ${model}` : 'Anthropic API key'}
+              </label>
               <div className="row wrap" style={{ gap: 8 }}>
                 <input
                   id="ob-ant-key"
                   className="input mono grow"
                   type="password"
                   autoComplete="off"
-                  placeholder="sk-ant-…"
+                  placeholder={model ? undefined : 'sk-ant-…'}
                   value={anthropicKey}
                   aria-invalid={anthropicErr ? true : undefined}
                   aria-describedby={anthropicErr ? 'ob-ant-err' : 'ob-ant-hint'}
@@ -653,7 +652,7 @@ export function OnboardingPage() {
               {savedKey ? (
                 <span className="mono">({savedKey.hint})</span>
               ) : null}
-              . Runs bill your API account.
+              {model ? '.' : '. Runs bill your API account.'}
             </p>
           )}
           {!claudeDone && (

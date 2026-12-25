@@ -16,6 +16,7 @@ import {
 import { repos, repoReviewers, withTx } from '@graph-execution-cloud/db';
 import { and, asc, eq } from 'drizzle-orm';
 import { BUILTIN_INSTRUCTIONS } from 'graph-execution/api';
+import { gitWebUrl } from '../../config.js';
 import type { Deps } from '../../deps.js';
 import { AppError } from '../../lib/errors.js';
 import { withGitHub } from '../github/revocation.js';
@@ -346,9 +347,11 @@ export async function getReviewerRepoFile(
     );
   }
 
-  const web = deps.config.GITHUB_WEB_URL.replace(/\/+$/, '');
+  const web = gitWebUrl(deps.config);
   const b = branch ?? repo.defaultBaseBranch ?? 'HEAD';
-  const base = `${web}/${repo.fullName}`;
+  // GitLab keeps a project's pages under `/-/`.
+  const gitlab = deps.config.GIT_HOST === 'gitlab';
+  const base = `${web}/${repo.fullName}${gitlab ? '/-' : ''}`;
   const file = encodeURIComponent(repoFile);
   return {
     status,
@@ -357,6 +360,6 @@ export async function getReviewerRepoFile(
     editUrl:
       status === 'found'
         ? `${base}/edit/${b}/${file}`
-        : `${base}/new/${b}?filename=${file}`,
+        : `${base}/new/${b}?${gitlab ? 'file_name' : 'filename'}=${file}`,
   };
 }

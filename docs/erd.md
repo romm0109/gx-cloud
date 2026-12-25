@@ -128,7 +128,7 @@ erDiagram
   %% ── Runs ─────────────────────────────────────────────────
   runs {
     uuid id PK
-    uuid user_id FK "active runs limited by plan"
+    uuid user_id FK
     text title
     text prd_text "?"
     jsonb planned_test_cases "?"

@@ -6,7 +6,6 @@ import {
   sandboxes,
   slices,
   tasks,
-  usageDays,
   withTx,
 } from '@graph-execution-cloud/db';
 import { toApiId } from '@graph-execution-cloud/shared';
@@ -20,7 +19,6 @@ import {
 } from '../../../test/helpers.js';
 import { openQuestionRow } from '../../../test/deadlines.js';
 import { seedRun, seedSandbox } from '../../../test/runs.js';
-import { seedGrant } from '../../../test/usage.js';
 import { buildApp } from '../../app.js';
 import { answerQuestions } from '../questions/service.js';
 import { getRunDetail } from '../runs/service.js';
@@ -257,38 +255,6 @@ describe('pause and resume', () => {
       computeUsedMs: 10 * MIN,
       computeCountingSince: at(12),
     });
-  });
-
-  it('does not count a run answered after the balance ran out, and sends no hard_stop', async () => {
-    const r = await runningRun();
-    const questionId = await idleWithQuestion(r);
-    // While it waited, the user's other work used up the 8 granted hours.
-    await seedGrant(deps, r.user.id, 8 * 60 * MIN);
-    await deps.db
-      .update(usageDays)
-      .set({ ms: 8 * 60 * MIN })
-      .where(eq(usageDays.runId, r.run.id));
-
-    deps.clock.set(at(12));
-    await answerQuestions(
-      deps,
-      r.user.id,
-      [{ questionId, optionId: 'pg' }],
-      'web',
-    );
-    await runJobsUntilIdle(deps);
-
-    expect((await runRow(r.run.id)).computeCountingSince).toBeNull();
-    const stops = await deps.db
-      .select()
-      .from(runnerCommands)
-      .where(
-        and(
-          eq(runnerCommands.runId, r.run.id),
-          eq(runnerCommands.type, 'hard_stop'),
-        ),
-      );
-    expect(stops).toEqual([]);
   });
 
   it('resumes a paused sandbox after an answer, and compute counts again', async () => {

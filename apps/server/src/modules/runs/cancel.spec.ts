@@ -14,7 +14,6 @@ import {
   slices,
   tasks,
 } from '@graph-execution-cloud/db';
-import { addGrant } from '../usage/balance.js';
 import { fromApiId } from '@graph-execution-cloud/shared';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -38,10 +37,9 @@ import { toApiId } from '@graph-execution-cloud/shared';
 import { runJobsUntilIdle } from '../../../test/helpers.js';
 import { seedSlicedRun } from '../../../test/sliced-run.js';
 import { publishSliceJob } from '../prs/slice-publish.js';
-import { cancelRun, stopRunForAi, stopRunForHours } from './cancel.js';
-import { cancelEndReason } from './cancel-reason.js';
+import { cancelRun, stopRunForAi } from './cancel.js';
 import { resumeRun } from './resume.js';
-import { endRun, getRunDetail } from './service.js';
+import { getRunDetail } from './service.js';
 
 let deps: TestDeps;
 let app: FastifyInstance;
@@ -760,9 +758,6 @@ describe('ai_unavailable: the run stops through the cancel path (R4.4)', () => {
     // On an ended run it's a no-op too.
     expect(await withTx(deps.db, (tx) => stopRunForAi(tx, deps, s.run.id))).toBe(false);
 
-    await withTx(deps.db, (tx) =>
-      addGrant(tx, s.user.id, { kind: 'admin', ms: 100 * 3_600_000 }, deps.clock.now()),
-    );
     // The run uses the user's API key, so the resume needs one.
     const { ciphertext, keyVersion } = deps.crypto.encrypt('sk-ant-test');
     await deps.db.insert(agentCredentials).values({
@@ -837,70 +832,5 @@ describe('ai_unavailable: the run stops through the cancel path (R4.4)', () => {
       status: 'cancelled',
       endReason: 'user_cancelled',
     });
-  });
-});
-
-describe('stopRunForHours: the run ran out of hours', () => {
-  const lockedRun = (runId: string) =>
-    withTx(deps.db, async (tx) => {
-      const [run] = await tx.select().from(runs).where(eq(runs.id, runId)).for('update');
-      return stopRunForHours(tx, deps, run!);
-    });
-  const runRow = async (runId: string) =>
-    (await deps.db.select().from(runs).where(eq(runs.id, runId)))[0]!;
-
-  it('with a merged task: moves to opening_prs with out_of_hours, stops counting, cancels the sandboxes, ends charged', async () => {
-    const u = await setup();
-    const r = await runningRun(u, ['merged', 'running']);
-    deps.clock.advance(10 * 60_000);
-    expect(await lockedRun(r.runId)).toBe(true);
-    const row = await runRow(r.runId);
-    expect(row.status).toBe('opening_prs');
-    expect(row.cancelRequestedAt).not.toBeNull();
-    expect(row.computeCountingSince).toBeNull();
-    expect(row.computeUsedMs).toBe(10 * 60_000);
-    const [moved] = (
-      await deps.db
-        .select()
-        .from(runEvents)
-        .where(and(eq(runEvents.runId, r.runId), eq(runEvents.type, 'run.status')))
-    ).filter((e) => (e.data as { to?: string }).to === 'opening_prs');
-    expect(moved!.data).toMatchObject({ cancelRequested: true, endReason: 'out_of_hours' });
-    expect((await commandsOf(r.runId)).map((c) => c.type)).toEqual(['cancel']);
-    // A second stop changes nothing.
-    expect(await lockedRun(r.runId)).toBe(false);
-
-    // Once published, the run ends with the reason it was stopped with, and is not refunded.
-    await deps.db.transaction(async (tx) => {
-      await endRun(tx, deps, r.runId, {
-        status: 'cancelled',
-        endReason: await cancelEndReason(tx, r.runId),
-      });
-    });
-    expect(await runRow(r.runId)).toMatchObject({
-      status: 'cancelled',
-      endReason: 'out_of_hours',
-    });
-    expect(await isHoursRefunded(deps, r.runId)).toBe(false);
-  });
-
-  it('with no merged task: ends at once, not refunded', async () => {
-    const u = await setup();
-    const r = await runningRun(u, ['running']);
-    deps.clock.advance(10 * 60_000);
-    expect(await lockedRun(r.runId)).toBe(true);
-    expect(await runRow(r.runId)).toMatchObject({
-      status: 'cancelled',
-      endReason: 'out_of_hours',
-      computeCountingSince: null,
-    });
-    expect(await isHoursRefunded(deps, r.runId)).toBe(false);
-  });
-
-  it('does nothing on a run already cancelled or ended', async () => {
-    const u = await setup();
-    const r = await runningRun(u, ['running']);
-    await cancel(u, r.apiId);
-    expect(await lockedRun(r.runId)).toBe(false);
   });
 });

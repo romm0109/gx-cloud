@@ -8,7 +8,7 @@ import { scheduleSlices } from '../../modules/sandboxes/slice-jobs.js';
 import type { EventHandler } from './index.js';
 
 export const INVALID_PLAN_DETAIL =
-  "Planning produced an invalid task list. This run's hours are refunded.";
+  "Planning produced an invalid task list.";
 
 /** The statuses in which feedback may replace the task list (before any work starts). */
 const REPLACEABLE = new Set(['planning', 'waiting_for_you']);

@@ -1,4 +1,6 @@
 import {
+  gitHostName,
+  gitHostText,
   BUILTIN_NAMES,
   PROVIDER_LABELS,
   RUN_PHASE_LABELS,
@@ -54,7 +56,10 @@ import {
   buildReviewersFile,
   checkReviewersFile,
 } from '../repos/reviewers-file.js';
-import { CONTACT_EMAIL, fromApiId, toApiId } from '@graph-execution-cloud/shared';
+import {
+  fromApiId,
+  toApiId,
+} from '@graph-execution-cloud/shared';
 import {
   and,
   asc,
@@ -77,13 +82,6 @@ import { resumableUntil, resumeSlices } from './resumable.js';
 import { activityView } from '../events/stream.js';
 import { blockedTaskIds } from './blocked.js';
 import { openQuestionViews } from '../questions/service.js';
-import {
-  LOW_BALANCE_MS,
-  planLabel,
-  type PlanLimits,
-} from '../usage/limits.js';
-import { balanceOf, notifyNoBalance } from '../usage/balance.js';
-import { formatCompute } from '../deadlines/compute.js';
 import { checkStart } from './checks.js';
 import { moveRun } from './state.js';
 import { precheckPrd } from '../prd/precheck.js';
@@ -125,7 +123,10 @@ export function endKindFor(
 }
 
 /** The user's time zone (IANA), or undefined when unset. */
-async function userTimezone(tx: Tx, userId: string): Promise<string | undefined> {
+async function userTimezone(
+  tx: Tx,
+  userId: string,
+): Promise<string | undefined> {
   const [row] = await tx
     .select({ timezone: users.timezone })
     .from(users)
@@ -188,7 +189,11 @@ export async function endRun(
   // Marks when the run last counted, so a stop sent before the end isn't taken as sent for a
   // later stretch (a resume).
   if (run.computeCountingSince) {
-    await appendRunEvent(tx, { runId, type: 'compute.paused', data: { usedMs } });
+    await appendRunEvent(tx, {
+      runId,
+      type: 'compute.paused',
+      data: { usedMs },
+    });
   }
   const refundReason = end.endReason ?? endKind;
   let refunded = false;
@@ -228,7 +233,8 @@ export async function endRun(
           }
         : {}),
       // When the AI provider's limit resets, in the user's time zone (`ai_unavailable`).
-      ...(end.endReason === 'ai_unavailable' && futureAiResetsAt(run.aiResetsAt, now)
+      ...(end.endReason === 'ai_unavailable' &&
+      futureAiResetsAt(run.aiResetsAt, now)
         ? {
             aiResetsAt: run.aiResetsAt!,
             timezone: await userTimezone(tx, run.userId),
@@ -658,7 +664,10 @@ export async function getRunDetail(
   ]);
   const taskRows = isLive(run.status)
     ? savedTasks
-    : savedTasks.map(({ task, repo }) => ({ task: cutOff(task, run.endedAt), repo }));
+    : savedTasks.map(({ task, repo }) => ({
+        task: cutOff(task, run.endedAt),
+        repo,
+      }));
   const sliceList = await sliceViews(
     db,
     run.id,
@@ -814,7 +823,12 @@ export async function getRunDetail(
   };
 }
 
-const CUT_OFF_STATES = new Set(['running', 'validating', 'merging', 'escalated']);
+const CUT_OFF_STATES = new Set([
+  'running',
+  'validating',
+  'merging',
+  'escalated',
+]);
 export const CUT_OFF_CAUSE = 'The run stopped before this task was done.';
 
 /**
@@ -982,7 +996,11 @@ export async function appendProgress(
   runId: string,
   message: string,
 ): Promise<void> {
-  await appendRunEvent(tx, { runId, type: PROGRESS_EVENT, data: { message } });
+  await appendRunEvent(tx, {
+    runId,
+    type: PROGRESS_EVENT,
+    data: { message: gitHostText(message) },
+  });
 }
 
 /** How an ended run ended (`RunDetail.end`), null while it's active. */
@@ -1170,10 +1188,10 @@ const repoLostAgentMessage = (
   run: Pick<RunRow, 'githubHoldRepo' | 'githubHoldUntil'>,
   url: string,
 ): string =>
-  `We lost access to ${run.githubHoldRepo ?? "one of the run's repos"} on GitHub, so the run waits. ` +
-  `Ask the user to restore the access (the repo must exist and their GitHub account must be able to push to it)` +
+  `We lost access to ${run.githubHoldRepo ?? "one of the run's repos"} on ${gitHostName()}, so the run waits. ` +
+  `Ask the user to restore the access (the repo must exist and their ${gitHostName()} account must be able to push to it)` +
   (run.githubHoldUntil ? ` by ${run.githubHoldUntil.toISOString()}` : '') +
-  `, then to choose Try again at ${url}. The run then goes on. Reconnecting GitHub in Settings isn't enough.`;
+  `, then to choose Try again at ${url}. The run then goes on. Reconnecting ${gitHostName()} in Settings isn't enough.`;
 
 function agentMessage(
   run: RunRow,
@@ -1208,7 +1226,7 @@ function agentMessage(
   }
   if (run.status === 'signing_in' && run.provider === 'codex') {
     const deadline = run.signInExpiresAt
-      ? ` The sign-in must be done by ${run.signInExpiresAt.toISOString()}, or the run is cancelled and refunded.`
+      ? ` The sign-in must be done by ${run.signInExpiresAt.toISOString()}, or the run is cancelled.`
       : '';
     return run.signInUrl && run.signInUserCode
       ? `Show the user this link and ask them to sign in with their ChatGPT account and enter the code ${run.signInUserCode}: ${run.signInUrl}. ` +
@@ -1221,7 +1239,7 @@ function agentMessage(
       ? `Show the user this link and ask them to sign in to their ${PROVIDER_LABELS[run.provider]} subscription: ${run.signInUrl}. ` +
           `The sign-in page gives them a code: ask them to paste it to you, then call submit_sign_in_code with runId "${s.id}" and the code.` +
           (run.signInExpiresAt
-            ? ` The sign-in must be done by ${run.signInExpiresAt.toISOString()}, or the run is cancelled and refunded.`
+            ? ` The sign-in must be done by ${run.signInExpiresAt.toISOString()}, or the run is cancelled.`
             : '')
       : `The ${PROVIDER_LABELS[run.provider]} sign-in link is being prepared. Call get_run_status with runId "${s.id}" again in a few seconds.`;
   }
@@ -1258,7 +1276,8 @@ function forAgent(
     signInUrl: run.signInUrl,
     signIn,
     openQuestions,
-    message: message ?? questionsMessage ?? agentMessage(run, summary, position, prs),
+    message:
+      message ?? questionsMessage ?? agentMessage(run, summary, position, prs),
     slicePrs: run.slicePrs,
     prSize: run.prSize,
     // `get_run_status` sets it from the run detail; a run just started can't be resumed.
@@ -1279,14 +1298,8 @@ export async function getRunStatusForAgent(
     signInView(deps.db, run),
     getRunDetail(deps, userId, apiId),
   ]);
-  // The run's limit is what the balance still allows now plus what this run has used.
-  const balance = await balanceOf(deps.db, userId, deps.clock.now());
   const summary = {
     ...plain!,
-    compute: {
-      ...plain!.compute,
-      limitMs: Math.max(0, balance.leftMs) + plain!.compute.usedMs,
-    },
     repos: detail.repos,
   };
   const sandboxRows: SandboxRow[] = await deps.db
@@ -1303,7 +1316,10 @@ export async function getRunStatusForAgent(
   return {
     // The reset only while it is ahead (as the run page shows it).
     ...forAgent(
-      { ...run, aiResetsAt: detail.aiResetsAt ? new Date(detail.aiResetsAt) : null },
+      {
+        ...run,
+        aiResetsAt: detail.aiResetsAt ? new Date(detail.aiResetsAt) : null,
+      },
       summary,
       undefined,
       open,
@@ -1364,21 +1380,6 @@ export async function startRunForAgent(
 
 export const headBranchFor = (runId: string) => `gx/${toApiId('run', runId)}`;
 
-/** A start refused because the plan's active runs are all in use (PRD 7.1). */
-const activeRunLimit = (plan: string, limit: number, activeIds: string[]) => {
-  const ids = activeIds.map((id) => toApiId('run', id));
-  const which =
-    limit === 1
-      ? `Run ${ids[0]} is still active, and the ${planLabel(plan)} plan allows 1 active run.`
-      : `You have ${ids.length} active runs, the ${planLabel(plan)} plan's limit.`;
-  return new AppError(
-    409,
-    'active_run_limit',
-    `${which} Cancel one or wait for one to end before starting another.`,
-    { runId: ids[0], runIds: ids, activeRuns: limit },
-  );
-};
-
 function pgError(err: unknown): { code?: string; constraint?: string } {
   const e = err as {
     code?: string;
@@ -1402,114 +1403,13 @@ async function findByIdempotencyKey(
   return row;
 }
 
-/** The user's active runs' ids, oldest first. */
-async function findActiveRunIds(
-  db: Db | Tx,
-  userId: string,
-): Promise<string[]> {
-  const rows = await db
-    .select({ id: runs.id })
-    .from(runs)
-    .where(
-      and(
-        eq(runs.userId, userId),
-        inArray(runs.status, [...ACTIVE_RUN_STATUSES]),
-      ),
-    )
-    .orderBy(asc(runs.createdAt), asc(runs.id));
-  return rows.map((r) => r.id);
-}
-
 /**
- * The start checks that need the locked user row (PRD 6.2, 7.1): the hour balance (none left,
- * or under an hour without `acceptLowHours`; skipped on the `internal` plan), then the plan's active runs. Call it inside
- * the start's transaction, after `select … for update` on the user: the lock serializes a user's
- * starts, so the checks can't race. `startRun` uses it.
- */
-export async function checkStartInTx(
-  tx: Tx,
-  user: Pick<UserRow, 'id' | 'plan' | 'timezone'>,
-  limits: PlanLimits,
-  now: Date,
-  /** `tool`: the MCP tool to call again in the `low_hours` message (`resume_run` from a resume). */
-  opts: { acceptLowHours?: boolean; tool?: 'start_run' | 'resume_run' } = {},
-): Promise<void> {
-  // The plan read now: an operator may have changed it since the request was authenticated.
-  const [live] = await tx
-    .select({ plan: users.plan })
-    .from(users)
-    .where(eq(users.id, user.id))
-    .limit(1);
-  const plan = live?.plan ?? user.plan;
-  if (plan !== 'internal') {
-    const balance = await balanceOf(tx, user.id, now);
-    if (balance.leftMs <= 0) {
-      throw new AppError(
-        429,
-        'no_hours',
-        balance.trial === 'none'
-          ? 'Connect GitHub to get your 10 free working hours.'
-          : `You have no working hours left. Need more hours? Email ${CONTACT_EMAIL}.`,
-        { leftMs: 0, contactEmail: CONTACT_EMAIL, trial: balance.trial },
-      );
-    }
-    if (balance.leftMs < LOW_BALANCE_MS && !opts.acceptLowHours) {
-      const active = await tx
-        .select({
-          id: runs.id,
-          title: runs.title,
-          countingSince: runs.computeCountingSince,
-        })
-        .from(runs)
-        .where(
-          and(
-            eq(runs.userId, user.id),
-            inArray(runs.status, [...ACTIVE_RUN_STATUSES]),
-          ),
-        )
-        .orderBy(asc(runs.createdAt), asc(runs.id));
-      throw new AppError(
-        409,
-        'low_hours',
-        `You have ${formatCompute(balance.leftMs)} of working time left. If it runs out, the run saves its work and stops, and you can resume it when you have more hours. Ask the user, and if they want to go ahead call ${opts.tool ?? 'start_run'} again with acceptLowHours: true.`,
-        {
-          leftMs: balance.leftMs,
-          activeRuns: active.map((r) => ({
-            runId: toApiId('run', r.id),
-            title: r.title,
-            counting: r.countingSince !== null,
-          })),
-        },
-      );
-    }
-  }
-  const active = await findActiveRunIds(tx, user.id);
-  if (active.length >= limits.activeRuns)
-    throw activeRunLimit(user.plan, limits.activeRuns, active);
-}
-
-/**
- * After a start or a resume refused with `no_hours` (`checkStartInTx`): the `no_balance`
- * notification, in its own transaction (the refusal rolled back the caller's).
- */
-export async function notifyIfNoHours(
-  deps: Deps,
-  user: UserRow,
-  err: unknown,
-): Promise<void> {
-  if (!(err instanceof AppError) || err.code !== 'no_hours') return;
-  await withTx(deps.db, (tx) => notifyNoBalance(tx, deps, user.id));
-}
-
-/**
- * Runs a start's transaction `fn` and maps what it can throw to the start errors: the daily
- * limit (with its notification), a lost race on the idempotency key (the first run, through
- * `onExisting`). A user's starts are serialized by the lock on the user row. `startRun` uses it.
+ * Runs a start's transaction `fn` and handles a lost race on the idempotency key
+ * (the first run, through `onExisting`). A user's starts are serialized by the lock on the user row. `startRun` uses it.
  */
 export async function withStartErrors<T>(
   deps: Deps,
   user: UserRow,
-  limits: PlanLimits,
   idempotencyKey: string | undefined,
   now: Date,
   fn: () => Promise<T>,
@@ -1518,7 +1418,6 @@ export async function withStartErrors<T>(
   try {
     return await fn();
   } catch (err) {
-    await notifyIfNoHours(deps, user, err);
     const pg = pgError(err);
     if (
       pg.code === '23505' &&
@@ -1597,7 +1496,6 @@ export async function startRun(
   return withStartErrors(
     deps,
     user,
-    checked.limits,
     input.idempotencyKey,
     now,
     () =>
@@ -1620,10 +1518,6 @@ export async function startRun(
               created: false,
             };
         }
-
-        await checkStartInTx(tx, user, checked.limits, now, {
-          acceptLowHours: input.acceptLowHours,
-        });
 
         const [run] = await tx
           .insert(runs)
@@ -1687,10 +1581,18 @@ export async function startRun(
         });
 
         deps.logger.info(
-          { runId, userId: user.id, repos: checked.repos.length, status: created!.status },
+          {
+            runId,
+            userId: user.id,
+            repos: checked.repos.length,
+            status: created!.status,
+          },
           'run started',
         );
-        return { run: (await summarize(deps, tx, [created!]))[0]!, created: true };
+        return {
+          run: (await summarize(deps, tx, [created!]))[0]!,
+          created: true,
+        };
       }),
     async (existing) => ({
       run: (await summarize(deps, deps.db, [existing]))[0]!,

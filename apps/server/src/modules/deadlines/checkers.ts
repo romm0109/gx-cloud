@@ -1,4 +1,3 @@
-import { compute } from './compute.js';
 import { expiry } from './expiry.js';
 import { githubHold, githubReminders } from './github-hold.js';
 import { reminders } from './reminders.js';
@@ -17,7 +16,6 @@ export const checkers: DeadlineChecker[] = [
   expiry,
   signIn,
   signInLink,
-  compute,
   githubReminders,
   githubHold,
 ];

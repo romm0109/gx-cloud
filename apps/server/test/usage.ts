@@ -1,4 +1,4 @@
-import { hourGrants, runs, usageDays, users } from '@graph-execution-cloud/db';
+import { runs, usageDays } from '@graph-execution-cloud/db';
 import { eq } from 'drizzle-orm';
 import type { Deps } from '../src/deps.js';
 
@@ -50,21 +50,4 @@ export async function refundOf(
 ): Promise<(typeof usageDays.$inferSelect) | undefined> {
   const { rows } = await hoursRefundOf(deps, runId);
   return rows.find((r) => r.refundedAt !== null);
-}
-
-/**
- * Sets the user's granted hours to `ms` (replacing any grants), with the balance counting from the epoch so every
- * `usage_days` row seeded counts as used.
- */
-export async function seedGrant(
-  deps: Pick<Deps, 'db'>,
-  userId: string,
-  ms: number,
-): Promise<void> {
-  await deps.db.delete(hourGrants).where(eq(hourGrants.userId, userId));
-  await deps.db.insert(hourGrants).values({ userId, kind: 'admin', ms });
-  await deps.db
-    .update(users)
-    .set({ balanceSince: new Date(0) })
-    .where(eq(users.id, userId));
 }

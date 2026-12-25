@@ -1,3 +1,5 @@
+import { gitWebUrl } from './config.js';
+import { setGitHost } from '@graph-execution-cloud/contracts';
 import { createDb, type Db } from '@graph-execution-cloud/db';
 import type { FastifyBaseLogger } from 'fastify';
 import type pg from 'pg';
@@ -24,6 +26,9 @@ import {
   HttpGitHubClient,
   type GitHubClient,
 } from './providers/github/index.js';
+import { setTokenRefresher } from './modules/github/service.js';
+import { createTokenRefresher } from './modules/github/token-refresh.js';
+import { HttpGitLabClient } from './providers/gitlab/index.js';
 import {
   HttpOpenAIClient,
   type OpenAIClient,
@@ -99,6 +104,7 @@ function createSandboxProvider(config: Config): SandboxProvider {
       image: config.OPENSHIFT_SANDBOX_IMAGE!,
       serviceAccount: config.OPENSHIFT_SANDBOX_SERVICE_ACCOUNT,
       runtimeClass: config.OPENSHIFT_SANDBOX_RUNTIME_CLASS,
+      caConfigMap: config.OPENSHIFT_SANDBOX_CA_CONFIGMAP,
       logDir: config.SANDBOX_ROOT,
       api: inClusterApi(),
     });
@@ -170,16 +176,37 @@ export async function createDeps(
       onError: (err) => logger.warn({ err }, 'postgres listener error'),
     });
 
+  setGitHost({ kind: config.GIT_HOST, url: gitWebUrl(config) });
+  // GITHUB_MODE only changes the URLs: both modes talk HTTP to a GitHub (real or fake).
+  const github: GitHubClient =
+    overrides.github ??
+    (config.GIT_HOST === 'gitlab'
+      ? new HttpGitLabClient(config)
+      : new HttpGitHubClient(config));
+  const jobs = overrides.jobs ?? createJobs();
+  setTokenRefresher(
+    github.refreshToken
+      ? createTokenRefresher({
+          config,
+          db,
+          crypto,
+          github,
+          clock,
+          jobs,
+          logger,
+        })
+      : null,
+  );
+
   return {
     config,
     db,
     pool,
     clock,
     logger,
-    jobs: overrides.jobs ?? createJobs(),
+    jobs,
     email,
-    // GITHUB_MODE only changes the URLs: both modes talk HTTP to a GitHub (real or fake).
-    github: overrides.github ?? new HttpGitHubClient(config),
+    github,
     google:
       overrides.google ??
       (config.GOOGLE_MODE === 'real'

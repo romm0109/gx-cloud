@@ -44,7 +44,7 @@ import {
  * reply that is invalid, or an error, is tried once more; after 2 failures the question is built
  * without AI (`noAiQuestion`) and goes to the user, even under `decide`.
  *
- * An expired question (3 h) applies its recommended option (`continue_as_planned` for the
+ * An expired question (24 h) applies its recommended option (`continue_as_planned` for the
  * no-AI question). No task is dropped by an unanswered question. The server records that decision.
  *
  * A waivable escalation (a review step with findings: `@tester`, `@review`, `@fixer` when the
@@ -109,11 +109,11 @@ export function stepOptions(input: EscalationInput): QuestionOption[] {
   return [fix, accept];
 }
 
-/** Why the step's recommended option is recommended, and that it applies after 3 hours. */
+/** Why the step's recommended option is recommended, and that it applies after 24 hours. */
 function stepRecommendation(input: EscalationInput): string {
   return isSecondReview(input)
-    ? 'The fix passes are spent, so the review can only accept the case or stop. If nobody answers in 3 hours, the review stops.'
-    : 'The spec is the best guide we have, so the fixer gets one more pass. If nobody answers in 3 hours, “Fix the findings” applies.';
+    ? 'The fix passes are spent, so the review can only accept the case or stop. If nobody answers in 24 hours, the review stops.'
+    : 'The spec is the best guide we have, so the fixer gets one more pass. If nobody answers in 24 hours, “Fix the findings” applies.';
 }
 
 /**
@@ -225,7 +225,7 @@ function noAiQuestion(input: EscalationInput): ArbiterQuestion {
         },
       ],
       recommendationReason:
-        'The arbiter could not review this, so the spec is the best guide we have. If nobody answers in 3 hours, this applies.',
+        'The arbiter could not review this, so the spec is the best guide we have. If nobody answers in 24 hours, this applies.',
     };
   return {
     prompt: stoppedPrompt(input),
@@ -246,7 +246,7 @@ function noAiQuestion(input: EscalationInput): ArbiterQuestion {
       },
     ],
     recommendationReason:
-      'The arbiter could not review this, so the spec is the best guide we have. If nobody answers in 3 hours, this applies.',
+      'The arbiter could not review this, so the spec is the best guide we have. If nobody answers in 24 hours, this applies.',
   };
 }
 
@@ -700,7 +700,7 @@ export function createEscalationHandler(
     if (action === 'stop_review')
       return stop(
         answer.byExpiry
-          ? 'Nobody answered in 3 hours, so the recommended option applies.'
+          ? 'Nobody answered in 24 hours, so the recommended option applies.'
           : chose || 'You chose to stop the review.',
         text,
       );
@@ -739,7 +739,7 @@ export function createEscalationHandler(
         reasoning:
           read?.reasoning ??
           (answer.byExpiry
-            ? 'Nobody answered in 3 hours, so the recommended option applies.'
+            ? 'Nobody answered in 24 hours, so the recommended option applies.'
             : chose || 'You answered in your own words; the fixer gets them as guidance.'),
         ...(guidance ? { guidance } : {}),
         planChanges: [],
@@ -777,7 +777,7 @@ export function createEscalationHandler(
           action: 'other',
           summary: 'Stopped the review.',
           reasoning: answer.byExpiry
-            ? 'Nobody answered in 3 hours, so the recommended option applies.'
+            ? 'Nobody answered in 24 hours, so the recommended option applies.'
             : 'You chose to stop the review.',
           ...(text ? { guidance: text } : {}),
           planChanges: [],
@@ -940,7 +940,7 @@ export function createEscalationHandler(
         await askAgain(now, err);
         return;
       }
-      // An expired question's decision is recorded by the server (by arbiter, "no answer in 3 hours").
+      // An expired question's decision is recorded by the server (by arbiter, "no answer in 24 hours").
       if (!answer.byExpiry)
         emitDecision(now, decision, { decidedBy: 'user', questionId });
       deps.api.emit({

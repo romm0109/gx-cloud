@@ -36,17 +36,12 @@ export function useRepos(enabled = true) {
   });
 }
 
-export function useRepo(owner: string, name: string) {
+export function useRepo(fullName: string) {
   return useQuery<RepoDto, ApiError>({
-    queryKey: [
-      ...REPOS_KEY,
-      'by-name',
-      owner.toLowerCase(),
-      name.toLowerCase(),
-    ],
+    queryKey: [...REPOS_KEY, 'by-name', fullName.toLowerCase()],
     queryFn: () =>
       apiFetch<RepoDto>(
-        `/api/v1/repos/by-name/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
+        `/api/v1/repos/by-name/${fullName.split('/').map(encodeURIComponent).join('/')}`,
       ),
   });
 }
@@ -64,8 +59,10 @@ function useInvalidateRepos() {
 function useStoreRepo() {
   const qc = useQueryClient();
   return (repo: RepoDto) => {
-    const [owner, name] = repo.fullName.toLowerCase().split('/');
-    qc.setQueryData<RepoDto>([...REPOS_KEY, 'by-name', owner, name], repo);
+    qc.setQueryData<RepoDto>(
+      [...REPOS_KEY, 'by-name', repo.fullName.toLowerCase()],
+      repo,
+    );
   };
 }
 

@@ -18,9 +18,7 @@ import {
 } from '../../../test/helpers.js';
 import { buildApp } from '../../app.js';
 import type { SandboxSpec } from '../../providers/sandbox/index.js';
-import { compute } from '../deadlines/compute.js';
-import { PLAN_LIMITS } from '../usage/limits.js';
-import { seedGrant } from '../../../test/usage.js';
+import { RUN_LIMITS } from '../usage/limits.js';
 import { slicesWaitingForSandbox } from './admission.js';
 import { insertSandboxRow } from './jobs.js';
 import { scheduleSlices } from './slice-jobs.js';
@@ -42,14 +40,13 @@ beforeEach(() => {
   deps.fakes.sandboxes.calls.length = 0;
 });
 
-const MIN = 60_000;
 
 /** A `running` sliced run with slices `shape` (seq → parent seq) in the one repo, no sandboxes yet. */
 async function slicedRun(shape: Record<number, number | null>) {
   const r = await deadlineRun(deps, 'running');
   await deps.db
     .update(runs)
-    .set({ limits: PLAN_LIMITS.free })
+    .set({ limits: RUN_LIMITS })
     .where(eq(runs.id, r.run.id));
   const byseq = new Map<number, string>();
   for (const [s, parent] of Object.entries(shape)) {
@@ -224,7 +221,7 @@ describe('slice sandboxes, scheduled by the server (R4)', () => {
 });
 
 describe('compute of a sliced run (R9)', () => {
-  it('counts while a slice sandbox builds, and the watchdog stops the run out_of_hours when the balance is used up', async () => {
+  it('counts while a slice sandbox builds', async () => {
     const r = await slicedRun({ 1: null, 2: null });
     await schedule(r.run.id);
     const specs = creates();
@@ -234,18 +231,8 @@ describe('compute of a sliced run (R9)', () => {
       seq: 1,
       events: [{ type: 'slice_state', sliceSeq: 1, state: 'running' }],
     });
-    let run = (await deps.db.select().from(runs).where(eq(runs.id, r.run.id)))[0]!;
+    const run = (await deps.db.select().from(runs).where(eq(runs.id, r.run.id)))[0]!;
     expect(run.computeCountingSince).not.toBeNull();
-
-    // Past the granted 8 h: the run stops out_of_hours (nothing merged: it ends at once), no hard_stop.
-    await seedGrant(deps, r.user.id, 8 * 60 * MIN);
-    await deps.db.update(runs).set({ computeCountingSince: new Date(TEST_START_TIME.getTime() - 479 * MIN) }).where(eq(runs.id, r.run.id));
-    await compute.handle(deps, r.user.id, new Date(TEST_START_TIME.getTime() + 5 * MIN));
-    run = (await deps.db.select().from(runs).where(eq(runs.id, r.run.id)))[0]!;
-    expect(run).toMatchObject({ status: 'cancelled', endReason: 'out_of_hours', computeCountingSince: null });
-    expect(
-      await deps.db.select().from(runnerCommands).where(and(eq(runnerCommands.runId, r.run.id), eq(runnerCommands.type, 'hard_stop'))),
-    ).toEqual([]);
   });
 
   it('a hard stop delivers only to the sandbox it is for', async () => {

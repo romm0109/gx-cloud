@@ -1,8 +1,6 @@
 import {
   agentCredentials,
   githubConnections,
-  hourGrants,
-  notifications,
   repos,
   runRepos,
   runs,
@@ -14,9 +12,8 @@ import {
   usageDays,
   usageLedger,
   users,
-  withTx,
 } from '@graph-execution-cloud/db';
-import { CONTACT_EMAIL, fromApiId } from '@graph-execution-cloud/shared';
+import { fromApiId } from '@graph-execution-cloud/shared';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import {
@@ -28,7 +25,7 @@ import {
   type TestDeps,
 } from '../../../test/helpers.js';
 import { seedSandbox } from '../../../test/runs.js';
-import { isHoursRefunded, seedGrant, seedHours } from '../../../test/usage.js';
+import { isHoursRefunded, seedHours } from '../../../test/usage.js';
 import { buildApp } from '../../app.js';
 import { RESUME_WINDOW_MS, resumeRefusal } from './resumable.js';
 import { createSandbox, type SandboxJobPayload } from '../sandboxes/jobs.js';
@@ -37,8 +34,6 @@ import { RESUME_SIGN_IN_TIMEOUT_DETAIL } from '../deadlines/sign-in.js';
 import { moveRun } from './state.js';
 import { startCounting, stopCounting } from './compute.js';
 import { endRun } from './service.js';
-import { addGrant } from '../usage/balance.js';
-import { balanceOf } from '../usage/balance.js';
 
 let deps: TestDeps;
 let app: FastifyInstance;
@@ -59,7 +54,7 @@ beforeEach(() => deps.clock.set(TEST_START_TIME));
 
 const MIN = 60_000;
 
-async function setup(opts: { grantHours?: number } = {}) {
+async function setup() {
   const id = ++n;
   const gh = { id, login: `octo-${id}`, token: `gho_resume_${id}_abcdefghij` };
   deps.fakes.github.addUser(gh);
@@ -68,9 +63,7 @@ async function setup(opts: { grantHours?: number } = {}) {
     name: 'api',
     access: { [gh.login]: 'push' },
   });
-  const { cookie, userId } = await signUpAndLogIn(app, deps, {
-    grantHours: opts.grantHours,
-  });
+  const { cookie, userId } = await signUpAndLogIn(app, deps);
   const { key } = await createApiKey(app, cookie);
   const { ciphertext, keyVersion } = deps.crypto.encrypt(gh.token);
   await deps.db.insert(githubConnections).values({
@@ -123,19 +116,16 @@ async function cancelledRun(u: U, opts: { checkpoint?: boolean } = {}) {
 const resumeRest = (
   u: U,
   apiId: string,
-  body?: { acceptLowHours?: boolean },
 ) =>
   app.inject({
     method: 'POST',
     url: `/api/v1/runs/${apiId}/resume`,
     headers: { cookie: u.cookie },
-    ...(body ? { payload: body } : {}),
   });
 const resumeMcp = (
   u: U,
   apiId: string,
-  extra: { acceptLowHours?: boolean } = {},
-) => mcpCall(app, u.key, 'resume_run', { runId: apiId, ...extra });
+) => mcpCall(app, u.key, 'resume_run', { runId: apiId });
 const runRow = async (runId: string) =>
   (await deps.db.select().from(runs).where(eq(runs.id, runId)))[0]!;
 const detail = async (u: U, apiId: string) =>
@@ -637,142 +627,17 @@ describe('resume_run', () => {
 
 describe('resume and the start limits (R4.6)', () => {
   const HOUR = 3_600_000;
-  /** What `start_run` answers for the user as they are now. */
-  const startError = async (u: U) =>
-    (
-      await mcpCall(app, u.key, 'start_run', {
-        prd: '# Resume me\n',
-        repos: [{ fullName: u.repo }],
-        accessMode: 'subscription',
-      })
-    ).error;
-  const limitNotes = (u: U) =>
-    deps.db
-      .select()
-      .from(notifications)
-      .where(
-        and(
-          eq(notifications.userId, u.userId),
-          eq(notifications.kind, 'no_balance'),
-        ),
-      );
-
-  it('active_run_limit: with 3 active runs (Free) the resume is refused like a start, 409', async () => {
+  it('resumes however many other runs are active and hours were used', async () => {
     const u = await setup();
     const r = await cancelledRun(u);
-    for (let i = 0; i < 3; i++) await startRun(u);
-    const res = await resumeRest(u, r.apiId);
-    expect(res.statusCode).toBe(409);
-    const error = res.json().error;
-    expect(error).toMatchObject({
-      code: 'active_run_limit',
-      message:
-        "You have 3 active runs, the Free plan's limit. Cancel one or wait for one to end before starting another.",
-    });
-    expect(await startError(u)).toEqual(error);
-    expect((await resumeMcp(u, r.apiId)).error).toEqual(error);
-    expect((await runRow(r.runId)).status).toBe('cancelled');
-  });
-
-  it('the cancelled run itself doesn’t count: with 2 other active runs it resumes', async () => {
-    const u = await setup();
-    const r = await cancelledRun(u);
-    await startRun(u);
-    await startRun(u);
+    for (let i = 0; i < 4; i++) await startRun(u);
+    await seedHours(deps, { userId: u.userId, id: r.runId }, 500 * HOUR);
     const res = await resumeRest(u, r.apiId);
     expect(res.statusCode, res.body).toBe(200);
     expect((await runRow(r.runId)).status).toBe('starting');
   });
 
-  /** Gives `u` a grant of `ms` (a user set up with `grantHours: 0` has none). */
-  const grant = (u: U, ms: number, kind: 'trial' | 'admin' = 'admin') =>
-    withTx(deps.db, (tx) => addGrant(tx, u.userId, { kind, ms }, deps.clock.now()));
-
-  it('no_hours with no grant: 429 with the Connect GitHub message, and one no_balance notification', async () => {
-    const u = await setup();
-    const r = await cancelledRun(u);
-    await deps.db.delete(hourGrants).where(eq(hourGrants.userId, u.userId));
-    const res = await resumeRest(u, r.apiId);
-    expect(res.statusCode).toBe(429);
-    const error = res.json().error;
-    expect(error).toMatchObject({
-      code: 'no_hours',
-      message: 'Connect GitHub to get your 10 free working hours.',
-      details: { leftMs: 0, contactEmail: CONTACT_EMAIL, trial: 'none' },
-    });
-    expect(await limitNotes(u)).toHaveLength(1);
-    expect(await startError(u)).toEqual(error);
-    expect(
-      (await resumeRest(u, r.apiId, { acceptLowHours: true })).statusCode,
-    ).toBe(429);
-    expect(await limitNotes(u)).toHaveLength(1);
-    expect((await runRow(r.runId)).status).toBe('cancelled');
-  });
-
-  it('no_hours with the grants used up: 429 with the email message', async () => {
-    const u = await setup({ grantHours: 0 });
-    await grant(u, 8 * HOUR, 'trial');
-    const r = await cancelledRun(u);
-    await seedHours(deps, { userId: u.userId, id: r.runId }, 8 * HOUR);
-    const res = await resumeRest(u, r.apiId);
-    expect(res.statusCode).toBe(429);
-    const error = res.json().error;
-    expect(error).toMatchObject({
-      code: 'no_hours',
-      message: `You have no working hours left. Need more hours? Email ${CONTACT_EMAIL}.`,
-      details: { leftMs: 0, contactEmail: CONTACT_EMAIL, trial: 'active' },
-    });
-    expect(await startError(u)).toEqual(error);
-    expect((await runRow(r.runId)).status).toBe('cancelled');
-  });
-
-  it('low_hours with 30 min left: 409 with the start’s message; acceptLowHours resumes it', async () => {
-    const u = await setup({ grantHours: 0 });
-    await grant(u, 8 * HOUR);
-    const r = await cancelledRun(u);
-    await seedHours(deps, { userId: u.userId, id: r.runId }, 8 * HOUR - 30 * MIN);
-    const res = await resumeRest(u, r.apiId);
-    expect(res.statusCode).toBe(409);
-    const error = res.json().error;
-    expect(error).toMatchObject({
-      code: 'low_hours',
-      message: expect.stringContaining('You have 30 min of working time left.'),
-      details: { leftMs: 30 * MIN, activeRuns: [] },
-    });
-    expect(error.details).not.toHaveProperty('resetsAt');
-    // The start's message, naming the tool to call again: resume_run, not start_run.
-    expect(error.message).toContain('call resume_run again with acceptLowHours: true.');
-    const started = await startError(u);
-    expect(started).toEqual({
-      ...error,
-      message: error.message.replace('call resume_run again', 'call start_run again'),
-    });
-    expect((await resumeMcp(u, r.apiId)).error).toEqual(error);
-    expect((await runRow(r.runId)).status).toBe('cancelled');
-
-    const ok = await resumeRest(u, r.apiId, { acceptLowHours: true });
-    expect(ok.statusCode, ok.body).toBe(200);
-    expect((await runRow(r.runId)).status).toBe('starting');
-  });
-
-  it('the internal plan resumes without any grant', async () => {
-    const u = await setup({ grantHours: 0 });
-    await deps.db.update(users).set({ plan: 'internal' }).where(eq(users.id, u.userId));
-    const r = await cancelledRun(u);
-    expect((await resumeRest(u, r.apiId)).statusCode).toBe(200);
-  });
-
-  it('MCP resume_run with acceptLowHours: true resumes at low hours', async () => {
-    const u = await setup({ grantHours: 0 });
-    await grant(u, 8 * HOUR);
-    const r = await cancelledRun(u);
-    await seedHours(deps, { userId: u.userId, id: r.runId }, 7.5 * HOUR);
-    const ok = await resumeMcp(u, r.apiId, { acceptLowHours: true });
-    expect(ok.error).toBeUndefined();
-    expect(ok.result.structuredContent.run.status).toBe('starting');
-  });
-
-  it('the run is checked first: an uncancelled run is not_resumable even at the limit', async () => {
+  it('the run is checked first: an uncancelled run is not_resumable', async () => {
     const u = await setup();
     const a = await startRun(u);
     await seedHours(deps, { userId: u.userId, id: a.runId }, 8 * HOUR);
@@ -868,11 +733,9 @@ describe('resumed run and the day\'s hours', () => {
     return r;
   }
 
-  it('counts again after a refunded cancel: today\'s row and new stretches spend the budget, older days stay refunded', async () => {
+  it('counts again after a refunded cancel: today\'s row and new stretches count, older days stay refunded', async () => {
     const u = await setup();
-    await seedGrant(deps, u.userId, 8 * HOUR);
     const r = await refundedCancel(u);
-    expect((await balanceOf(deps.db, u.userId, deps.clock.now())).usedMs).toBe(0);
     expect((await resumeRest(u, r.apiId)).statusCode).toBe(200);
     expect(await isHoursRefunded(deps, r.runId)).toBe(false);
     await setRunning(r.runId);
@@ -880,9 +743,6 @@ describe('resumed run and the day\'s hours', () => {
       expect(await startCounting(tx, r.runId, deps.clock.now())).toBe(true);
     });
     deps.clock.advance(HOUR);
-    expect((await balanceOf(deps.db, u.userId, deps.clock.now())).usedMs).toBe(
-      90 * MIN,
-    );
     await deps.db.transaction((tx) => stopCounting(tx, r.runId, deps.clock.now()));
     const rows = await deps.db.select().from(usageDays).where(eq(usageDays.runId, r.runId));
     const byDay = Object.fromEntries(rows.map((x) => [x.day, x]));
@@ -891,60 +751,6 @@ describe('resumed run and the day\'s hours', () => {
       ms: 90 * MIN,
       refundedAt: null,
     });
-    expect((await balanceOf(deps.db, u.userId, deps.clock.now())).usedMs).toBe(
-      90 * MIN,
-    );
   });
 
-  it('checks the balance with today\'s refunded hours counted again: refused when they use it up, and still refunded', async () => {
-    const u = await setup();
-    const r = await refundedCancel(u); // 30 min today, given back.
-    await seedGrant(deps, u.userId, 20 * MIN);
-    const res = await resumeRest(u, r.apiId, { acceptLowHours: true });
-    expect(res.statusCode).toBe(429);
-    expect(res.json().error.code).toBe('no_hours');
-    expect((await runRow(r.runId)).status).toBe('cancelled');
-    expect(await isHoursRefunded(deps, r.runId)).toBe(true);
-    expect((await balanceOf(deps.db, u.userId, deps.clock.now())).leftMs).toBe(20 * MIN);
-
-    // 80 min left, 50 once the 30 count again: under an hour, so the user is asked first.
-    await seedGrant(deps, u.userId, 80 * MIN);
-    const low = await resumeRest(u, r.apiId);
-    expect(low.statusCode).toBe(409);
-    expect(low.json().error).toMatchObject({ code: 'low_hours', details: { leftMs: 50 * MIN } });
-    expect((await resumeRest(u, r.apiId, { acceptLowHours: true })).statusCode).toBe(200);
-  });
-
-  it('out of hours after a resume, it does not count and no hard_stop is sent', async () => {
-    const u = await setup();
-    await seedGrant(deps, u.userId, 8 * HOUR);
-    const r = await startRun(u);
-    await setRunning(r.runId);
-    await deps.db.transaction((tx) => startCounting(tx, r.runId, deps.clock.now()));
-    deps.clock.advance(10 * MIN);
-    await deps.db.transaction((tx) =>
-      endRun(tx, deps, r.runId, {
-        status: 'cancelled',
-        endReason: 'user_cancelled',
-        patch: {
-          cancelRequestedAt: deps.clock.now(),
-          checkpointRef: `runs/${r.runId}/checkpoint.tar.gz`,
-        },
-      }),
-    );
-    deps.clock.advance(MIN);
-    // Resumed with hours left (R4.6 refuses a resume at 0 h), then another run uses the rest.
-    const other = await startRun(u);
-    expect((await resumeRest(u, r.apiId)).statusCode).toBe(200);
-    await seedHours(deps, { userId: u.userId, id: other.runId }, 8 * HOUR);
-    await setRunning(r.runId);
-    await deps.db.transaction(async (tx) => {
-      expect(await startCounting(tx, r.runId, deps.clock.now())).toBe(false);
-    });
-    const stops = await deps.db
-      .select()
-      .from(runnerCommands)
-      .where(and(eq(runnerCommands.runId, r.runId), eq(runnerCommands.type, 'hard_stop')));
-    expect(stops).toHaveLength(0);
-  });
 });

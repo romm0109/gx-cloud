@@ -2,14 +2,12 @@ import {
   runs,
   sandboxes,
   slices,
-  users,
   type Tx,
 } from '@graph-execution-cloud/db';
 import { and, eq, max } from 'drizzle-orm';
 import { appendRunEvent } from '../events/service.js';
 import { anySliceBuilding } from '../sandboxes/slice-jobs.js';
 import { buildsInMainSandbox } from '../sandboxes/slice-mode.js';
-import { balanceOf } from '../usage/balance.js';
 import { recordStretch } from '../usage/hours.js';
 
 /**
@@ -52,10 +50,8 @@ async function columns(
 
 /**
  * Starts counting at `now`, unless it already counts (the first `since` is kept) or the run
- * waits for the AI provider (`runs.waiting_for_ai_since`; counting starts when that clears). With no
- * hours left in the user's balance (`balanceOf`; not for `internal` users) it doesn't count and
- * returns false. The user row isn't locked: callers hold the run lock,
- * and the lock order is the user, then runs.
+ * waits for the AI provider (`runs.waiting_for_ai_since`; counting starts when that clears). Callers
+ * hold the run lock.
  */
 export async function startCounting(
   tx: Tx,
@@ -66,15 +62,6 @@ export async function startCounting(
   if (!row || row.computeCountingSince) return false;
   // Waiting for the AI provider (`ai-wait.ts`): nothing works, so nothing counts.
   if (row.waitingForAiSince) return false;
-  const [user] = await tx
-    .select({ plan: users.plan })
-    .from(users)
-    .where(eq(users.id, row.userId));
-  // No hours left: don't count; the watchdog (`deadlines/compute.ts`) stops the run within a round.
-  if (user?.plan !== 'internal') {
-    const balance = await balanceOf(tx, row.userId, now);
-    if (balance.leftMs <= 0) return false;
-  }
   await tx
     .update(runs)
     .set({ computeCountingSince: now, updatedAt: now })

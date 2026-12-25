@@ -218,7 +218,7 @@ Demo media (run demo PRD, "Server"):
 export class AppError extends Error {
   constructor(
     public status: number,
-    public code: string,         // snake_case, stable, e.g. 'no_hours'
+    public code: string,         // snake_case, stable, e.g. 'repo_not_connected'
     message: string,             // says what went wrong and how to fix it (PRD §9, Clarity)
     public details?: Record<string, unknown>,
   ) { super(message); }
@@ -434,7 +434,7 @@ Providers:
 
 - `LocalSandboxProvider` (`local`): creates `SANDBOX_ROOT/<runId>-g<generation>/` with `meta.json`, and spawns `node --import tsx apps/runner/src/main.ts` with the spec's env plus `GX_WORKDIR`. Pause and resume are `SIGSTOP` and `SIGCONT`. `LOCAL_SANDBOX_PAUSE=none` makes it unable to pause, as an OpenShift pod, to try cold pause locally. It enforces neither `allowOut` nor the lifetime; the runner still gets `HTTPS_PROXY`.
 - `DockerSandboxProvider` (`docker`): each sandbox is a container from `DOCKER_IMAGE` (built from `apps/runner/docker/runner.Dockerfile`), on the local daemon or `DOCKER_HOST`. Pause and resume are `docker pause` and `docker unpause`. The runner runs under `lifetimeCommand`, so it enforces the lifetime, but not `allowOut`. Used in development for real runs and by the e2e suite. Its `logRef` is the file its log is kept in after destroy.
-- `OpenShiftSandboxProvider` (`openshift`, `openshift.ts`): hosted. `create` posts one pod to `OPENSHIFT_SANDBOX_NAMESPACE` through the cluster's API (`kube-api.ts`, as the server's service account): the spec's size as requests and limits, the runner under `sh -c "exec <lifetimeCommand>"`, UID 1000, no capabilities, no token, never restarted, and `activeDeadlineSeconds` a little past the lifetime. Its labels are `gx_run_id`, `gx_generation`, `gx_job` and `gx_slice`; its name is `gx-<runId>[-<job>-<slot>]-g<gen>` (cut and hashed past 63 characters), which `findByTags` reads. Phases `Succeeded` and `Failed` are `stopped`, any other is `running`, an unknown pod or a foreign id is `missing`. `destroy` saves the pod's log to `SANDBOX_ROOT/<pod>.log`, then deletes it. `providerId` is `pod/<namespace>/<name>`. `allowOut` is enforced by the project's network policies (`deploy/openshift/setup`), not by the provider. `isolation` is `vm` only with a Kata runtime class. A pod can't pause: `pause` is `none`.
+- `OpenShiftSandboxProvider` (`openshift`, `openshift.ts`): hosted. `create` posts one pod to `OPENSHIFT_SANDBOX_NAMESPACE` through the cluster's API (`kube-api.ts`, as the server's service account): the spec's size as requests and limits, the runner under `sh -c "exec <lifetimeCommand>"`, the project's own random UID, no capabilities, no token, never restarted, and `activeDeadlineSeconds` a little past the lifetime. Its labels are `gx_run_id`, `gx_generation`, `gx_job` and `gx_slice`; its name is `gx-<runId>[-<job>-<slot>]-g<gen>` (cut and hashed past 63 characters), which `findByTags` reads. Phases `Succeeded` and `Failed` are `stopped`, any other is `running`, an unknown pod or a foreign id is `missing`. `destroy` saves the pod's log to `SANDBOX_ROOT/<pod>.log`, then deletes it. `providerId` is `pod/<namespace>/<name>`. `allowOut` is enforced by the project's network policies (`deploy/openshift/setup`), not by the provider. `isolation` is `vm` only with a Kata runtime class. A pod can't pause: `pause` is `none`.
 - `MemorySandboxProvider` (tests).
 
 ### 9.3 `ObjectStore` (`providers/store`)

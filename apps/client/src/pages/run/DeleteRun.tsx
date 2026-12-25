@@ -1,3 +1,4 @@
+import { gitHostName } from '@graph-execution-cloud/contracts';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useDeleteRun } from '../../api/runs';
@@ -14,7 +15,10 @@ export const ENDED_STATUSES: readonly Run['status'][] = [
 ];
 
 /** Ended statuses that stop the run's steps where it was: the steps after it never happen. */
-export const STOPPED_STATUSES: readonly Run['status'][] = ['cancelled', 'failed'];
+export const STOPPED_STATUSES: readonly Run['status'][] = [
+  'cancelled',
+  'failed',
+];
 
 /** What a PR row that never opened says once the run ended; undefined while it still can open. */
 export function noPrReason(run: Pick<Run, 'status'>): string | undefined {
@@ -57,37 +61,42 @@ export function DeleteRunConfirm({
 
   return (
     <ConfirmFrame>
-    <div
-      role="alertdialog"
-      aria-labelledby="delete-run-t"
-      className="alert alert-warn row wrap"
-      style={{ gap: 12 }}
-    >
-      <Icon name="alert" size={16} />
-      <span id="delete-run-t" className="grow">
-        Delete this run and its history? Pull requests on GitHub stay as they
-        are.
-      </span>
-      <button
-        type="button"
-        className="btn btn-sm btn-danger"
-        onClick={() => void confirm()}
-        disabled={del.isPending}
+      <div
+        role="alertdialog"
+        aria-labelledby="delete-run-t"
+        className="alert alert-warn row wrap"
+        style={{ gap: 12 }}
       >
-        {del.isPending ? 'Deleting…' : 'Delete run'}
-      </button>
-      <button type="button" className="btn btn-sm" onClick={onClose} autoFocus>
-        Keep it
-      </button>
-      {error && (
-        <p
-          role="alert"
-          style={{ flexBasis: '100%', margin: 0, color: 'var(--err)' }}
+        <Icon name="alert" size={16} />
+        <span id="delete-run-t" className="grow">
+          Delete this run and its history? Pull requests on {gitHostName()} stay
+          as they are.
+        </span>
+        <button
+          type="button"
+          className="btn btn-sm btn-danger"
+          onClick={() => void confirm()}
+          disabled={del.isPending}
         >
-          {error}
-        </p>
-      )}
-    </div>
+          {del.isPending ? 'Deleting…' : 'Delete run'}
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={onClose}
+          autoFocus
+        >
+          Keep it
+        </button>
+        {error && (
+          <p
+            role="alert"
+            style={{ flexBasis: '100%', margin: 0, color: 'var(--err)' }}
+          >
+            {error}
+          </p>
+        )}
+      </div>
     </ConfirmFrame>
   );
 }

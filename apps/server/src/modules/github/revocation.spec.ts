@@ -22,7 +22,7 @@ import {
 import { buildApp } from '../../app.js';
 import { publishSliceJob } from '../prs/slice-publish.js';
 import { headBranchFor } from '../runs/service.js';
-import { PLAN_LIMITS } from '../usage/limits.js';
+import { RUN_LIMITS } from '../usage/limits.js';
 import {
   checkGitHubAccess,
   GITHUB_REVOKED_NOTIFICATION,
@@ -101,7 +101,7 @@ async function seedRun(
       taskApproval: false,
       strongModel: 'claude-opus-5-5',
       lightModel: 'claude-sonnet-5-5',
-      limits: PLAN_LIMITS.free,
+      limits: RUN_LIMITS,
       status,
     })
     .returning();

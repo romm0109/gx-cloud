@@ -57,7 +57,7 @@ async function applyRecommended(
           ? 'continue_as_planned'
           : 'other',
       summary: `Applied the recommended option “${label}”.`,
-      reasoning: 'No answer in 3 hours.',
+      reasoning: 'No answer in 24 hours.',
       guidance: null,
       planChanges: [],
     });

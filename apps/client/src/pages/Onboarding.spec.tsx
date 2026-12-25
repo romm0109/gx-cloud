@@ -8,7 +8,7 @@ import { render } from '@testing-library/react';
 import { mockFetch, renderWithProviders } from '../test/render';
 import { HomeRedirect } from './HomeRedirect';
 import { OnboardingPage } from './Onboarding';
-import { GITHUB_TRIAL_MESSAGES } from './githubTrial';
+import * as serverInfo from '../api/server-info';
 
 const NOTHING: OnboardingDto = {
   github: {
@@ -50,41 +50,6 @@ afterEach(() => {
 });
 
 describe('OnboardingPage', () => {
-  it.each(['granted', 'already_claimed'] as const)(
-    'github_trial=%s shows its message once and cleans the URL',
-    async (code) => {
-      mockFetch({
-        'GET /api/v1/onboarding': () => ({ status: 200, body: READY_FOR_AGENT }),
-        'GET /api/v1/credentials': () => ({
-          status: 200,
-          body: {
-            anthropic: null,
-            openai: null,
-            defaultAccessMode: { claude: 'subscription', codex: 'subscription' },
-          },
-        }),
-      });
-      const { router } = renderWithProviders(<OnboardingPage />, {
-        route: `/?github_trial=${code}`,
-      });
-      const text = (el: Element | null) => el?.textContent ?? '';
-      await waitFor(() =>
-        expect(
-          screen.getAllByRole('status').map(text),
-        ).toContain(GITHUB_TRIAL_MESSAGES[code]),
-      );
-      await waitFor(() => expect(router.state.location.search).toBe(''));
-      expect(screen.getAllByRole('status').map(text)).toContain(
-        GITHUB_TRIAL_MESSAGES[code],
-      );
-      if (code === 'already_claimed') {
-        expect(
-          screen.getByRole('link', { name: 'graphexecution@gmail.com' }),
-        ).toHaveAttribute('href', 'mailto:graphexecution@gmail.com');
-      }
-    },
-  );
-
   it('nothing done: step 1 links to the GitHub connect URL', async () => {
     mockFetch({
       'GET /api/v1/onboarding': () => ({ status: 200, body: NOTHING }),
@@ -109,9 +74,16 @@ describe('OnboardingPage', () => {
     expect(screen.getByText(/2 required steps/)).toBeInTheDocument();
     expect(screen.getByText('0 of 2 done')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Two steps to your first run.' }),
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Two steps to your first run.',
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: "You're ready. Start your first run." })).not.toHaveClass('sc-cta');
+    expect(
+      screen.getByRole('region', {
+        name: "You're ready. Start your first run.",
+      }),
+    ).not.toHaveClass('sc-cta');
     expect(progress()).toHaveAttribute('aria-valuetext', '0/2');
     expect(within(step(3)).getByText('· Optional')).toBeInTheDocument();
     expect(within(step(4)).getByText('· Optional')).toBeInTheDocument();
@@ -164,9 +136,16 @@ describe('OnboardingPage', () => {
     expect(within(step(4)).getByText('· Optional')).toBeInTheDocument();
     expect(screen.getByText('Required steps done')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Two steps to your first run.' }),
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Two steps to your first run.',
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: "You're ready. Start your first run." })).toHaveClass('sc-cta');
+    expect(
+      screen.getByRole('region', {
+        name: "You're ready. Start your first run.",
+      }),
+    ).toHaveClass('sc-cta');
 
     await user.click(screen.getByRole('link', { name: /Go to Runs/ }));
     expect(
@@ -183,7 +162,11 @@ describe('OnboardingPage', () => {
     mockFetch({
       'GET /api/v1/onboarding': () => ({
         status: 200,
-        body: { ...READY_FOR_AGENT, apiKeys: { count: 0 }, agentConnected: true },
+        body: {
+          ...READY_FOR_AGENT,
+          apiKeys: { count: 0 },
+          agentConnected: true,
+        },
       }),
       'GET /api/v1/credentials': () => ({
         status: 200,
@@ -201,7 +184,9 @@ describe('OnboardingPage', () => {
     expect(
       within(step(2)).getByRole('button', { name: 'Create API key' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Go to Runs/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /Go to Runs/ }),
+    ).toBeInTheDocument();
   });
 
   it('polls after "Check connection" and marks step 3 done once the agent calls us', async () => {
@@ -340,5 +325,35 @@ describe('OnboardingPage', () => {
       await screen.findByText('Anthropic rejected this key.'),
     ).toBeInTheDocument();
     expect(input).toHaveValue('');
+  });
+
+  it('asks only for a key when the server has its own model, in any format', async () => {
+    const own = vi.spyOn(serverInfo, 'ownModel').mockReturnValue('local-model');
+    const saved = vi.fn(() => ({
+      status: 200,
+      body: { hint: '…1234', status: 'valid', addedAt: '', updatedAt: '' },
+    }));
+    mockFetch({
+      'GET /api/v1/onboarding': () => ({ status: 200, body: READY_FOR_AGENT }),
+      'GET /api/v1/credentials': () => ({
+        status: 200,
+        body: {
+          anthropic: null,
+          openai: null,
+          defaultAccessMode: { claude: 'subscription', codex: 'subscription' },
+        },
+      }),
+      'PUT /api/v1/credentials/anthropic': saved,
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<OnboardingPage />);
+    await user.type(
+      await screen.findByLabelText('Key for local-model'),
+      'team-key-1234',
+    );
+    expect(screen.queryByRole('radio')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Save key' }));
+    await waitFor(() => expect(saved).toHaveBeenCalled());
+    own.mockRestore();
   });
 });
